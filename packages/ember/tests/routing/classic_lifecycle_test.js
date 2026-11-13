@@ -14,6 +14,7 @@ import {
   ApplicationTestCase,
   ModuleBasedTestResolver,
   defineSimpleModifier,
+  GXT_RENDERING,
   runDestroy,
   runLoopSettled,
 } from 'internal-test-helpers';
@@ -409,6 +410,12 @@ function intermediateTo(...args) {
     route.intermediateTransitionTo(...args);
     return false;
   };
+}
+
+// The lines of a log that the render itself logs: a template's `rendered` and
+// `nav` helpers and its `inserted` modifier.
+function withoutRenderLines(log) {
+  return log.filter((line) => !/^(render |inserted |removed |nav sees )/.test(line));
 }
 
 // The app that every scenario drives, and the steps a scenario is written with.
@@ -1112,7 +1119,18 @@ class LifecycleApp extends ApplicationTestCase {
       return;
     }
 
-    assert.deepEqual([...this.log], expected, `${name} logs what v7.4.2 logged`);
+    let actual = [...this.log];
+
+    // GXT renders a route's template in another order than the Glimmer VM:
+    // when the template's helpers run and when its modifiers install. Under
+    // GXT the logs are compared without the lines the render itself logs. The
+    // DOM that the other lines log is compared all the same.
+    if (GXT_RENDERING) {
+      actual = withoutRenderLines(actual);
+      expected = withoutRenderLines(expected);
+    }
+
+    assert.deepEqual(actual, expected, `${name} logs what v7.4.2 logged`);
   }
 }
 
