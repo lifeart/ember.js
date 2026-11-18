@@ -1,0 +1,132 @@
+name: gxt release pack
+
+# Builds the @lifeart/gxt npm tarball of one lifeart/glimmer-next commit
+# exactly as `npm publish` would (its prepublishOnly steps, then npm pack),
+# checks it against the published previous version, and uploads it.
+on:
+  push:
+    branches:
+      - ci-scratch-gxt-release
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    name: build and pack @lifeart/gxt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GXT_SHA: 47e3c7991c91d7ee5c9f1667d20e8173b728c38f
+      GXT_VERSION: 0.0.88
+      PREV_VERSION: 0.0.87
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: lifeart/glimmer-next
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the release commit
+        run: |
+          set -euo pipefail
+          echo "OUT=$RUNNER_TEMP/release-out" >> "$GITHUB_ENV"
+          OUT="$RUNNER_TEMP/release-out"
+          git checkout --detach "$GXT_SHA"
+          mkdir -p "$OUT"
+          git log -1 --format='%H %s' | tee "$OUT/commit.txt"
+          test "$(node -p "require('./package.json').version")" = "$GXT_VERSION"
+          git merge-base --is-ancestor HEAD origin/master || { echo "::error::$GXT_SHA is not on master"; exit 1; }
+      # The same toolchain as the repo's own lib build job (tests.yml, dist-semantics).
+      - uses: wyvox/action-setup-pnpm@v3
+        with:
+          node-version: "22.12.0"
+          pnpm-version: 10
+      - name: Install the Glint environment's dependencies
+        run: cd glint-environment-gxt && pnpm install && cd ..
+      - name: prepublishOnly (build-lib + postbuild-lib + write-compiler-types)
+        run: |
+          set -euo pipefail
+          node --version; pnpm --version; npm --version
+          npm run prepublishOnly
+          tee "$OUT/build-meta.json" < dist/.build-meta.json
+          grep -q '"gitDirty": false' dist/.build-meta.json || { echo "::error::the build saw a dirty tree"; exit 1; }
+          git status --porcelain | tee "$OUT/worktree-after-build.txt"
+      - name: npm pack
+        run: |
+          set -euo pipefail
+          npm pack --ignore-scripts --json --pack-destination "$OUT" > "$OUT/pack.json"
+          python3 -c "import json;d=json.load(open('$OUT/pack.json'))[0];print(d['filename'],d['size'],d['unpackedSize'],d['entryCount'],d['integrity'],d['shasum'])" | tee "$OUT/pack-summary.txt"
+          cd "$OUT" && sha512sum lifeart-gxt-$GXT_VERSION.tgz | tee sha512.txt
+      - name: Compare with the published previous version
+        run: |
+          set -euo pipefail
+          cd "$OUT"
+          mkdir prev new
+          npm pack "@lifeart/gxt@$PREV_VERSION" --pack-destination prev > /dev/null
+          tar -xzf "prev/lifeart-gxt-$PREV_VERSION.tgz" -C prev
+          tar -xzf "lifeart-gxt-$GXT_VERSION.tgz" -C new
+          # content-hashed chunk names differ between builds: compare the name shapes
+          norm() { (cd "$1/package" && find . -type f | sed -E 's/-[A-Za-z0-9_-]{8}\.(js|mjs|cjs|d\.ts|map)$/-HASH.\1/' | sort); }
+          norm prev > prev-files.txt
+          norm new > new-files.txt
+          echo "files: prev $(wc -l < prev-files.txt), new $(wc -l < new-files.txt)"
+          rc=0; diff prev-files.txt new-files.txt > file-diff.txt || rc=$?
+          [ "$rc" -le 1 ] || { echo "::error::diff failed ($rc)"; exit "$rc"; }
+          echo "file name differences (after hash normalisation):"; cat file-diff.txt
+          du -sb prev/package new/package
+          node -e '
+            const fs = require("fs");
+            const p = JSON.parse(fs.readFileSync("new/package/package.json", "utf8"));
+            const q = JSON.parse(fs.readFileSync("prev/package/package.json", "utf8"));
+            if (p.version !== process.env.GXT_VERSION) throw new Error("version " + p.version);
+            const strip = (o) => { const c = { ...o }; delete c.version; return JSON.stringify(c, null, 2); };
+            if (strip(p) !== strip(q)) {
+              console.log("package.json differs from the previous version beyond its version field:");
+              const keys = new Set([...Object.keys(p), ...Object.keys(q)]);
+              for (const k of keys) {
+                if (k === "version") continue;
+                const a = JSON.stringify(q[k]), b = JSON.stringify(p[k]);
+                if (a === b) continue;
+                if (k === "exports" && q.exports && p.exports) {
+                  for (const e of new Set([...Object.keys(q.exports), ...Object.keys(p.exports)])) {
+                    const x = JSON.stringify(q.exports[e]), y = JSON.stringify(p.exports[e]);
+                    if (x !== y) console.log("  exports[" + JSON.stringify(e) + "]: " + x + " -> " + y);
+                  }
+                } else console.log("  " + k + ": " + a + " -> " + b);
+              }
+            } else console.log("package.json: only the version differs");
+            const missing = [];
+            const walk = (v) => { if (typeof v === "string") { if (v.startsWith("./") && !v.includes("*") && !fs.existsSync("new/package/" + v.slice(2))) missing.push(v); } else if (v && typeof v === "object") Object.values(v).forEach(walk); };
+            walk(p.exports); walk(p.types); walk(p.module); walk(p.main);
+            if (missing.length) throw new Error("export targets missing from the tarball: " + missing.join(", "));
+            console.log("every export target is in the tarball");
+          ' 2>&1 | tee compare.txt
+      - name: The packed compiler entry loads in Node, as the previous version's does
+        run: |
+          set -euo pipefail
+          cd "$OUT"
+          for v in "$PREV_VERSION" "$GXT_VERSION"; do
+            mkdir "consumer-$v"
+            (cd "consumer-$v" && npm init -y > /dev/null)
+            if [ "$v" = "$GXT_VERSION" ]; then spec="$OUT/lifeart-gxt-$v.tgz"; else spec="@lifeart/gxt@$v"; fi
+            (cd "consumer-$v" && npm install --ignore-scripts --no-audit --no-fund "$spec" > /dev/null)
+          done
+          load() { (cd "consumer-$1" && node --input-type=module -e "const m = await import('@lifeart/gxt/compiler'); console.log('$1 compiler exports: ' + Object.keys(m).sort().join(','));"); }
+          prev_rc=0; load "$PREV_VERSION" > load-prev.txt 2>&1 || prev_rc=$?
+          new_rc=0; load "$GXT_VERSION" > load-new.txt 2>&1 || new_rc=$?
+          cat load-prev.txt load-new.txt
+          echo "load exit codes: prev $prev_rc, new $new_rc"
+          if [ "$new_rc" -ne 0 ] && [ "$prev_rc" -eq 0 ]; then echo "::error::the new compiler entry fails to load where the previous one loads"; exit 1; fi
+          # The new entry of this version: report whether it resolves and loads in Node (it may need a DOM).
+          ir_rc=0; (cd "consumer-$GXT_VERSION" && node --input-type=module -e "const m = await import('@lifeart/gxt/item-references'); console.log('$GXT_VERSION item-references exports: ' + Object.keys(m).sort().join(','));") > load-item-references.txt 2>&1 || ir_rc=$?
+          head -c 2000 load-item-references.txt
+          echo "item-references load exit code: $ir_rc"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gxt-release-${{ env.GXT_VERSION }}
+          path: |
+            ${{ env.OUT }}/lifeart-gxt-${{ env.GXT_VERSION }}.tgz
+            ${{ env.OUT }}/*.txt
+            ${{ env.OUT }}/pack.json
+          if-no-files-found: error
