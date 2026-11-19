@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      GXT_SHA: 47e3c7991c91d7ee5c9f1667d20e8173b728c38f
-      GXT_VERSION: 0.0.88
-      PREV_VERSION: 0.0.87
+      GXT_SHA: b33776d1357277ccf21427e0bc4d7d16d7fb8914
+      GXT_VERSION: 0.0.89
+      PREV_VERSION: 0.0.88
     steps:
       - uses: actions/checkout@v4
         with:
@@ -119,9 +119,9 @@ jobs:
           echo "load exit codes: prev $prev_rc, new $new_rc"
           if [ "$new_rc" -ne 0 ] && [ "$prev_rc" -eq 0 ]; then echo "::error::the new compiler entry fails to load where the previous one loads"; exit 1; fi
           # The new entry of this version: report whether it resolves and loads in Node (it may need a DOM).
-          ir_rc=0; (cd "consumer-$GXT_VERSION" && node --input-type=module -e "const m = await import('@lifeart/gxt/item-references'); console.log('$GXT_VERSION item-references exports: ' + Object.keys(m).sort().join(','));") > load-item-references.txt 2>&1 || ir_rc=$?
-          head -c 2000 load-item-references.txt
-          echo "item-references load exit code: $ir_rc"
+          ir_rc=0; (cd "consumer-$GXT_VERSION" && node --input-type=module -e "const m = await import('@lifeart/gxt/runtime-scope'); console.log('$GXT_VERSION runtime-scope exports: ' + Object.keys(m).sort().join(','));") > load-runtime-scope.txt 2>&1 || ir_rc=$?
+          head -c 2000 load-runtime-scope.txt
+          echo "runtime-scope load exit code: $ir_rc"
       - uses: actions/upload-artifact@v4
         with:
           name: gxt-release-${{ env.GXT_VERSION }}
