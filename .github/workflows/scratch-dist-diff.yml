@@ -25,7 +25,7 @@ permissions:
   contents: read
 
 env:
-  MAIN: 'ad3a74682c09d05a2bd40d8c8efbb6ddebfa9bb5'
+  MAIN: 'ad3a74682ce6d4a2af1e5ad938e680760afe837e'
   OLDREF: 'c483488bf3'
   H: 'ac0da0739c'
 
