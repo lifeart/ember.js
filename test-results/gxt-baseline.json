@@ -1,15 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-11-18T07:26:59.943Z",
-    "gxtVersion": "0.0.88",
-    "emberCommit": "cdefb50",
-    "totalTests": 10482,
-    "totalModules": 1065,
+    "capturedAt": "2026-12-03T06:21:41.162Z",
+    "gxtVersion": "0.0.89",
+    "emberCommit": "90eb204",
+    "totalTests": 10508,
+    "totalModules": 1069,
     "quarantinedTests": 0,
-    "totalAssertions": 62206,
-    "totalAssertionsPassing": 61941,
-    "note": "Compat full run on #21340 with gxt 0.0.88; written by runner.mjs in the GitHub Actions GXT full workflow, merged from 5 shards. 10250/10482 green, 1065 modules, no timeouts, no harness errors. Against the previous baseline (gxt 0.0.87): three tests went from red to green (the each helper's @index key test; {{#each}} '@key keys items by position'; contextual components 'renders with dot path and updates attributes'). No test went from green to red."
+    "totalAssertions": 62416,
+    "totalAssertionsPassing": 62151
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -241,10 +240,10 @@
       "failingTests": []
     },
     "@glimmer/validator: trackedMap": {
-      "total": 13,
-      "passing": 13,
-      "assertionsTotal": 43,
-      "assertionsPassing": 43,
+      "total": 17,
+      "passing": 17,
+      "assertionsTotal": 96,
+      "assertionsPassing": 96,
       "failingTests": []
     },
     "@glimmer/validator: trackedObject": {
@@ -255,10 +254,10 @@
       "failingTests": []
     },
     "@glimmer/validator: trackedSet": {
-      "total": 17,
-      "passing": 17,
-      "assertionsTotal": 79,
-      "assertionsPassing": 79,
+      "total": 21,
+      "passing": 21,
+      "assertionsTotal": 127,
+      "assertionsPassing": 127,
       "failingTests": []
     },
     "@glimmer/validator: trackedValue()": {
@@ -1997,8 +1996,8 @@
     "Ember.Evented": {
       "total": 2,
       "passing": 2,
-      "assertionsTotal": 12,
-      "assertionsPassing": 12,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
       "failingTests": []
     },
     "Ember.Observable - Observing with @each": {
@@ -3007,10 +3006,17 @@
       ]
     },
     "Helpers test: custom helpers": {
-      "total": 37,
-      "passing": 37,
-      "assertionsTotal": 111,
-      "assertionsPassing": 111,
+      "total": 36,
+      "passing": 36,
+      "assertionsTotal": 122,
+      "assertionsPassing": 122,
+      "failingTests": []
+    },
+    "Helpers test: custom helpers (classic)": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 36,
+      "assertionsPassing": 36,
       "failingTests": []
     },
     "Helpers test: default helper manager": {
@@ -3211,6 +3217,13 @@
       "skippedTests": [
         " helper form updates on parent re-render"
       ]
+    },
+    "Helpers test: {{unbound}} (classic)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
     },
     "Helpers test: {{unique-id}}": {
       "total": 4,
@@ -4200,10 +4213,17 @@
       "failingTests": []
     },
     "Query Params - main": {
-      "total": 63,
-      "passing": 63,
-      "assertionsTotal": 226,
-      "assertionsPassing": 226,
+      "total": 62,
+      "passing": 62,
+      "assertionsTotal": 225,
+      "assertionsPassing": 225,
+      "failingTests": []
+    },
+    "Query Params - main (classic)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
       "failingTests": []
     },
     "Query Params - model-dependent state": {
@@ -4333,10 +4353,17 @@
       "failingTests": []
     },
     "Route": {
-      "total": 7,
-      "passing": 7,
-      "assertionsTotal": 19,
-      "assertionsPassing": 19,
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "Route (classic)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
       "failingTests": []
     },
     "Route - model loading": {
@@ -7077,10 +7104,10 @@
       ]
     },
     "[integration] jit :: trackedMap() (rendering)": {
-      "total": 21,
-      "passing": 21,
-      "assertionsTotal": 161,
-      "assertionsPassing": 161,
+      "total": 22,
+      "passing": 22,
+      "assertionsTotal": 175,
+      "assertionsPassing": 175,
       "failingTests": []
     },
     "[integration] jit :: trackedObject() (rendering)": {
@@ -7091,10 +7118,10 @@
       "failingTests": []
     },
     "[integration] jit :: trackedSet() (rendering)": {
-      "total": 20,
-      "passing": 20,
-      "assertionsTotal": 156,
-      "assertionsPassing": 156,
+      "total": 21,
+      "passing": 21,
+      "assertionsTotal": 170,
+      "assertionsPassing": 170,
       "failingTests": []
     },
     "[integration] jit :: trackedValue() (rendering)": {
@@ -7535,10 +7562,10 @@
       ]
     },
     "[integration] rehydration :: rehydration": {
-      "total": 128,
-      "passing": 128,
-      "assertionsTotal": 664,
-      "assertionsPassing": 664,
+      "total": 133,
+      "passing": 133,
+      "assertionsTotal": 692,
+      "assertionsPassing": 692,
       "failingTests": [],
       "skippedTests": [
         "rehydrates into element with pre-existing content",
@@ -7559,6 +7586,7 @@
         "updates attribute to current value",
         "does not mutate attributes that already match",
         "Node curlies",
+        "a selected option rehydrates over an older server's selected=\"true\"",
         "in-element can rehydrate",
         "in-element with insertBefore=null can rehydrate",
         "in-element can rehydrate into pre-existing content",

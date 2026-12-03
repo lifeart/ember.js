@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-11-18T07:26:47.409Z",
-    "gxtVersion": "0.0.88",
-    "emberCommit": "cdefb50",
-    "totalTests": 7216,
+    "capturedAt": "2026-12-03T06:21:27.403Z",
+    "gxtVersion": "0.0.89",
+    "emberCommit": "90eb204",
+    "totalTests": 7220,
     "totalModules": 684,
     "quarantinedTests": 0,
-    "totalAssertions": 36345,
-    "totalAssertionsPassing": 36321
+    "totalAssertions": 36442,
+    "totalAssertionsPassing": 36418
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -229,10 +229,10 @@
       "failingTests": []
     },
     "@glimmer/validator: trackedMap": {
-      "total": 13,
-      "passing": 13,
-      "assertionsTotal": 43,
-      "assertionsPassing": 43,
+      "total": 17,
+      "passing": 17,
+      "assertionsTotal": 96,
+      "assertionsPassing": 96,
       "failingTests": []
     },
     "@glimmer/validator: trackedObject": {
@@ -243,10 +243,10 @@
       "failingTests": []
     },
     "@glimmer/validator: trackedSet": {
-      "total": 17,
-      "passing": 17,
-      "assertionsTotal": 79,
-      "assertionsPassing": 79,
+      "total": 21,
+      "passing": 21,
+      "assertionsTotal": 127,
+      "assertionsPassing": 127,
       "failingTests": []
     },
     "@glimmer/validator: trackedValue()": {
@@ -583,13 +583,14 @@
       "failingTests": []
     },
     "Application test: debug render tree": {
-      "total": 13,
-      "passing": 13,
+      "total": 14,
+      "passing": 14,
       "assertionsTotal": 510,
       "assertionsPassing": 510,
       "failingTests": [],
       "skippedTests": [
         " {{mount}}",
+        " {{mount}} with a component as the application template",
         " routable engine",
         " @test classic components",
         " <Input> components",
@@ -1533,8 +1534,8 @@
     "Ember.Evented": {
       "total": 2,
       "passing": 1,
-      "assertionsTotal": 12,
-      "assertionsPassing": 11,
+      "assertionsTotal": 10,
+      "assertionsPassing": 9,
       "failingTests": [
         {
           "name": " @test Evented.detect returns true for framework classes that provide the Evented methods",
@@ -1996,10 +1997,10 @@
       ]
     },
     "Helpers test: custom helpers": {
-      "total": 37,
-      "passing": 37,
-      "assertionsTotal": 101,
-      "assertionsPassing": 101,
+      "total": 36,
+      "passing": 36,
+      "assertionsTotal": 112,
+      "assertionsPassing": 112,
       "failingTests": [],
       "skippedTests": [
         " class-based helper used in subexpression can recompute component",
@@ -3150,10 +3151,10 @@
       "failingTests": []
     },
     "Query Params - main": {
-      "total": 63,
-      "passing": 63,
-      "assertionsTotal": 226,
-      "assertionsPassing": 226,
+      "total": 62,
+      "passing": 62,
+      "assertionsTotal": 225,
+      "assertionsPassing": 225,
       "failingTests": []
     },
     "Query Params - model-dependent state": {
@@ -3290,10 +3291,10 @@
       "failingTests": []
     },
     "Route": {
-      "total": 7,
-      "passing": 7,
-      "assertionsTotal": 19,
-      "assertionsPassing": 19,
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
       "failingTests": []
     },
     "Route - model loading": {
@@ -4608,8 +4609,8 @@
     "gxt-native | components": {
       "total": 22,
       "passing": 22,
-      "assertionsTotal": 50,
-      "assertionsPassing": 50,
+      "assertionsTotal": 51,
+      "assertionsPassing": 51,
       "failingTests": []
     },
     "gxt-native | content": {
@@ -4636,8 +4637,8 @@
     "gxt-native | destroy": {
       "total": 5,
       "passing": 5,
-      "assertionsTotal": 20,
-      "assertionsPassing": 20,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
       "failingTests": []
     },
     "gxt-native | helpers": {
@@ -4678,8 +4679,8 @@
     "gxt-native | renderComponent": {
       "total": 13,
       "passing": 13,
-      "assertionsTotal": 33,
-      "assertionsPassing": 33,
+      "assertionsTotal": 34,
+      "assertionsPassing": 34,
       "failingTests": []
     },
     "gxt-native | renderSettled": {
