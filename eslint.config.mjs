@@ -236,8 +236,8 @@ export default [
       'packages/@ember/-internals/*/tests/**/*.{js,ts,gjs,gts}',
       'packages/internal-test-helpers/**/*.[jt]s',
       // The QUnit tests of the GXT backends.
-      'packages/@ember/-internals/gxt-backend/**/__tests__/**/*.[jt]s',
-      'packages/@glimmer/component-gxt/__tests__/**/*.[jt]s',
+      'packages/@ember/-internals/gxt-backend/**/__tests__/**/*.{js,ts,gjs,gts}',
+      'packages/@glimmer/component-gxt/__tests__/**/*.{js,ts,gjs,gts}',
     ],
 
     languageOptions: {

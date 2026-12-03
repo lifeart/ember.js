@@ -987,6 +987,11 @@ const allowedCycles = [
   // The native component manager hands by-name definitions to the resolver,
   // whose lookups wrap resolved components in the manager's named definition.
   'packages/@ember/-internals/gxt-backend/native/managers',
+  // The native twin of the @glimmer/manager cycle above: @glimmer/manager is
+  // native/manager-api.ts, whose NULL_REFERENCE comes from native/reference.ts,
+  // which reads and writes through metal (property_get / property_set); metal's
+  // tags.ts imports @glimmer/manager's getCustomTagFor.
+  'packages/@ember/-internals/gxt-backend/native/manager-api',
 ];
 
 // ---------------------------------------------------------------------------
