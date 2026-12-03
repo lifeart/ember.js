@@ -62,6 +62,8 @@ const IN_ELEMENT_CURSOR =
   "asserts Glimmer's in-element serialization (cursor script and block comments) in the remote element; GXT emits none";
 const SELECTED_SERIALIZATION =
   "expects the selected=true attribute that Glimmer's SerializeBuilder writes on the server and rehydration keeps; GXT does not serialize the selected property";
+const LEGACY_SELECTED =
+  'expects rehydration to keep the selected="true" that an older server wrote; GXT does not rehydrate: its client render replaces the server DOM';
 const CHAOS =
   'removes random nodes from the server HTML and checks that rehydration recovers; GXT discards the server HTML, so nothing is exercised';
 const PARTIAL =
@@ -100,6 +102,7 @@ const GXT_UNSUPPORTED: Record<string, Record<string, string>> = {
     'top-level clearing bounds': STATS,
     '#each rehydration': STATS,
     'Dynamic selected options': SELECTED_SERIALIZATION,
+    'a selected option rehydrates over an older server\'s selected="true"': LEGACY_SELECTED,
     'Dynamic multi-select': SELECTED_SERIALIZATION,
     'curly invocation of a classic Component: multiple invocations': STATS,
     'curly invocation of a classic Component: mismatched multiple invocations': STATS,

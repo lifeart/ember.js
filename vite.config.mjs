@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { babel } from '@rollup/plugin-babel';
-import { resolve, dirname, relative } from 'node:path';
+import { resolve, dirname, relative, sep } from 'node:path';
 import { realpathSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -532,8 +532,16 @@ function compileErrorTestModule(id, error) {
  *   gxt-backend and @glimmer/component-gxt (`__tests__/*-test.ts`).
  * In classic builds both are empty modules, so the classic test page loads no
  * gxt-backend code.
+ *
+ * In GXT builds, the copies main keeps of its classic-API tests
+ * (`packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/`, each a test file
+ * of the tree with its module names prefixed) are empty modules: GXT runs the
+ * originals, and the adaptations this series makes to them are not repeated in
+ * the copies. Classic builds run both, as main's test page does.
  */
 function gxtTestSetup(useGxt) {
+  const classicTestCopies =
+    resolve(projectRoot, 'packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES') + sep;
   const compiler = resolve(
     projectRoot,
     'packages/@ember/-internals/gxt-backend/ember-template-compiler.ts'
@@ -554,6 +562,7 @@ function gxtTestSetup(useGxt) {
       return Object.hasOwn(modules, source) ? '\0' + source : null;
     },
     load(id) {
+      if (useGxt && id.split('?')[0].startsWith(classicTestCopies)) return 'export {};\n';
       if (!id.startsWith('\0virtual:gxt-test')) return null;
       const name = id.slice(1);
       if (!Object.hasOwn(modules, name)) return null;
