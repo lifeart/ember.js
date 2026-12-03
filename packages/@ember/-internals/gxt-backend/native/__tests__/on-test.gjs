@@ -67,7 +67,7 @@ module('gxt-native | {{on}}', function (hooks) {
         this.items.push({ name });
       }
     }
-    const cart = new Cart();
+    let cart = new Cart();
     class List extends Component {
       add = () => cart.add(`item-${cart.items.length}`);
       <template>
@@ -90,11 +90,11 @@ module('gxt-native | {{on}}', function (hooks) {
   test('unbound `on` (Ember strict-mode built-in keyword) behaves the same', function (assert) {
     let count = 0;
     let event;
-    const handler = (evt) => {
+    let handler = (evt) => {
       count++;
       event = evt;
     };
-    const Root = <template><button {{on "click" handler}}>b</button></template>;
+    let Root = <template><button {{on "click" handler}}>b</button></template>;
     this.render(Root);
     assert.strictEqual(count, 0);
     this.click();
@@ -104,7 +104,7 @@ module('gxt-native | {{on}}', function (hooks) {
   });
 
   test('re-renders do not re-attach; a new handler identity does', function (assert) {
-    const calls = [];
+    let calls = [];
     let root;
     class Root extends Component {
       @tracked handler = () => calls.push('first');
@@ -125,7 +125,7 @@ module('gxt-native | {{on}}', function (hooks) {
   });
 
   test('fn partial application: a stable function (no re-attach) reading the latest args', function (assert) {
-    const calls = [];
+    let calls = [];
     let root;
     class Root extends Component {
       @tracked id = 1;
@@ -173,10 +173,10 @@ module('gxt-native | {{on}}', function (hooks) {
   });
 
   test('capture: true uses capture semantics; by default bubbling', function (assert) {
-    const order = [];
-    const outer = () => order.push('outer');
-    const inner = () => order.push('inner');
-    const Root = <template>
+    let order = [];
+    let outer = () => order.push('outer');
+    let inner = () => order.push('inner');
+    let Root = <template>
       <div {{on "click" outer capture=true}}><button {{on "click" inner}}>b</button></div>
     </template>;
     this.render(Root);
@@ -186,14 +186,14 @@ module('gxt-native | {{on}}', function (hooks) {
 
   test('passive: calling preventDefault throws in development', function (assert) {
     let error;
-    const handler = (evt) => {
+    let handler = (evt) => {
       try {
         evt.preventDefault();
       } catch (e) {
         error = e;
       }
     };
-    const Root = <template><button {{on "click" handler passive=true}}>b</button></template>;
+    let Root = <template><button {{on "click" handler passive=true}}>b</button></template>;
     this.render(Root);
     this.click();
     assert.ok(/marked this listener as 'passive'/.test(error?.message), String(error?.message));
@@ -212,7 +212,7 @@ module('gxt-native | {{on}}', function (hooks) {
       <template>{{#if this.show}}<button {{on "click" this.handler}}>b</button>{{/if}}</template>
     }
     this.render(Root);
-    const buttonEl = this.element.querySelector('button');
+    let buttonEl = this.element.querySelector('button');
     this.assertCounts(assert, { adds: 1, removes: 0 });
     run(() => (root.show = false));
     this.assertCounts(assert, { adds: 1, removes: 1 });
@@ -238,7 +238,7 @@ module('gxt-native | {{on}}', function (hooks) {
   });
 
   test('a missing callback throws a helpful error', function (assert) {
-    const Root = <template><button {{on "click" undefined}}>b</button></template>;
+    let Root = <template><button {{on "click" undefined}}>b</button></template>;
     assert.throws(
       () => this.render(Root),
       /You must pass a function as the second argument to the `on` modifier; you passed undefined/
@@ -246,8 +246,8 @@ module('gxt-native | {{on}}', function (hooks) {
   });
 
   test('extra positional arguments are rejected (use fn)', function (assert) {
-    const handler = () => {};
-    const Root = <template><button {{on "click" handler "extra"}}>b</button></template>;
+    let handler = () => {};
+    let Root = <template><button {{on "click" handler "extra"}}>b</button></template>;
     assert.throws(() => this.render(Root), /You can only pass two positional arguments/);
   });
 });

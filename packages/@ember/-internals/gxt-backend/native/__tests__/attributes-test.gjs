@@ -12,10 +12,10 @@ module('gxt-native | attributes', function (hooks) {
   setupNativeRendering(hooks);
 
   test('false / undefined / null remove the attribute; true writes it bare', function (assert) {
-    const args = trackedObject({ v: 'x' });
-    const Root = <template><div id="t" data-v={{@v}}></div></template>;
+    let args = trackedObject({ v: 'x' });
+    let Root = <template><div id="t" data-v={{@v}}></div></template>;
     this.render(Root, args);
-    const el = () => this.element.querySelector('#t');
+    let el = () => this.element.querySelector('#t');
     assert.strictEqual(el().getAttribute('data-v'), 'x');
     run(() => (args.v = false));
     assert.false(el().hasAttribute('data-v'), 'false removes');
@@ -30,10 +30,10 @@ module('gxt-native | attributes', function (hooks) {
   });
 
   test('values are stringified (numbers, symbols); no-toString objects remove', function (assert) {
-    const args = trackedObject({ v: 1 });
-    const Root = <template><div id="t" data-v={{@v}}></div></template>;
+    let args = trackedObject({ v: 1 });
+    let Root = <template><div id="t" data-v={{@v}}></div></template>;
     this.render(Root, args);
-    const el = () => this.element.querySelector('#t');
+    let el = () => this.element.querySelector('#t');
     assert.strictEqual(el().getAttribute('data-v'), '1');
     run(() => (args.v = Symbol('debug')));
     assert.strictEqual(el().getAttribute('data-v'), 'Symbol(debug)');
@@ -42,8 +42,8 @@ module('gxt-native | attributes', function (hooks) {
   });
 
   test('URL attributes are sanitized (javascript:/vbscript:); safe URLs pass', function (assert) {
-    const args = trackedObject({ url: 'javascript:alert(1)' });
-    const Root = <template><a id="a" href={{@url}}>x</a><img id="i" src={{@url}} /></template>;
+    let args = trackedObject({ url: 'javascript:alert(1)' });
+    let Root = <template><a id="a" href={{@url}}>x</a><img id="i" src={{@url}} /></template>;
     this.render(Root, args);
     assert.strictEqual(this.element.querySelector('#a').getAttribute('href'), 'unsafe:javascript:alert(1)');
     assert.strictEqual(this.element.querySelector('#i').getAttribute('src'), 'unsafe:javascript:alert(1)');
@@ -60,10 +60,10 @@ module('gxt-native | attributes', function (hooks) {
   // property side (SafeDynamicProperty) like the attribute side: a camelCased
   // `formAction`, written through the DOM property, is a URL attribute too.
   test('a camelCased URL attribute (formAction) is sanitized, also on update', function (assert) {
-    const args = trackedObject({ url: 'javascript:alert(1)' });
-    const Root = <template><button id="b" formAction={{@url}}></button></template>;
+    let args = trackedObject({ url: 'javascript:alert(1)' });
+    let Root = <template><button id="b" formAction={{@url}}></button></template>;
     this.render(Root, args);
-    const formaction = () => this.element.querySelector('#b').getAttribute('formaction');
+    let formaction = () => this.element.querySelector('#b').getAttribute('formaction');
     assert.strictEqual(formaction(), 'unsafe:javascript:alert(1)');
     run(() => (args.url = 'https://emberjs.com/'));
     assert.strictEqual(formaction(), 'https://emberjs.com/');
@@ -72,11 +72,11 @@ module('gxt-native | attributes', function (hooks) {
   });
 
   test('URL values are normalized as Glimmer does: a toString object is sanitized, false is "false"', function (assert) {
-    const unsafe = { toString: () => 'javascript:alert(1)' };
-    const args = trackedObject({ url: unsafe });
-    const Root = <template><a id="a" href={{@url}}>x</a><button id="b" formAction={{@url}}></button></template>;
+    let unsafe = { toString: () => 'javascript:alert(1)' };
+    let args = trackedObject({ url: unsafe });
+    let Root = <template><a id="a" href={{@url}}>x</a><button id="b" formAction={{@url}}></button></template>;
     this.render(Root, args);
-    const urls = () => [
+    let urls = () => [
       this.element.querySelector('#a').getAttribute('href'),
       this.element.querySelector('#b').getAttribute('formaction'),
     ];
@@ -88,30 +88,30 @@ module('gxt-native | attributes', function (hooks) {
   });
 
   test('data: URLs: unsafe on iframe[src] / object[data], always prefixed on embed[src]', function (assert) {
-    const args = trackedObject({ url: 'data:text/html,<script>alert(1)</script>' });
-    const Root = <template>
+    let args = trackedObject({ url: 'data:text/html,<script>alert(1)</script>' });
+    let Root = <template>
       <iframe id="f" src={{@url}}></iframe>
       <object id="o" data={{@url}}></object>
       <embed id="e" src={{@url}} />
     </template>;
     this.render(Root, args);
-    const urls = () => [
+    let urls = () => [
       this.element.querySelector('#f').getAttribute('src'),
       this.element.querySelector('#o').getAttribute('data'),
       this.element.querySelector('#e').getAttribute('src'),
     ];
-    const prefixed = 'unsafe:data:text/html,<script>alert(1)</script>';
+    let prefixed = 'unsafe:data:text/html,<script>alert(1)</script>';
     assert.deepEqual(urls(), [prefixed, prefixed, prefixed]);
     run(() => (args.url = 'https://emberjs.com/'));
     assert.deepEqual(urls(), ['https://emberjs.com/', 'https://emberjs.com/', 'unsafe:https://emberjs.com/']);
   });
 
   test('a URL attribute forwarded by ...attributes is sanitized, also on update', function (assert) {
-    const args = trackedObject({ url: 'javascript:alert(1)' });
-    const Link = <template><a id="a" ...attributes>link</a></template>;
-    const Root = <template><Link href={{@url}} /></template>;
+    let args = trackedObject({ url: 'javascript:alert(1)' });
+    let Link = <template><a id="a" ...attributes>link</a></template>;
+    let Root = <template><Link href={{@url}} /></template>;
     this.render(Root, args);
-    const href = () => this.element.querySelector('#a').getAttribute('href');
+    let href = () => this.element.querySelector('#a').getAttribute('href');
     assert.strictEqual(href(), 'unsafe:javascript:alert(1)');
     run(() => (args.url = 'https://emberjs.com/'));
     assert.strictEqual(href(), 'https://emberjs.com/');
@@ -120,23 +120,23 @@ module('gxt-native | attributes', function (hooks) {
   });
 
   test('...attributes precedence: attributes after it win, before it lose; classes in source order', function (assert) {
-    const Before = <template><div class="own" data-x="own" title="own" ...attributes></div></template>;
-    const After = <template><div ...attributes class="own" data-x="own" title={{@title}}></div></template>;
-    const args = trackedObject({ title: 'local' });
-    const Root = <template>
+    let Before = <template><div class="own" data-x="own" title="own" ...attributes></div></template>;
+    let After = <template><div ...attributes class="own" data-x="own" title={{@title}}></div></template>;
+    let args = trackedObject({ title: 'local' });
+    let Root = <template>
       <Before id="b" class="fw" data-x="fw" />
       <After id="a" class="fw" data-x="fw" title="fw" @title={{@title}} />
     </template>;
     this.render(Root, args);
-    const before = this.element.querySelector('#b');
-    const after = this.element.querySelector('#a');
+    let before = this.element.querySelector('#b');
+    let after = this.element.querySelector('#a');
     assert.strictEqual(before.getAttribute('data-x'), 'fw', 'forwarded wins over an attribute before it');
     assert.strictEqual(before.getAttribute('title'), 'own', 'a non-forwarded attribute stays');
     assert.strictEqual(before.className, 'own fw', 'own class first');
     assert.strictEqual(after.getAttribute('data-x'), 'own', 'an attribute after ...attributes wins');
     assert.strictEqual(after.getAttribute('title'), 'local');
     assert.strictEqual(after.className, 'fw own', 'forwarded class first');
-    assert.false(after.hasOwnProperty('__splatLocal__'), 'the precedence marker is not applied');
+    assert.false(Object.prototype.hasOwnProperty.call(after, '__splatLocal__'), 'the precedence marker is not applied');
     run(() => (args.title = 'changed'));
     assert.strictEqual(after.getAttribute('title'), 'changed', 'the winning local binding stays reactive');
   });
@@ -148,10 +148,10 @@ module('gxt-native | attributes', function (hooks) {
   // quoteless class attributes update correctly` (content-test.js), which the
   // native suite does not load.
   test('quoteless class={{if …}}: a falsy condition removes the attribute (no inverse is undefined)', function (assert) {
-    const args = trackedObject({ on: true });
-    const Root = <template><div id="t" class={{if @on "foo-bar"}}>hello</div></template>;
+    let args = trackedObject({ on: true });
+    let Root = <template><div id="t" class={{if @on "foo-bar"}}>hello</div></template>;
     this.render(Root, args);
-    const el = () => this.element.querySelector('#t');
+    let el = () => this.element.querySelector('#t');
     assert.strictEqual(el().getAttribute('class'), 'foo-bar');
     run(() => (args.on = false));
     assert.false(el().hasAttribute('class'), 'falsy: no class attribute (not class="")');
@@ -160,11 +160,11 @@ module('gxt-native | attributes', function (hooks) {
   });
 
   test('class: false / undefined / null remove it, "" keeps class="", true is ""', function (assert) {
-    const args = trackedObject({ v: 'x' });
-    const Root = <template><div id="t" class={{@v}}></div></template>;
+    let args = trackedObject({ v: 'x' });
+    let Root = <template><div id="t" class={{@v}}></div></template>;
     this.render(Root, args);
-    const el = () => this.element.querySelector('#t');
-    for (const [value, expected] of [
+    let el = () => this.element.querySelector('#t');
+    for (let [value, expected] of [
       [false, null],
       ['', ''],
       [undefined, null],
@@ -178,8 +178,8 @@ module('gxt-native | attributes', function (hooks) {
   });
 
   test('class: a falsy `if` / truthy `unless` without an inverse writes nothing', function (assert) {
-    const args = trackedObject({ on: false });
-    const Root = <template>
+    let args = trackedObject({ on: false });
+    let Root = <template>
       <p id="s" class={{if false "x"}}></p>
       <p id="u" class={{unless true "x"}}></p>
       <p id="d" class={{unless @on "x"}} title={{if @on "t"}}></p>
@@ -187,7 +187,7 @@ module('gxt-native | attributes', function (hooks) {
     this.render(Root, args);
     assert.false(this.element.querySelector('#s').hasAttribute('class'), 'constant `if`');
     assert.false(this.element.querySelector('#u').hasAttribute('class'), 'constant `unless`');
-    const d = this.element.querySelector('#d');
+    let d = this.element.querySelector('#d');
     assert.strictEqual(d.getAttribute('class'), 'x');
     assert.false(d.hasAttribute('title'), 'any attribute: `if` without an inverse is undefined');
     run(() => (args.on = true));
@@ -196,10 +196,10 @@ module('gxt-native | attributes', function (hooks) {
   });
 
   test('class in a whitespace-free {{#each}} row (the static-block row path)', function (assert) {
-    const args = trackedObject({ items: [{ c: 'a' }, { c: undefined }, { c: '' }] });
-    const Root = <template><ul>{{#each @items as |i|}}<li class={{i.c}}>x</li>{{/each}}</ul></template>;
+    let args = trackedObject({ items: [{ c: 'a' }, { c: undefined }, { c: '' }] });
+    let Root = <template><ul>{{#each @items as |i|}}<li class={{i.c}}>x</li>{{/each}}</ul></template>;
     this.render(Root, args);
-    const lis = Array.from(this.element.querySelectorAll('li'));
+    let lis = Array.from(this.element.querySelectorAll('li'));
     assert.deepEqual(
       lis.map((li) => li.getAttribute('class')),
       ['a', null, ''],
@@ -208,11 +208,11 @@ module('gxt-native | attributes', function (hooks) {
   });
 
   test('class merged with ...attributes: empty values are skipped; all empty removes it', function (assert) {
-    const args = trackedObject({ own: 'own', fw: 'fw' });
-    const Inner = <template><div id="t" class={{@own}} ...attributes></div></template>;
-    const Root = <template><Inner class={{@fw}} @own={{@own}} /></template>;
+    let args = trackedObject({ own: 'own', fw: 'fw' });
+    let Inner = <template><div id="t" class={{@own}} ...attributes></div></template>;
+    let Root = <template><Inner class={{@fw}} @own={{@own}} /></template>;
     this.render(Root, args);
-    const el = () => this.element.querySelector('#t');
+    let el = () => this.element.querySelector('#t');
     assert.strictEqual(el().getAttribute('class'), 'own fw');
     run(() => (args.fw = undefined));
     assert.strictEqual(el().getAttribute('class'), 'own', 'no trailing space');
@@ -228,7 +228,7 @@ module('gxt-native | attributes', function (hooks) {
   });
 
   test('SafeString attribute values write their HTML string', function (assert) {
-    const Root = <template><div id="t" title={{@title}}></div></template>;
+    let Root = <template><div id="t" title={{@title}}></div></template>;
     this.render(Root, { title: htmlSafe('<b>t</b>') });
     assert.strictEqual(this.element.querySelector('#t').getAttribute('title'), '<b>t</b>');
   });

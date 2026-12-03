@@ -41,7 +41,7 @@ module('gxt-native | {{#if}} block bounds (Glimmer DOM)', function (hooks) {
       <template><p>x{{#if this.show}}<b>A</b>{{/if}}y</p></template>
     }
     this.render(Root);
-    const para = this.element.querySelector('p');
+    let para = this.element.querySelector('p');
     assert.strictEqual(domOf(para), 'x<b>A</b>y');
     run(() => (root.show = false));
     assert.strictEqual(domOf(para), 'x<!---->y');
@@ -68,7 +68,7 @@ module('gxt-native | {{#if}} block bounds (Glimmer DOM)', function (hooks) {
       </template>
     }
     this.render(Root);
-    const para = this.element.querySelector('p');
+    let para = this.element.querySelector('p');
     assert.strictEqual(domOf(para), 'x<b>A</b>y');
     run(() => (root.mode = 'b'));
     assert.strictEqual(domOf(para), 'x<i>B</i>y');
@@ -90,7 +90,7 @@ module('gxt-native | {{#if}} block bounds (Glimmer DOM)', function (hooks) {
       <template><p>x{{#if this.outer}}{{#if this.inner}}<b>B</b>{{/if}}{{/if}}y</p></template>
     }
     this.render(Root);
-    const para = this.element.querySelector('p');
+    let para = this.element.querySelector('p');
     assert.strictEqual(domOf(para), 'x<!---->y');
     run(() => (root.inner = true));
     assert.strictEqual(domOf(para), 'x<b>B</b>y');
@@ -110,7 +110,7 @@ module('gxt-native | {{#if}} block bounds (Glimmer DOM)', function (hooks) {
         this.b = b;
       }
     }
-    const [one, two, three, four, five] = [
+    let [one, two, three, four, five] = [
       new Item(1, true, true),
       new Item(2, true, false),
       new Item(3, false, true),
@@ -129,11 +129,11 @@ module('gxt-native | {{#if}} block bounds (Glimmer DOM)', function (hooks) {
       </template>
     }
     this.render(Root);
-    const list = this.element.querySelector('ul');
+    let list = this.element.querySelector('ul');
     // Each row: its `{{#each}}` row marker (`#`), then Glimmer's item DOM — an
     // empty `{{#if}}` is `#`, one with content its `<li>`. The list's own
     // boundary comments open and close it.
-    const expected = () => [
+    let expected = () => [
       '#',
       ...root.items.flatMap((i) => [
         '#',
@@ -143,7 +143,7 @@ module('gxt-native | {{#if}} block bounds (Glimmer DOM)', function (hooks) {
       ]),
       '#',
     ];
-    const step = (label, change) => {
+    let step = (label, change) => {
       run(change);
       assert.deepEqual(nodesOf(list), expected(), label);
     };

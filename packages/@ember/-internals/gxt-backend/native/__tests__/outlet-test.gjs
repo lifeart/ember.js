@@ -15,7 +15,7 @@ import { ApplicationTestCase, moduleFor, runTask } from 'internal-test-helpers';
 import { textOf } from './-helpers';
 
 function commentCount(element) {
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_COMMENT);
+  let walker = document.createTreeWalker(element, globalThis.NodeFilter.SHOW_COMMENT);
   let count = 0;
   while (walker.nextNode()) count++;
   return count;
@@ -70,7 +70,7 @@ moduleFor(
 
       await this.visit('/');
       assert.strictEqual(textOf(this.element), 'Index');
-      const comments = commentCount(this.element);
+      let comments = commentCount(this.element);
 
       await this.visit('/about');
       assert.strictEqual(textOf(this.element), 'About');
@@ -207,7 +207,7 @@ moduleFor(
       this.router.map(function () {
         this.route('about');
       });
-      const Layout = <template><div class="layout">{{yield}}</div></template>;
+      let Layout = <template><div class="layout">{{yield}}</div></template>;
       this.add('template:application', <template><Layout>{{outlet}}</Layout></template>);
       this.add('template:index', <template><p class="index">Index</p></template>);
       this.add('template:about', <template><p class="about">About</p></template>);
@@ -222,6 +222,9 @@ moduleFor(
     async ['@test a block param named outlet shadows the {{outlet}} keyword'](assert) {
       this.add(
         'template:application',
+        // The block param is used: {{outlet}} reads it, as the test checks; the
+        // template parser takes that read for the outlet keyword.
+        // eslint-disable-next-line no-unused-vars
         <template>{{#let "shadowed" as |outlet|}}<p class="p">{{outlet}}</p>{{/let}}</template>
       );
       this.add('template:index', <template><p class="index">Index</p></template>);
@@ -240,7 +243,7 @@ moduleFor(
 
       await this.visit('/');
       // The root outlet contributes no route node of its own (classic parity).
-      const leaf = (name) => [
+      let leaf = (name) => [
         {
           type: 'outlet',
           name: 'main',
@@ -270,8 +273,8 @@ moduleFor(
           },
         ])
       );
-      const [top] = captureRenderTree(this.applicationInstance);
-      const application = top.children[0];
+      let [top] = captureRenderTree(this.applicationInstance);
+      let application = top.children[0];
       assert.strictEqual(
         application.args.named.controller,
         this.controllerFor('application'),
@@ -291,7 +294,7 @@ moduleFor(
         setComponentTemplate(precompileTemplate('{{@name}}'), templateOnly())
       );
       await this.visit('/');
-      const [top] = shape(captureRenderTree(this.applicationInstance));
+      let [top] = shape(captureRenderTree(this.applicationInstance));
       assert.deepEqual(top, {
         type: 'outlet',
         name: 'main',
@@ -352,7 +355,7 @@ moduleFor(
     async ['@test a precompileTemplate string that reaches runtime fails loudly when rendered'](
       assert
     ) {
-      const source = '{{this.title}}'; // not a literal: gxt cannot compile it at build time
+      let source = '{{this.title}}'; // not a literal: gxt cannot compile it at build time
       this.add('template:index', precompileTemplate(source));
 
       await assert.rejects(

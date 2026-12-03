@@ -25,21 +25,21 @@ module('gxt-native | renderSettled', function (hooks) {
   });
 
   test('resolves when renderers exist but no run loops are triggered', async function (assert) {
-    const state = new State();
+    let state = new State();
     this.render(<template>{{state.foo}}</template>);
     await renderSettled();
     assert.strictEqual(textOf(this.element), 'bar');
   });
 
   test('does not create extraneous promises', async function (assert) {
-    const first = renderSettled();
-    const second = renderSettled();
+    let first = renderSettled();
+    let second = renderSettled();
     assert.strictEqual(first, second);
     await Promise.all([first, second]);
   });
 
   test('resolves when rendering has completed (after a tracked update outside a run loop)', async function (assert) {
-    const state = new State();
+    let state = new State();
     this.render(<template>{{state.foo}}</template>);
     assert.strictEqual(textOf(this.element), 'bar');
     state.foo = 'baz'; // autorun, not flushed synchronously
@@ -50,7 +50,7 @@ module('gxt-native | renderSettled', function (hooks) {
 
   test('resolves in the run loop once the renderer has settled', async function (assert) {
     assert.expect(3);
-    const state = new State();
+    let state = new State();
     this.render(<template>{{state.foo}}</template>);
     assert.strictEqual(textOf(this.element), 'bar');
     let promise;
@@ -75,7 +75,7 @@ module('gxt-native | render passes', function (hooks) {
   setupNativeRendering(hooks);
 
   test('a write made during a pass (new component constructor) is rendered in the same run loop', function (assert) {
-    const shared = new (class {
+    let shared = new (class {
       @tracked count = 0;
     })();
     class Bumper extends Component {
@@ -101,26 +101,26 @@ module('gxt-native | render passes', function (hooks) {
   });
 
   test('passes per run loop are capped by ENV._RERENDER_LOOP_LIMIT', function (assert) {
-    const s = new (class {
+    let s = new (class {
       @tracked x = 0;
       @tracked y = 0;
     })();
     let armed = false;
     class PingPong extends Component {
       get a() {
-        const v = s.x;
+        let v = s.x;
         if (armed) s.y = v + 1; // read x, write y (consumed by `b` in an earlier pass)
         return v;
       }
       get b() {
-        const v = s.y;
+        let v = s.y;
         if (armed) s.x = v + 1; // read y, write x
         return v;
       }
       <template>{{this.a}}|{{this.b}}</template>
     }
     this.render(PingPong);
-    const limit = ENV._RERENDER_LOOP_LIMIT;
+    let limit = ENV._RERENDER_LOOP_LIMIT;
     ENV._RERENDER_LOOP_LIMIT = 10;
     armed = true;
     try {
@@ -133,57 +133,53 @@ module('gxt-native | render passes', function (hooks) {
     assert.ok(/^\d+\|\d+$/.test(textOf(this.element)), 'still rendering after the cap');
   });
 
-  test('DEV: updating a value already consumed in the same render throws the backtracking assertion', function (assert) {
-    if (!DEBUG) {
-      assert.expect(0);
-      return;
-    }
-    class Bad extends Component {
-      @tracked count = 0;
-      get bump() {
-        this.count = this.count + 1; // count was consumed just before, in this render
-        return 'x';
+  if (DEBUG) {
+    test('DEV: updating a value already consumed in the same render throws the backtracking assertion', function (assert) {
+      class Bad extends Component {
+        @tracked count = 0;
+        get bump() {
+          this.count = this.count + 1; // count was consumed just before, in this render
+          return 'x';
+        }
+        <template>{{this.count}}{{this.bump}}</template>
       }
-      <template>{{this.count}}{{this.bump}}</template>
-    }
-    assert.throws(
-      () => this.render(Bad),
-      /You attempted to update `count` on `.*`, but it had already been used previously in the same computation/
-    );
-    this.result = null;
-    assert.strictEqual(this.element.innerHTML, '', 'the partial render was torn down');
-  });
-
-  test('DEV: the assertion also guards update passes (write after consume inside a pass)', function (assert) {
-    if (!DEBUG) {
-      assert.expect(0);
-      return;
-    }
-    let armed = false;
-    let instance;
-    class Later extends Component {
-      @tracked count = 0;
-      @tracked trigger = 0;
-      constructor(owner, args) {
-        super(owner, args);
-        instance = this;
-      }
-      get bump() {
-        this.trigger; // dependency that starts the pass
-        if (armed) this.count = this.count + 1;
-        return '';
-      }
-      <template>{{this.count}}{{this.bump}}</template>
-    }
-    this.render(Later);
-    armed = true;
-    try {
       assert.throws(
-        () => run(() => instance.trigger++),
-        /You attempted to update `count`/
+        () => this.render(Bad),
+        /You attempted to update `count` on `.*`, but it had already been used previously in the same computation/
       );
-    } finally {
-      armed = false;
-    }
-  });
+      this.result = null;
+      assert.strictEqual(this.element.innerHTML, '', 'the partial render was torn down');
+    });
+  }
+
+  if (DEBUG) {
+    test('DEV: the assertion also guards update passes (write after consume inside a pass)', function (assert) {
+      let armed = false;
+      let instance;
+      class Later extends Component {
+        @tracked count = 0;
+        @tracked trigger = 0;
+        constructor(owner, args) {
+          super(owner, args);
+          instance = this;
+        }
+        get bump() {
+          this.trigger; // dependency that starts the pass
+          if (armed) this.count = this.count + 1;
+          return '';
+        }
+        <template>{{this.count}}{{this.bump}}</template>
+      }
+      this.render(Later);
+      armed = true;
+      try {
+        assert.throws(
+          () => run(() => instance.trigger++),
+          /You attempted to update `count`/
+        );
+      } finally {
+        armed = false;
+      }
+    });
+  }
 });

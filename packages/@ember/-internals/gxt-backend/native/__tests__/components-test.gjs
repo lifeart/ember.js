@@ -19,32 +19,32 @@ module('gxt-native | components', function (hooks) {
     // The native build has no classic components: a co-located classic
     // component a `.gjs` imports must not render its template alone, as if it
     // were template-only.
-    const DROP = /Classic `@ember\/component` Component is not supported by the gxt-native build/;
+    let DROP = /Classic `@ember\/component` Component is not supported by the gxt-native build/;
     assert.throws(() => ClassicComponent.extend({}), DROP, 'Component.extend');
     class Legacy extends ClassicComponent {}
     setComponentTemplate(<template><p class="legacy">legacy</p></template>, Legacy);
-    const Root = <template><Legacy /></template>;
+    let Root = <template><Legacy /></template>;
     assert.throws(() => this.render(Root), DROP, 'a class in scope');
     assert.strictEqual(this.element.querySelector('.legacy'), null, 'nothing rendered');
   });
 
   test('template-only component (gxt template function) renders with @args', function (assert) {
-    const Greeting = <template><p class="greeting">Hello, {{@name}}!</p></template>;
-    const Root = <template><Greeting @name="world" /></template>;
+    let Greeting = <template><p class="greeting">Hello, {{@name}}!</p></template>;
+    let Root = <template><Greeting @name="world" /></template>;
     this.render(Root);
     assert.strictEqual(htmlOf(this.element), '<p class="greeting">Hello, world!</p>');
   });
 
   test('templateOnly() + setComponentTemplate definition renders', function (assert) {
-    const Badge = setComponentTemplate(<template><b>{{@label}}</b></template>, templateOnly());
-    const Root = <template><Badge @label="new" /></template>;
+    let Badge = setComponentTemplate(<template><b>{{@label}}</b></template>, templateOnly());
+    let Root = <template><Badge @label="new" /></template>;
     this.render(Root);
     assert.strictEqual(htmlOf(this.element), '<b>new</b>');
   });
 
   test('a templateOnly() definition without a template yields its block', function (assert) {
-    const Bare = templateOnly();
-    const Root = <template>
+    let Bare = templateOnly();
+    let Root = <template>
       <Bare><i>block</i></Bare>|{{#let (component Bare) as |B|}}<B>curried</B>{{/let}}
     </template>;
     this.render(Root);
@@ -54,7 +54,7 @@ module('gxt-native | components', function (hooks) {
 
   test('a component class without a template yields its block', function (assert) {
     class Bare extends Component {}
-    const Root = <template><Bare>block {{1}}</Bare></template>;
+    let Root = <template><Bare>block {{1}}</Bare></template>;
     this.render(Root);
     assert.strictEqual(textOf(this.element), 'block 1');
   });
@@ -66,7 +66,7 @@ module('gxt-native | components', function (hooks) {
       }
     }
     setComponentTemplate(<template><em>{{this.loud}}</em></template>, Shout);
-    const Root = <template><Shout @word="hey" /></template>;
+    let Root = <template><Shout @word="hey" /></template>;
     this.render(Root);
     assert.strictEqual(htmlOf(this.element), '<em>HEY</em>');
   });
@@ -105,9 +105,12 @@ module('gxt-native | components', function (hooks) {
       <template>{{this.shown}}</template>
     }
     this.render(Probe);
-    const before = evaluations;
+    let before = evaluations;
     assert.strictEqual(textOf(this.element), 'a');
-    run(() => (instance.value = instance.value));
+    run(() => {
+      let value = instance.value;
+      instance.value = value;
+    });
     assert.ok(evaluations > before, 'the consuming getter re-ran after a same-value write');
     assert.strictEqual(textOf(this.element), 'a');
   });
@@ -145,8 +148,8 @@ module('gxt-native | components', function (hooks) {
     class Args {
       @tracked name = 'one';
     }
-    const args = new Args();
-    const Show = <template><b>{{@name}}</b></template>;
+    let args = new Args();
+    let Show = <template><b>{{@name}}</b></template>;
     this.render(Show, args);
     assert.strictEqual(htmlOf(this.element), '<b>one</b>');
     run(() => (args.name = 'two'));
@@ -158,23 +161,23 @@ module('gxt-native | components', function (hooks) {
       label = 'from-provider';
       <template>[{{yield this.label 7}}]</template>
     }
-    const Root = <template><Provider as |label n|>{{label}}:{{n}}</Provider></template>;
+    let Root = <template><Provider as |label n|>{{label}}:{{n}}</Provider></template>;
     this.render(Root);
     assert.strictEqual(textOf(this.element), '[from-provider:7]');
   });
 
   test('named blocks + has-block', function (assert) {
-    const Card = <template>
+    let Card = <template>
       <header>{{#if (has-block "title")}}{{yield to="title"}}{{else}}untitled{{/if}}</header>
       <main>{{yield}}</main>
     </template>;
-    const Root = <template>
+    let Root = <template>
       <Card><:title>T</:title><:default>body</:default></Card>
       <Card>only-body</Card>
     </template>;
     this.render(Root);
-    const headers = [...this.element.querySelectorAll('header')].map((e) => textOf(e));
-    const mains = [...this.element.querySelectorAll('main')].map((e) => textOf(e));
+    let headers = [...this.element.querySelectorAll('header')].map((e) => textOf(e));
+    let mains = [...this.element.querySelectorAll('main')].map((e) => textOf(e));
     assert.deepEqual(headers, ['T', 'untitled']);
     assert.deepEqual(mains, ['body', 'only-body']);
   });
@@ -183,10 +186,10 @@ module('gxt-native | components', function (hooks) {
     class Box extends Component {
       <template><div class="box" ...attributes>{{yield}}</div></template>
     }
-    const Pill = <template><span class="pill" ...attributes></span></template>;
-    const Root = <template><Box data-test="b" title="t">x</Box><Pill data-k="1" /></template>;
+    let Pill = <template><span class="pill" ...attributes></span></template>;
+    let Root = <template><Box data-test="b" title="t">x</Box><Pill data-k="1" /></template>;
     this.render(Root);
-    const box = this.element.querySelector('.box');
+    let box = this.element.querySelector('.box');
     assert.strictEqual(box.getAttribute('data-test'), 'b');
     assert.strictEqual(box.getAttribute('title'), 't');
     assert.strictEqual(this.element.querySelector('.pill').getAttribute('data-k'), '1');
@@ -218,7 +221,7 @@ module('gxt-native | components', function (hooks) {
   });
 
   test('{{#if}} uses Ember truthiness (empty array is falsy)', function (assert) {
-    const Root = <template>{{#if @list}}yes{{else}}no{{/if}}</template>;
+    let Root = <template>{{#if @list}}yes{{else}}no{{/if}}</template>;
     this.render(Root, { list: [] });
     assert.strictEqual(textOf(this.element), 'no');
   });
@@ -230,8 +233,8 @@ module('gxt-native | components', function (hooks) {
         this.label = label;
       }
     }
-    const rows = [new Row('x'), new Row('y')];
-    const Root = <template><ol>{{#each @rows as |row|}}<li>{{row.label}}</li>{{/each}}</ol></template>;
+    let rows = [new Row('x'), new Row('y')];
+    let Root = <template><ol>{{#each @rows as |row|}}<li>{{row.label}}</li>{{/each}}</ol></template>;
     this.render(Root, { rows });
     assert.strictEqual(htmlOf(this.element.querySelector('ol')), '<li>x</li><li>y</li>');
     assert.notOk(
@@ -243,18 +246,19 @@ module('gxt-native | components', function (hooks) {
   });
 
   test('each rows: a POJO row re-renders through set() (tag consumed by the row tap)', function (assert) {
-    const rows = [{ label: 'p' }];
-    const Root = <template><ol>{{#each @rows as |row|}}<li>{{row.label}}</li>{{/each}}</ol></template>;
+    let rows = [{ label: 'p' }];
+    let Root = <template><ol>{{#each @rows as |row|}}<li>{{row.label}}</li>{{/each}}</ol></template>;
     this.render(Root, { rows });
     assert.strictEqual(htmlOf(this.element.querySelector('ol')), '<li>p</li>');
     run(() => set(rows[0], 'label', 'q'));
     assert.strictEqual(htmlOf(this.element.querySelector('ol')), '<li>q</li>');
-    const desc = Object.getOwnPropertyDescriptor(rows[0], 'label');
-    assert.ok(desc && 'value' in desc, 'the POJO row kept a data property');
+    let desc = Object.getOwnPropertyDescriptor(rows[0], 'label');
+    assert.notStrictEqual(desc, undefined, 'the POJO row has a label');
+    assert.true('value' in desc, 'the POJO row kept a data property');
   });
 
   test('the same component rendered twice gets distinct instances', function (assert) {
-    const instances = [];
+    let instances = [];
     class Tally extends Component {
       @tracked n = 0;
       constructor(owner, args) {
@@ -263,11 +267,11 @@ module('gxt-native | components', function (hooks) {
       }
       <template><span class="tally">{{@tag}}{{this.n}}</span></template>
     }
-    const Root = <template><Tally @tag="a" /><Tally @tag="b" /></template>;
+    let Root = <template><Tally @tag="a" /><Tally @tag="b" /></template>;
     this.render(Root);
     assert.strictEqual(instances.length, 2);
     assert.notStrictEqual(instances[0], instances[1]);
-    const read = () => [...this.element.querySelectorAll('.tally')].map((e) => e.textContent);
+    let read = () => [...this.element.querySelectorAll('.tally')].map((e) => e.textContent);
     assert.deepEqual(read(), ['a0', 'b0']);
     run(() => (instances[1].n = 9));
     assert.deepEqual(read(), ['a0', 'b9'], 'state is per instance');
@@ -292,17 +296,17 @@ module('gxt-native | components', function (hooks) {
   // skipped there: its component is a classic @ember/component). Glimmer gives
   // `<X></X>` an empty default block and `<X />` none.
   test('has-block: <X></X> has an empty default block, <X /> has none', function (assert) {
-    const CheckBlock = <template>{{#if (has-block)}}Yes{{else}}No{{/if}}</template>;
-    const Root = <template>
+    let CheckBlock = <template>{{#if (has-block)}}Yes{{else}}No{{/if}}</template>;
+    let Root = <template>
       <p><CheckBlock /></p><p><CheckBlock></CheckBlock></p><p><CheckBlock>x</CheckBlock></p>
     </template>;
     this.render(Root);
-    const read = () => [...this.element.querySelectorAll('p')].map(textOf);
+    let read = () => [...this.element.querySelectorAll('p')].map(textOf);
     assert.deepEqual(read(), ['No', 'Yes', 'Yes']);
   });
 
   test('an empty <X></X> passes only the named arguments it is given', function (assert) {
-    const keys = [];
+    let keys = [];
     class Probe extends Component {
       constructor(owner, args) {
         super(owner, args);
@@ -310,7 +314,7 @@ module('gxt-native | components', function (hooks) {
       }
       <template><i>{{@a}}</i></template>
     }
-    const Root = <template>
+    let Root = <template>
       <Probe @a="1"></Probe><Probe></Probe><Probe @a="2" as |x|></Probe><Probe @a="3" />
     </template>;
     this.render(Root);
@@ -318,9 +322,9 @@ module('gxt-native | components', function (hooks) {
   });
 
   test('an empty custom element <foo-bar></foo-bar> renders no extra attribute', function (assert) {
-    const Root = <template><foo-bar></foo-bar><foo-bar data-x="1"></foo-bar></template>;
+    let Root = <template><foo-bar></foo-bar><foo-bar data-x="1"></foo-bar></template>;
     this.render(Root);
-    const names = [...this.element.querySelectorAll('foo-bar')].map((el) => el.getAttributeNames());
+    let names = [...this.element.querySelectorAll('foo-bar')].map((el) => el.getAttributeNames());
     assert.deepEqual(names, [[], ['data-x']]);
     assert.strictEqual(htmlOf(this.element), '<foo-bar></foo-bar><foo-bar data-x="1"></foo-bar>');
   });

@@ -17,8 +17,8 @@ module('gxt-native | content', function (hooks) {
   setupNativeRendering(hooks);
 
   test('a {{value}} follows its kind: text → SafeString → node → component → text', function (assert) {
-    const Badge = <template><b>badge</b></template>;
-    const node = document.createElement('em');
+    let Badge = <template><b>badge</b></template>;
+    let node = document.createElement('em');
     node.textContent = 'node';
     let root;
     class Root extends Component {
@@ -30,7 +30,7 @@ module('gxt-native | content', function (hooks) {
       <template><p>{{this.value}}</p></template>
     }
     this.render(Root);
-    const para = () => this.element.querySelector('p');
+    let para = () => this.element.querySelector('p');
     assert.strictEqual(para().textContent, 'plain <i>text</i>', 'a string is text (escaped)');
     run(() => (root.value = htmlSafe('<i>trusted</i>')));
     assert.strictEqual(htmlOf(para()), '<i>trusted</i>', 'a SafeString is trusted HTML');
@@ -44,8 +44,8 @@ module('gxt-native | content', function (hooks) {
   });
 
   test('newline whitespace between mustaches renders (Glimmer text nodes)', function (assert) {
-    const a = 'a';
-    const b = 'b';
+    let a = 'a';
+    let b = 'b';
     this.render(<template><p>{{a}}
   {{b}}</p></template>);
     assert.strictEqual(this.element.querySelector('p').textContent, 'a\n  b');
@@ -62,15 +62,15 @@ module('gxt-native | content', function (hooks) {
       <template>{{#each this.items as |n i|}}<li>{{i}}:{{n}}</li>{{/each}}</template>
     }
     this.render(Root);
-    const third = this.element.querySelectorAll('li')[2];
+    let third = this.element.querySelectorAll('li')[2];
     run(() => (root.items = [1, 3]));
-    const rows = this.element.querySelectorAll('li');
+    let rows = this.element.querySelectorAll('li');
     assert.deepEqual(Array.from(rows, (r) => r.textContent), ['0:1', '1:3']);
     assert.strictEqual(rows[1], third, 'the `3` row moved, it was not re-created');
   });
 
   test('{{#each-in}}: keys and values, value updates, added keys (set), else', function (assert) {
-    const obj = { a: 1, b: 2 };
+    let obj = { a: 1, b: 2 };
     let root;
     class Root extends Component {
       @tracked source = obj;
@@ -98,7 +98,7 @@ module('gxt-native | content', function (hooks) {
   });
 
   test('{{#in-element}} finds a destination rendered earlier in the same render', function (assert) {
-    const byId = (id) => document.getElementById(id);
+    let byId = (id) => document.getElementById(id);
     this.render(<template>[<div id="native-ie-target"></div>][{{#in-element (byId "native-ie-target")}}in{{/in-element}}after]</template>);
     assert.strictEqual(document.getElementById('native-ie-target').textContent, 'in');
     assert.strictEqual(this.element.textContent, '[in][after]');

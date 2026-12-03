@@ -32,7 +32,7 @@ function isActive(selector) {
 // leaves the test page (classic routing-angle-test `assertNav`).
 async function clickAndObserve(element, init = {}) {
   let prevented = null;
-  const guard = (event) => {
+  let guard = (event) => {
     prevented = event.defaultPrevented;
     event.preventDefault();
   };
@@ -49,7 +49,7 @@ async function clickAndObserve(element, init = {}) {
 }
 
 function findNodes(nodes, name, found = []) {
-  for (const node of nodes) {
+  for (let node of nodes) {
     if (node.name === name) found.push(node);
     findNodes(node.children, name, found);
   }
@@ -93,8 +93,8 @@ moduleFor(
           this.route('comment', { path: '/comment/:comment_id' });
         });
       });
-      const post = { id: 7, title: 'Seven' };
-      const comment = { id: 'c3' };
+      let post = { id: 7, title: 'Seven' };
+      let comment = { id: 'c3' };
       this.add(
         'template:application',
         <template>
@@ -155,7 +155,7 @@ moduleFor(
         @tracked route = 'post';
         @tracked postId = null;
       }
-      const state = new State();
+      let state = new State();
       this.add(
         'template:application',
         <template>
@@ -210,7 +210,7 @@ moduleFor(
           {{outlet}}
         </template>
       );
-      const active = () =>
+      let active = () =>
         ['index', 'about', 'posts', 'posts-index', 'post-1', 'post-2'].filter((id) =>
           isActive(`#${id}`)
         );
@@ -249,7 +249,7 @@ moduleFor(
       class State {
         @tracked currentWhen = 'about';
       }
-      const state = new State();
+      let state = new State();
       this.add(
         'template:application',
         <template>
@@ -304,7 +304,7 @@ moduleFor(
     async ['@test transitioning-in / transitioning-out classes while a transition is pending'](
       assert
     ) {
-      const aboutDefer = RSVP.defer();
+      let aboutDefer = RSVP.defer();
       this.router.map(function () {
         this.route('about');
         this.route('other');
@@ -343,7 +343,7 @@ moduleFor(
 
       assert.false(isActive('#index-link'));
       assert.true(isActive('#about-link'));
-      for (const id of ['#index-link', '#about-link', '#other-link']) {
+      for (let id of ['#index-link', '#about-link', '#other-link']) {
         assert.false(hasClass(id, 'ember-transitioning-in'), `${id} not transitioning in`);
         assert.false(hasClass(id, 'ember-transitioning-out'), `${id} not transitioning out`);
       }
@@ -390,7 +390,7 @@ moduleFor(
       super(...arguments);
       this.setURLs = 0;
       this.replaceURLs = 0;
-      const testContext = this;
+      let testContext = this;
       this.add(
         'location:none',
         class extends NoneLocation {
@@ -414,7 +414,7 @@ moduleFor(
     }
 
     async ['@test a simple click transitions and prevents the default'](assert) {
-      const post = { id: 9, title: 'Nine' };
+      let post = { id: 9, title: 'Nine' };
       this.add(
         'template:application',
         <template>
@@ -424,9 +424,9 @@ moduleFor(
         </template>
       );
       await this.visit('/');
-      const set0 = this.setURLs;
+      let set0 = this.setURLs;
 
-      const prevented = await clickAndObserve($('#about-link'));
+      let prevented = await clickAndObserve($('#about-link'));
 
       assert.true(prevented, 'preventDefault called');
       assert.strictEqual(this.currentURL, '/about');
@@ -451,14 +451,14 @@ moduleFor(
       );
       await this.visit('/');
 
-      for (const init of [
+      for (let init of [
         { ctrlKey: true },
         { metaKey: true },
         { shiftKey: true },
         { altKey: true },
         { button: 1 },
       ]) {
-        const prevented = await clickAndObserve($('#about-link'), init);
+        let prevented = await clickAndObserve($('#about-link'), init);
         assert.false(prevented, `${JSON.stringify(init)}: not prevented`);
         assert.strictEqual(this.currentURL, '/', `${JSON.stringify(init)}: no transition`);
       }
@@ -475,7 +475,7 @@ moduleFor(
       class State {
         @tracked replace = true;
       }
-      const state = new State();
+      let state = new State();
       this.add(
         'template:application',
         <template>
@@ -485,8 +485,8 @@ moduleFor(
         </template>
       );
       await this.visit('/');
-      const set0 = this.setURLs;
-      const replace0 = this.replaceURLs;
+      let set0 = this.setURLs;
+      let replace0 = this.replaceURLs;
 
       await this.click('#replace-link');
       assert.strictEqual(this.currentURL, '/about');
@@ -504,7 +504,7 @@ moduleFor(
       class State {
         @tracked disabled = true;
       }
-      const state = new State();
+      let state = new State();
       this.add(
         'template:application',
         <template>
@@ -555,7 +555,7 @@ moduleFor(
       );
       await this.visit('/');
 
-      const [one, two] = document.querySelectorAll('#qunit-fixture a');
+      let [one, two] = document.querySelectorAll('#qunit-fixture a');
       assert.ok(one.id && two.id, 'default ids');
       assert.notStrictEqual(one.id, two.id, 'distinct ids');
       assert.strictEqual(one.getAttribute('href'), '/');
@@ -563,7 +563,7 @@ moduleFor(
       assert.true(one.classList.contains('active'));
       assert.false(two.classList.contains('active'));
 
-      const links = findNodes(captureRenderTree(this.applicationInstance), 'LinkTo');
+      let links = findNodes(captureRenderTree(this.applicationInstance), 'LinkTo');
       assert.strictEqual(links.length, 2, 'two LinkTo render nodes');
       assert.notStrictEqual(links[0].instance, links[1].instance, 'two instances');
       assert.strictEqual(links[0].instance.id, one.id, 'the default id is the instance guid');
@@ -595,7 +595,7 @@ moduleFor(
       );
       await this.visit('/');
 
-      const a = $('[data-test-about]');
+      let a = $('[data-test-about]');
       assert.strictEqual(a.id, 'custom-id', 'invocation id overrides the default id');
       assert.strictEqual(a.className, 'ember-view nav-link', 'classes merge in source order');
       assert.strictEqual(a.getAttribute('title'), 'About us');
@@ -623,10 +623,10 @@ moduleFor(
       this.add('template:about', <template><p class="about">about</p></template>);
 
       await this.visit('/');
-      const [appNode, indexNode] = findNodes(captureRenderTree(this.applicationInstance), 'LinkTo');
+      let [appNode, indexNode] = findNodes(captureRenderTree(this.applicationInstance), 'LinkTo');
       assert.strictEqual(appNode.instance.id, $('.app-link').id, 'node instance = rendered link');
       assert.strictEqual(indexNode.instance.id, $('.index-link').id);
-      const destroyed = [];
+      let destroyed = [];
       registerDestructor(appNode.instance, () => destroyed.push('app'));
       registerDestructor(indexNode.instance, () => destroyed.push('index'));
 
@@ -653,8 +653,8 @@ moduleFor(
       class State {
         @tracked label = 'go';
       }
-      const state = new State();
-      const routes = ['index', 'about', 'other'];
+      let state = new State();
+      let routes = ['index', 'about', 'other'];
       class Nav extends Component {
         <template>
           <nav>{{#each @routes as |r|}}<LinkTo class="r" @route={{r}}>{{r}} {{state.label}}</LinkTo>{{/each}}</nav>
@@ -664,7 +664,7 @@ moduleFor(
 
       await this.visit('/about');
 
-      const links = [...document.querySelectorAll('#qunit-fixture a.r')];
+      let links = [...document.querySelectorAll('#qunit-fixture a.r')];
       assert.deepEqual(
         links.map((a) => a.getAttribute('href')),
         ['/', '/about', '/other']
@@ -716,7 +716,7 @@ QUnit.module('gxt-native | LinkTo: without a started router; legacy drops', func
   QUnit.test('renders before the initial transition (href from the default location)', function (assert) {
     this.render(<template><LinkTo @route="index" class="x">Go to Index</LinkTo></template>);
 
-    const a = this.element.querySelector('a.x');
+    let a = this.element.querySelector('a.x');
     assert.strictEqual(a.getAttribute('href'), '#/');
     assert.strictEqual(textOf(a), 'Go to Index');
     assert.false(a.classList.contains('active'), 'no current state yet');

@@ -122,7 +122,7 @@ module('Integration | <template> | content mustache', function (hooks) {
 
   test('a modifier of an element sees the content of the element when it is installed', async function (assert) {
     let seen = [];
-    const peek = setModifierManager(
+    let peek = setModifierManager(
       () => ({
         capabilities: capabilities('3.22'),
         createModifier() {
@@ -146,7 +146,7 @@ module('Integration | <template> | content mustache', function (hooks) {
 
   test('a yielded block param in an element renders what its value is', async function (assert) {
     let state = new State('plain <b>text</b>');
-    const Yield = <template>{{yield @value}}</template>;
+    let Yield = <template>{{yield @value}}</template>;
 
     await render(
       <template>
@@ -168,7 +168,7 @@ module('Integration | <template> | content mustache', function (hooks) {
 
   test('a yielded block param at the top level of the block renders what its value is', async function (assert) {
     let state = new State('plain <b>text</b>');
-    const Yield = <template>{{yield @value}}</template>;
+    let Yield = <template>{{yield @value}}</template>;
 
     await render(<template><Yield @value={{state.value}} as |value|>{{value}}</Yield></template>);
 

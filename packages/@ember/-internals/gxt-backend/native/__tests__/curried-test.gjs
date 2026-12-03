@@ -13,7 +13,7 @@ const { module, test } = QUnit;
 
 function commentCount(element) {
   let n = 0;
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_COMMENT);
+  let walker = document.createTreeWalker(element, globalThis.NodeFilter.SHOW_COMMENT);
   while (walker.nextNode()) n++;
   return n;
 }
@@ -22,8 +22,8 @@ module('gxt-native | curried components', function (hooks) {
   setupNativeRendering(hooks);
 
   test('(component X a=1): curried args, invocation args win, blocks come from the invocation', function (assert) {
-    const Show = <template><p>{{@a}}-{{@b}}-{{yield}}</p></template>;
-    const Root = <template>
+    let Show = <template><p>{{@a}}-{{@b}}-{{yield}}</p></template>;
+    let Root = <template>
       {{#let (component Show a="curried" b="curried") as |C|}}
         <C @b="invoked">block</C>
       {{/let}}
@@ -33,8 +33,8 @@ module('gxt-native | curried components', function (hooks) {
   });
 
   test('nested currying: later layers override earlier ones', function (assert) {
-    const Show = <template>{{@a}}{{@b}}{{@c}}</template>;
-    const Root = <template>
+    let Show = <template>{{@a}}{{@b}}{{@c}}</template>;
+    let Root = <template>
       {{#let (component Show a=1 b=1) as |Inner|}}
         {{#let (component Inner b=2 c=2) as |Outer|}}
           <Outer @c={{3}} />
@@ -46,7 +46,7 @@ module('gxt-native | curried components', function (hooks) {
   });
 
   test('a curried Glimmer component class: reactive curried args update in place', function (assert) {
-    const made = [];
+    let made = [];
     class Label extends Component {
       constructor(owner, args) {
         super(owner, args);
@@ -76,9 +76,9 @@ module('gxt-native | curried components', function (hooks) {
   });
 
   test('contextual components yielded through (hash …)', function (assert) {
-    const Title = <template><h2>{{@size}}:{{yield}}</h2></template>;
-    const Body = <template><section>{{@text}}</section></template>;
-    const Card = <template>
+    let Title = <template><h2>{{@size}}:{{yield}}</h2></template>;
+    let Body = <template><section>{{@text}}</section></template>;
+    let Card = <template>
       <article>{{yield (hash title=(component Title size="L") body=(component Body text=@text))}}</article>
     </template>;
     let root;
@@ -105,16 +105,16 @@ module('gxt-native | curried components', function (hooks) {
   });
 
   test('<@comp /> and {{component @comp}} render a component passed as an argument', function (assert) {
-    const A = <template><i>A{{@n}}</i></template>;
-    const Host = <template><@comp @n={{1}} />{{component @comp n=2}}</template>;
-    const Root = <template><Host @comp={{A}} /></template>;
+    let A = <template><i>A{{@n}}</i></template>;
+    let Host = <template><@comp @n={{1}} />{{component @comp n=2}}</template>;
+    let Root = <template><Host @comp={{A}} /></template>;
     this.render(Root);
     assert.strictEqual(htmlOf(this.element).replace(/\s+/g, ''), '<i>A1</i><i>A2</i>');
   });
 
   test('a dynamic component swaps definitions, renders nothing for null, leaves no stray anchors', function (assert) {
-    const A = <template><i>A</i></template>;
-    const B = <template><b>B</b></template>;
+    let A = <template><i>A</i></template>;
+    let B = <template><b>B</b></template>;
     let root;
     class Root extends Component {
       @tracked which = A;
@@ -125,9 +125,9 @@ module('gxt-native | curried components', function (hooks) {
       <template><div>{{component this.which}}</div></template>
     }
     this.render(Root);
-    const box = this.element.querySelector('div');
+    let box = this.element.querySelector('div');
     assert.strictEqual(htmlOf(box), '<i>A</i>');
-    const comments = commentCount(box);
+    let comments = commentCount(box);
     run(() => (root.which = B));
     assert.strictEqual(htmlOf(box), '<b>B</b>');
     run(() => (root.which = null));

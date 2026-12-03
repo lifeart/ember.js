@@ -39,7 +39,7 @@ function functionModifier(fn, log) {
       if (typeof state.teardown === 'function') state.teardown();
     }
   }
-  const manager = new FunctionModifierManager();
+  let manager = new FunctionModifierManager();
   return setModifierManager(() => manager, fn);
 }
 
@@ -52,12 +52,12 @@ module('gxt-native | modifiers', function (hooks) {
   // `run()` included, whether or not the outer loop already has such a flush
   // pending (one flush per run loop instance).
   test('components destroyed in a nested run loop: their modifiers are destroyed when that loop ends', function (assert) {
-    const log = [];
-    const tagged = functionModifier((element, [label]) => {
+    let log = [];
+    let tagged = functionModifier((element, [label]) => {
       element.setAttribute('data-tagged', label);
       return () => log.push(`teardown ${label}`);
     }, log);
-    const made = [];
+    let made = [];
     class Child extends Component {
       constructor(owner, args) {
         super(owner, args);
@@ -89,8 +89,8 @@ module('gxt-native | modifiers', function (hooks) {
   });
 
   test('function modifier: installs after insertion, updates on arg change, destroys on removal', function (assert) {
-    const log = [];
-    const tagged = functionModifier((element, [label], { tone }) => {
+    let log = [];
+    let tagged = functionModifier((element, [label], { tone }) => {
       element.setAttribute('data-tagged', `${label}/${tone}`);
       return () => log.push(`teardown ${label}`);
     }, log);
@@ -108,7 +108,7 @@ module('gxt-native | modifiers', function (hooks) {
       </template>
     }
     this.render(Root);
-    const el = this.element.querySelector('#m');
+    let el = this.element.querySelector('#m');
     assert.strictEqual(el.getAttribute('data-tagged'), 'a/warm', 'the modifier ran');
     assert.deepEqual(log, ['create', 'install connected=true'], 'installed once, element in the document');
 
@@ -125,7 +125,7 @@ module('gxt-native | modifiers', function (hooks) {
   });
 
   test('class-style manager: createModifier(definition, args) / installModifier / updateModifier only for consumed args', function (assert) {
-    const calls = [];
+    let calls = [];
     class Manager {
       capabilities = capabilities('3.22');
       constructor(owner) {
@@ -141,7 +141,7 @@ module('gxt-native | modifiers', function (hooks) {
       updateModifier(instance, args) {
         instance.didUpdate(args);
       }
-      destroyModifier(instance) {
+      destroyModifier() {
         calls.push('destroy');
       }
     }
@@ -176,7 +176,7 @@ module('gxt-native | modifiers', function (hooks) {
       <template><p {{Highlight color=this.color ignored=this.ignored}}>x</p></template>
     }
     this.render(Root);
-    const para = this.element.querySelector('p');
+    let para = this.element.querySelector('p');
     assert.strictEqual(para.style.color, 'red');
     assert.strictEqual(ownerSeen, this.owner, 'the manager factory receives the owner');
     run(() => (root.ignored = 2));
@@ -190,14 +190,14 @@ module('gxt-native | modifiers', function (hooks) {
     class Store {
       @tracked value = 'one';
     }
-    const store = new Store();
-    const log = [];
-    const mirror = functionModifier((element) => {
+    let store = new Store();
+    let log = [];
+    let mirror = functionModifier((element) => {
       element.setAttribute('data-value', store.value);
     }, log);
-    const Root = <template><span {{mirror}}></span></template>;
+    let Root = <template><span {{mirror}}></span></template>;
     this.render(Root);
-    const spanEl = this.element.querySelector('span');
+    let spanEl = this.element.querySelector('span');
     assert.strictEqual(spanEl.getAttribute('data-value'), 'one');
     run(() => (store.value = 'two'));
     assert.strictEqual(spanEl.getAttribute('data-value'), 'two');
@@ -209,9 +209,9 @@ module('gxt-native | modifiers', function (hooks) {
       @tracked a = 1;
       @tracked b = 1;
     }
-    const store = new Store();
-    const calls = [];
-    const manager = (name, read) =>
+    let store = new Store();
+    let calls = [];
+    let manager = (name, read) =>
       setModifierManager(
         () => ({
           capabilities: capabilities('3.22'),
@@ -229,10 +229,10 @@ module('gxt-native | modifiers', function (hooks) {
         {}
       );
     // reads nothing: no tracking at all, never updated
-    const inert = manager('inert', () => '-');
+    let inert = manager('inert', () => '-');
     // the install reads `a`; every update reads `a` and `b`
-    const growing = manager('growing', (run) => (run === 0 ? store.a : `${store.a}/${store.b}`));
-    const Root = <template><i {{inert}}></i><b {{growing}}></b></template>;
+    let growing = manager('growing', (run) => (run === 0 ? store.a : `${store.a}/${store.b}`));
+    let Root = <template><i {{inert}}></i><b {{growing}}></b></template>;
     this.render(Root);
     run(() => store.b++);
     assert.deepEqual(calls, ['inert install -', 'growing install 1'], '`b` was not read yet');
@@ -247,8 +247,8 @@ module('gxt-native | modifiers', function (hooks) {
   });
 
   test('disableAutoTracking: install / update run untracked (no update on change)', function (assert) {
-    const calls = [];
-    const def = setModifierManager(
+    let calls = [];
+    let def = setModifierManager(
       () => ({
         capabilities: capabilities('3.22', { disableAutoTracking: true }),
         createModifier() {
@@ -297,9 +297,9 @@ module('gxt-native | modifiers', function (hooks) {
   });
 
   test('non-interactive render: modifiers are not created at all', function (assert) {
-    const log = [];
-    const tagged = functionModifier((element) => element.setAttribute('data-x', '1'), log);
-    const Root = <template><div {{tagged}}>static</div></template>;
+    let log = [];
+    let tagged = functionModifier((element) => element.setAttribute('data-x', '1'), log);
+    let Root = <template><div {{tagged}}>static</div></template>;
     let result;
     run(() => {
       result = renderComponent(Root, {
@@ -315,14 +315,14 @@ module('gxt-native | modifiers', function (hooks) {
   });
 
   test('a value without a modifier manager fails loudly (never silently inert)', function (assert) {
-    const notAModifier = () => {};
-    const Root = <template><div {{notAModifier}}></div></template>;
+    let notAModifier = () => {};
+    let Root = <template><div {{notAModifier}}></div></template>;
     assert.throws(() => this.render(Root), /there wasn't a modifier manager associated with the definition/);
   });
 
   test('curried (modifier X …): curried positional first, invocation named args override', function (assert) {
-    const seen = [];
-    const record = functionModifier((element, positional, named) => {
+    let seen = [];
+    let record = functionModifier((element, positional, named) => {
       seen.push([positional, named]);
       element.setAttribute('data-args', `${positional.join(',')}|${named.a}|${named.b}`);
     });
@@ -351,15 +351,15 @@ module('gxt-native | modifiers', function (hooks) {
   });
 
   test('a dynamic modifier switches with its definition (old one destroyed, new one installed)', function (assert) {
-    const log = [];
-    const a = functionModifier((element) => {
+    let log = [];
+    let a = functionModifier((element) => {
       element.setAttribute('data-a', '');
       return () => {
         log.push('teardown a');
         element.removeAttribute('data-a');
       };
     });
-    const b = functionModifier((element) => {
+    let b = functionModifier((element) => {
       element.setAttribute('data-b', '');
       log.push('install b');
     });
@@ -376,7 +376,7 @@ module('gxt-native | modifiers', function (hooks) {
       <template><p {{this.mod}}></p></template>
     }
     this.render(Root);
-    const para = this.element.querySelector('p');
+    let para = this.element.querySelector('p');
     assert.true(para.hasAttribute('data-a'));
     run(() => (root.useA = false));
     assert.false(para.hasAttribute('data-a'), 'the outgoing modifier was destroyed');

@@ -13,7 +13,7 @@ import { setupNativeRendering } from './-helpers';
 const { module, test } = QUnit;
 
 function names(nodes, out = []) {
-  for (const node of nodes) {
+  for (let node of nodes) {
     out.push(node.name);
     names(node.children, out);
   }
@@ -24,16 +24,16 @@ module('gxt-native | debugRenderTree', function (hooks) {
   setupNativeRendering(hooks);
 
   test('capture() names Ember components by their definition', function (assert) {
-    const InnerTemplateOnly = <template><i>{{@v}}</i></template>;
-    const Badge = setComponentTemplate(<template><b>badge</b></template>, templateOnly('my-app/badge', 'Badge'));
+    let InnerTemplateOnly = <template><i>{{@v}}</i></template>;
+    let Badge = setComponentTemplate(<template><b>badge</b></template>, templateOnly('my-app/badge', 'Badge'));
     class OuterCard extends Component {
       <template><section><InnerTemplateOnly @v="1" /><Badge /></section></template>
     }
     this.render(OuterCard);
 
-    const renderer = this.owner.lookup('renderer:-dom');
-    const tree = renderer.debugRenderTree.capture();
-    const all = names(tree);
+    let renderer = this.owner.lookup('renderer:-dom');
+    let tree = renderer.debugRenderTree.capture();
+    let all = names(tree);
 
     assert.strictEqual(tree.length, 1, 'one root for this owner');
     assert.strictEqual(tree[0].name, '{ROOT}', 'the renderComponent root is {ROOT} (Glimmer parity)');
@@ -41,7 +41,7 @@ module('gxt-native | debugRenderTree', function (hooks) {
     assert.ok(all.includes('Badge'), 'templateOnly() definition named by its definition name');
     assert.notOk(all.includes('NativeComponent'), 'never the native factory name');
     assert.strictEqual(tree[0].type, 'component');
-    assert.ok(tree[0].bounds && tree[0].bounds.firstNode, 'bounds captured');
+    assert.ok(tree[0].bounds?.firstNode, 'bounds captured');
   });
 
   test('capture() lists element modifiers under the component rendering the element', function (assert) {
@@ -49,13 +49,13 @@ module('gxt-native | debugRenderTree', function (hooks) {
     // element modifier — name, arguments, the manager's debug instance (null
     // for `on`), the element as bounds — under the component rendering it,
     // even from inside a block.
-    const instances = [];
+    let instances = [];
     function tagged() {}
     setModifierManager(
       () => ({
         capabilities: capabilities('3.22'),
         createModifier() {
-          const instance = { tagged: true };
+          let instance = { tagged: true };
           instances.push(instance);
           return instance;
         },
@@ -65,7 +65,7 @@ module('gxt-native | debugRenderTree', function (hooks) {
       }),
       tagged
     );
-    const Leaf = <template><u>leaf</u></template>;
+    let Leaf = <template><u>leaf</u></template>;
     let card;
     class Card extends Component {
       @tracked show = true;
@@ -79,11 +79,11 @@ module('gxt-native | debugRenderTree', function (hooks) {
       </template>
     }
     this.render(Card);
-    const renderer = this.owner.lookup('renderer:-dom');
-    const sectionEl = this.element.querySelector('section');
-    const capture = () => renderer.debugRenderTree.capture()[0];
+    let renderer = this.owner.lookup('renderer:-dom');
+    let sectionEl = this.element.querySelector('section');
+    let capture = () => renderer.debugRenderTree.capture()[0];
 
-    const [onNode, taggedNode, leafNode] = capture().children;
+    let [onNode, taggedNode, leafNode] = capture().children;
     assert.strictEqual(onNode.type, 'modifier');
     assert.strictEqual(onNode.name, 'on');
     assert.strictEqual(onNode.instance, null, '`on` has no debug instance');
@@ -106,7 +106,7 @@ module('gxt-native | debugRenderTree', function (hooks) {
 
     // a removed element's modifier leaves the tree
     run(() => (card.show = false));
-    const children = capture().children;
+    let children = capture().children;
     assert.deepEqual(
       children.map((node) => node.name),
       ['on'],
@@ -115,7 +115,7 @@ module('gxt-native | debugRenderTree', function (hooks) {
   });
 
   test('capture(): a modifier replaced on the same element leaves the tree', function (assert) {
-    const manager = () => ({
+    let manager = () => ({
       capabilities: capabilities('3.22'),
       createModifier() {
         return {};
@@ -138,8 +138,8 @@ module('gxt-native | debugRenderTree', function (hooks) {
       <template><b {{this.current "v"}}>b</b></template>
     }
     this.render(Probe);
-    const renderer = this.owner.lookup('renderer:-dom');
-    const modifierNames = () =>
+    let renderer = this.owner.lookup('renderer:-dom');
+    let modifierNames = () =>
       renderer.debugRenderTree
         .capture()[0]
         .children.filter((node) => node.type === 'modifier')
@@ -151,9 +151,9 @@ module('gxt-native | debugRenderTree', function (hooks) {
   });
 
   test('capture() is scoped to the renderer owner and drops destroyed roots', function (assert) {
-    const Leaf = <template>leaf</template>;
+    let Leaf = <template>leaf</template>;
     this.render(Leaf);
-    const renderer = this.owner.lookup('renderer:-dom');
+    let renderer = this.owner.lookup('renderer:-dom');
     assert.strictEqual(renderer.debugRenderTree.capture().length, 1);
     this.result.destroy();
     this.result = null;

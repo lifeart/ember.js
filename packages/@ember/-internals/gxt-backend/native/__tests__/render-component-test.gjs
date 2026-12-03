@@ -19,7 +19,7 @@ module('gxt-native | renderComponent', function (hooks) {
   setupNativeRendering(hooks);
 
   test('manually calling destroy cleans up the DOM', function (assert) {
-    const Foo = <template>Hello, world!</template>;
+    let Foo = <template>Hello, world!</template>;
     this.render(Foo);
     assert.strictEqual(this.element.innerHTML, 'Hello, world!');
     run(() => this.result.destroy());
@@ -31,9 +31,9 @@ module('gxt-native | renderComponent', function (hooks) {
     class State {
       @tracked showSecond = true;
     }
-    const state = new State();
-    const Foo = <template>Hello, world!</template>;
-    const Root = <template><Foo />{{#if state.showSecond}}<Foo />{{/if}}</template>;
+    let state = new State();
+    let Foo = <template>Hello, world!</template>;
+    let Root = <template><Foo />{{#if state.showSecond}}<Foo />{{/if}}</template>;
     this.render(Root);
     assert.strictEqual(textOf(this.element), 'Hello, world!Hello, world!');
     run(() => (state.showSecond = false));
@@ -41,8 +41,8 @@ module('gxt-native | renderComponent', function (hooks) {
   });
 
   test('when args are trackedObject, the rendered component responds', function (assert) {
-    const args = trackedObject({ foo: 2 });
-    const Root = <template>{{@foo}}</template>;
+    let args = trackedObject({ foo: 2 });
+    let Root = <template>{{@foo}}</template>;
     this.render(Root, args);
     assert.strictEqual(textOf(this.element), '2');
     run(() => args.foo++);
@@ -53,22 +53,22 @@ module('gxt-native | renderComponent', function (hooks) {
     class Args {
       @tracked foo = 2;
     }
-    const args = new Args();
-    const Root = <template>{{@foo}}</template>;
+    let args = new Args();
+    let Root = <template>{{@foo}}</template>;
     this.render(Root, args);
     run(() => args.foo++);
     assert.strictEqual(textOf(this.element), '3');
   });
 
   test('can render in to a detached element', function (assert) {
-    const Inner = <template>hello there</template>;
-    const element = document.createElement('div');
+    let Inner = <template>hello there</template>;
+    let element = document.createElement('div');
     let attach;
     class Root extends Component {
       @tracked attached;
       constructor(owner, args) {
         super(owner, args);
-        const result = renderComponent(Inner, { into: element });
+        let result = renderComponent(Inner, { into: element });
         attach = () => (this.attached = element);
         registerDestructor(this, () => result.destroy());
       }
@@ -81,8 +81,8 @@ module('gxt-native | renderComponent', function (hooks) {
   });
 
   test('replaces existing contents within the target element', function (assert) {
-    const Inner = <template>hello there</template>;
-    const element = document.createElement('div');
+    let Inner = <template>hello there</template>;
+    let element = document.createElement('div');
     element.innerHTML = 'general kenobi';
     let result;
     run(() => (result = renderComponent(Inner, { into: element })));
@@ -92,8 +92,8 @@ module('gxt-native | renderComponent', function (hooks) {
   });
 
   test('rendering again into the same element replaces the previous render', function (assert) {
-    const B = <template>second</template>;
-    const element = document.createElement('div');
+    let B = <template>second</template>;
+    let element = document.createElement('div');
     let destroyedA = false;
     class AClass extends Component {
       willDestroy() {
@@ -112,8 +112,8 @@ module('gxt-native | renderComponent', function (hooks) {
   });
 
   test('a render requested while a root of the same owner renders comes right after that root', function (assert) {
-    const element = document.createElement('div');
-    const Inner = <template>inner</template>;
+    let element = document.createElement('div');
+    let Inner = <template>inner</template>;
     let queued;
     let duringRoot;
     class Root extends Component {
@@ -132,8 +132,8 @@ module('gxt-native | renderComponent', function (hooks) {
   });
 
   test('a queued render stays next to a later render into the same element, until its owner is destroyed', function (assert) {
-    const element = document.createElement('div');
-    const data = trackedObject({ count: 1 });
+    let element = document.createElement('div');
+    let data = trackedObject({ count: 1 });
     let destroyedQueued = false;
     class Queued extends Component {
       willDestroy() {
@@ -141,7 +141,7 @@ module('gxt-native | renderComponent', function (hooks) {
       }
       <template>q{{data.count}}</template>
     }
-    const Later = <template>l{{data.count}}</template>;
+    let Later = <template>l{{data.count}}</template>;
     let later;
     class Root extends Component {
       constructor(owner, args) {
@@ -163,19 +163,19 @@ module('gxt-native | renderComponent', function (hooks) {
   });
 
   test('a render requested again by its reader replaces the previous render in place', function (assert) {
-    const element = document.createElement('div');
-    const data = trackedObject({ count: 1 });
-    const owner = this.owner;
+    let element = document.createElement('div');
+    let data = trackedObject({ count: 1 });
+    let owner = this.owner;
     let calls = 0;
-    const Queued = <template>q</template>;
-    const Later = <template>l{{data.count}}</template>;
+    let Queued = <template>q</template>;
+    let Later = <template>l{{data.count}}</template>;
     // a helper that renders: it depends on what its render read (Glimmer
     // consumes the render's reads into the helper's frame), so it runs again
     function render(Comp, renderOwner) {
       calls++;
       renderComponent(Comp, { into: element, owner: renderOwner });
     }
-    const Root = <template>{{render Queued owner}}{{render Later}}{{element}}</template>;
+    let Root = <template>{{render Queued owner}}{{render Later}}{{element}}</template>;
     this.render(Root);
     assert.strictEqual(htmlOf(element), 'l1q');
     assert.strictEqual(calls, 2);
@@ -185,18 +185,18 @@ module('gxt-native | renderComponent', function (hooks) {
   });
 
   test('multiple renderComponents share reactivity', function (assert) {
-    const args = trackedObject({ foo: 2 });
-    const InnerOne = <template>{{@foo}}</template>;
-    const InnerTwo = <template>{{@foo}}</template>;
-    const element1 = document.createElement('div');
-    const element2 = document.createElement('div');
+    let args = trackedObject({ foo: 2 });
+    let InnerOne = <template>{{@foo}}</template>;
+    let InnerTwo = <template>{{@foo}}</template>;
+    let element1 = document.createElement('div');
+    let element2 = document.createElement('div');
     element1.setAttribute('data-one', '');
     element2.setAttribute('data-two', '');
     class Root extends Component {
       constructor(owner, a) {
         super(owner, a);
-        const result1 = renderComponent(InnerOne, { into: element1, args });
-        const result2 = renderComponent(InnerTwo, { into: element2, args });
+        let result1 = renderComponent(InnerOne, { into: element1, args });
+        let result2 = renderComponent(InnerTwo, { into: element2, args });
         registerDestructor(this, () => {
           result1.destroy();
           result2.destroy();
@@ -223,13 +223,13 @@ module('gxt-native | renderComponent', function (hooks) {
       @service state;
       <template>{{this.state.foo}}</template>
     }
-    const element1 = document.createElement('div');
-    const element2 = document.createElement('div');
+    let element1 = document.createElement('div');
+    let element2 = document.createElement('div');
     class Root extends Component {
       constructor(owner, a) {
         super(owner, a);
-        const result1 = renderComponent(One, { into: element1, owner });
-        const result2 = renderComponent(Two, { into: element2, owner });
+        let result1 = renderComponent(One, { into: element1, owner });
+        let result2 = renderComponent(Two, { into: element2, owner });
         registerDestructor(this, () => {
           result1.destroy();
           result2.destroy();
@@ -252,11 +252,12 @@ module('gxt-native | renderComponent', function (hooks) {
       }
       <template>x</template>
     }
-    const element = document.createElement('div');
+    let element = document.createElement('div');
     let result;
     run(() => (result = renderComponent(Needy, { into: element })));
     assert.strictEqual(element.textContent, 'x');
-    assert.ok(seenOwner && typeof seenOwner === 'object', 'an owner object (RFC default `{}`)');
+    assert.notStrictEqual(seenOwner, null, 'an owner');
+    assert.strictEqual(typeof seenOwner, 'object', 'an owner object (RFC default `{}`)');
     run(() => result.destroy());
   });
 });

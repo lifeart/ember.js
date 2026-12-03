@@ -31,7 +31,7 @@ const sourceOf = (sources, value) => sources.find((s) => unwrap(s.positional[0])
 // An internal helper whose direct form records its call site's source and
 // renders its first argument, read once at creation.
 function sourceRecordingHelper(sources) {
-  const manager = () => {
+  let manager = () => {
     throw new Error('not called: the call site uses the direct form');
   };
   manager.valueForCallSite = (source) => {
@@ -43,8 +43,8 @@ function sourceRecordingHelper(sources) {
 
 // The modifier instances `proto.install` runs on while `render` runs.
 function installsDuring(proto, render) {
-  const instances = [];
-  const install = proto.install;
+  let instances = [];
+  let install = proto.install;
   proto.install = function () {
     instances.push(this);
     return install.call(this);
@@ -89,8 +89,8 @@ module('gxt-native | retained call-site shapes', function (hooks) {
   setupNativeRendering(hooks);
 
   test('a helper call site without named arguments keeps the shared frozen NO_NAMED', function (assert) {
-    const sources = [];
-    const probe = sourceRecordingHelper(sources);
+    let sources = [];
+    let probe = sourceRecordingHelper(sources);
     let root;
     class Root extends Component {
       @tracked label = 'a';
@@ -107,7 +107,7 @@ module('gxt-native | retained call-site shapes', function (hooks) {
     this.render(Root);
     assert.strictEqual(textOf(this.element), 'a b c');
     assert.strictEqual(sources.length, 3, 'one source per call site');
-    const [plain, other, named] = ['a', 'b', 'c'].map((value) => sourceOf(sources, value));
+    let [plain, other, named] = ['a', 'b', 'c'].map((value) => sourceOf(sources, value));
     assert.true(Object.isFrozen(NO_NAMED), 'NO_NAMED is frozen');
     assert.deepEqual(Object.keys(NO_NAMED), [], 'NO_NAMED is empty');
     assert.strictEqual(plain.named, NO_NAMED, 'no named arguments: NO_NAMED');
@@ -117,7 +117,7 @@ module('gxt-native | retained call-site shapes', function (hooks) {
 
     // The call site re-evaluates (its argument changed): the source is
     // updated in place and still keeps NO_NAMED.
-    const positional = plain.positional;
+    let positional = plain.positional;
     run(() => (root.label = 'z'));
     assert.strictEqual(sources.length, 3, 'the same helper instance');
     assert.notStrictEqual(plain.positional, positional, 'the call site re-evaluated');
@@ -125,16 +125,16 @@ module('gxt-native | retained call-site shapes', function (hooks) {
   });
 
   test('a modifier without named arguments keeps the shared frozen NO_NAMED', function (assert) {
-    const sources = [];
-    const probe = sourceRecordingModifier(sources);
-    const Root = <template>
+    let sources = [];
+    let probe = sourceRecordingModifier(sources);
+    let Root = <template>
       <div id="plain" {{probe "a"}}></div>
       <div id="other" {{probe "b"}}></div>
       <div id="named" {{probe "c" tone="dark"}}></div>
     </template>;
     this.render(Root);
     assert.strictEqual(sources.length, 3, 'one source per modifier');
-    const [plain, other, named] = ['a', 'b', 'c'].map((value) => sourceOf(sources, value));
+    let [plain, other, named] = ['a', 'b', 'c'].map((value) => sourceOf(sources, value));
     assert.strictEqual(plain.named, NO_NAMED, 'no named arguments: NO_NAMED');
     assert.strictEqual(other.named, NO_NAMED, 'another modifier shares it');
     assert.notStrictEqual(named.named, NO_NAMED, 'a modifier with named arguments keeps its own');
@@ -152,9 +152,9 @@ module('gxt-native | retained call-site shapes', function (hooks) {
       }
       <template>{{#if this.show}}<button {{on "click" this.handler}}>b</button>{{/if}}</template>
     }
-    const instances = installsDuring(InternalModifierInstance.prototype, () => this.render(Root));
+    let instances = installsDuring(InternalModifierInstance.prototype, () => this.render(Root));
     assert.strictEqual(instances.length, 1, 'one modifier installed');
-    const [instance] = instances;
+    let [instance] = instances;
     assert.strictEqual(Object.getPrototypeOf(instance), InternalModifierInstance.prototype);
     assert.false(Object.hasOwn(instance, 'install'), 'install is a prototype method');
     assert.false(Object.hasOwn(instance, 'update'), 'update is a prototype method');
@@ -166,7 +166,7 @@ module('gxt-native | retained call-site shapes', function (hooks) {
   });
 
   test('a custom-manager modifier is a class instance: install and update are prototype methods', function (assert) {
-    const log = [];
+    let log = [];
     class Manager {
       capabilities = capabilities('3.22');
       createModifier() {
@@ -182,8 +182,8 @@ module('gxt-native | retained call-site shapes', function (hooks) {
         log.push('destroy');
       }
     }
-    const manager = new Manager();
-    const probe = setModifierManager(() => manager, {});
+    let manager = new Manager();
+    let probe = setModifierManager(() => manager, {});
     let root;
     class Root extends Component {
       @tracked label = 'a';
@@ -193,9 +193,9 @@ module('gxt-native | retained call-site shapes', function (hooks) {
       }
       <template><div {{probe this.label}}></div></template>
     }
-    const instances = installsDuring(CustomModifierInstance.prototype, () => this.render(Root));
+    let instances = installsDuring(CustomModifierInstance.prototype, () => this.render(Root));
     assert.strictEqual(instances.length, 1, 'one modifier installed');
-    const [instance] = instances;
+    let [instance] = instances;
     assert.strictEqual(Object.getPrototypeOf(instance), CustomModifierInstance.prototype);
     assert.false(Object.hasOwn(instance, 'install'), 'install is a prototype method');
     assert.false(Object.hasOwn(instance, 'update'), 'update is a prototype method');

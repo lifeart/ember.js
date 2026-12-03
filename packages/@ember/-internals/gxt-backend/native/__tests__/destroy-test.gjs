@@ -52,7 +52,7 @@ module('gxt-native | destroy', function (hooks) {
 
   test('re-showing the branch creates a fresh instance', function (assert) {
     let host;
-    const made = [];
+    let made = [];
     class Child extends Component {
       constructor(owner, args) {
         super(owner, args);
@@ -78,14 +78,14 @@ module('gxt-native | destroy', function (hooks) {
   });
 
   test('destroying the render result destroys every component and removes the DOM', function (assert) {
-    const destroyed = [];
+    let destroyed = [];
     class Leaf extends Component {
       willDestroy() {
         destroyed.push(this.args.name);
       }
       <template><i>{{@name}}</i></template>
     }
-    const Root = <template><Leaf @name="a" /><div><Leaf @name="b" /></div></template>;
+    let Root = <template><Leaf @name="a" /><div><Leaf @name="b" /></div></template>;
     this.render(Root);
     assert.strictEqual(textOf(this.element), 'ab');
     run(() => this.result.destroy());
@@ -95,7 +95,7 @@ module('gxt-native | destroy', function (hooks) {
   });
 
   test('destroying the owner tears the render down (renderComponent RFC)', function (assert) {
-    const owner = buildOwner();
+    let owner = buildOwner();
     let leaf;
     class Leaf extends Component {
       constructor(o, args) {
@@ -108,11 +108,12 @@ module('gxt-native | destroy', function (hooks) {
     assert.strictEqual(textOf(this.element), 'owned');
     run(() => destroy(owner));
     assert.strictEqual(this.element.innerHTML, '');
-    assert.true(isDestroying(leaf) && leaf.isDestroyed);
+    assert.true(isDestroying(leaf));
+    assert.true(leaf.isDestroyed);
   });
 
   test('render-result destroy after the owner was destroyed is a no-op', function (assert) {
-    const owner = buildOwner();
+    let owner = buildOwner();
     let result;
     run(() => (result = renderComponent(<template>x</template>, { owner, into: this.element })));
     run(() => destroy(owner));

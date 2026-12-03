@@ -1,3 +1,4 @@
+/* global and, or, not, eq, neq, gt, lt -- the strict-mode keyword helpers these templates use without an import, as the tests check */
 // gxt NATIVE layer: helpers through the native helper manager
 // (native/helper-manager.ts) — plain functions (Ember's default helper
 // manager), class `Helper` (+ recompute / destroy / owner), `helper()`,
@@ -33,8 +34,8 @@ module('gxt-native | helpers', function (hooks) {
   setupNativeRendering(hooks);
 
   test('plain function: positional args, named args as a trailing hash (only when present)', function (assert) {
-    const seen = [];
-    const fmt = (...args) => {
+    let seen = [];
+    let fmt = (...args) => {
       seen.push(args);
       return args.length;
     };
@@ -53,11 +54,11 @@ module('gxt-native | helpers', function (hooks) {
   });
 
   test('plain function: the named object goes only to a call site with named args (even an undefined one) and reads current values', function (assert) {
-    const seen = [];
+    let seen = [];
     let root;
-    const fmt = (...args) => {
+    let fmt = (...args) => {
       seen.push(args);
-      const last = args[args.length - 1];
+      let last = args[args.length - 1];
       // reading a named value consumes it (Glimmer: only what the helper reads)
       return typeof last === 'object' ? `${args.length}:${last.unit}` : `${args.length}`;
     };
@@ -82,7 +83,7 @@ module('gxt-native | helpers', function (hooks) {
     );
     assert.deepEqual(seen[0], [], 'no arguments at all');
     assert.deepEqual(seen[1], ['x'], 'positional only: no trailing object');
-    const [, withUnit] = seen[2];
+    let [, withUnit] = seen[2];
     assert.deepEqual({ ...withUnit }, { unit: 'USD' }, 'the named object');
     assert.deepEqual(Object.keys(seen[3][0]), ['unit'], 'a named arg whose value is undefined still counts');
     assert.strictEqual(seen[3][0].unit, undefined);
@@ -95,7 +96,7 @@ module('gxt-native | helpers', function (hooks) {
   test('plain function: computed ONCE per render, recomputed once per argument change', function (assert) {
     let count = 0;
     let root;
-    const double = (n) => {
+    let double = (n) => {
       count++;
       return n * 2;
     };
@@ -171,7 +172,7 @@ module('gxt-native | helpers', function (hooks) {
   });
 
   test('class Helper: one instance per each row, destroyed per removed row', function (assert) {
-    const made = [];
+    let made = [];
     class Label extends Helper {
       constructor() {
         super(...arguments);
@@ -181,9 +182,9 @@ module('gxt-native | helpers', function (hooks) {
         return `#${item.id}`;
       }
     }
-    const one = { id: 1 };
-    const two = { id: 2 };
-    const three = { id: 3 };
+    let one = { id: 1 };
+    let two = { id: 2 };
+    let three = { id: 3 };
     let root;
     class Root extends Component {
       @tracked items = [one, two, three];
@@ -206,8 +207,8 @@ module('gxt-native | helpers', function (hooks) {
   });
 
   test('helper() function-based helper receives (positional, named)', function (assert) {
-    const join = functionHelper(([a, b], { sep }) => `${a}${sep}${b}`);
-    const Root = <template>{{join "x" "y" sep="-"}}</template>;
+    let join = functionHelper(([a, b], { sep }) => `${a}${sep}${b}`);
+    let Root = <template>{{join "x" "y" sep="-"}}</template>;
     this.render(Root);
     assert.strictEqual(textOf(this.element), 'x-y');
   });
@@ -220,7 +221,7 @@ module('gxt-native | helpers', function (hooks) {
       }
       createHelper(definition, args) {
         assert.step('createHelper');
-        const bucket = { definition, args, destroyable: {} };
+        let bucket = { definition, args, destroyable: {} };
         registerDestructor(bucket.destroyable, () => assert.step('destroyed'));
         return bucket;
       }
@@ -233,7 +234,7 @@ module('gxt-native | helpers', function (hooks) {
       }
     }
     let ownerSeen;
-    const def = setHelperManager((owner) => {
+    let def = setHelperManager((owner) => {
       ownerSeen = owner;
       return new Manager(owner);
     }, { compute: (a, k) => `${a}:${k}` });
@@ -301,7 +302,7 @@ module('gxt-native | helpers', function (hooks) {
 
   test('hash / array / concat / get: render and update', function (assert) {
     let root;
-    const Show = <template>{{@h.a}}-{{@h.b}}|{{@list.length}}:{{get @list 1}}</template>;
+    let Show = <template>{{@h.a}}-{{@h.b}}|{{@list.length}}:{{get @list 1}}</template>;
     class Root extends Component {
       @tracked a = 'A';
       @tracked key = 'name';
@@ -317,7 +318,7 @@ module('gxt-native | helpers', function (hooks) {
       </template>
     }
     this.render(Root);
-    const parts = () => [
+    let parts = () => [
       // (the whitespace between <Show> and <i> renders, as in Glimmer)
       textOf(this.element).split('x')[0].trim(),
       this.element.querySelector('i').textContent,
@@ -332,8 +333,8 @@ module('gxt-native | helpers', function (hooks) {
   });
 
   test('fn: partial application, arguments read when invoked, stable identity', function (assert) {
-    const calls = [];
-    const handlers = new Set();
+    let calls = [];
+    let handlers = new Set();
     let root;
     let child;
     class Child extends Component {
@@ -370,9 +371,9 @@ module('gxt-native | helpers', function (hooks) {
   });
 
   test('fn in {{on}}: the callback and bound args are read when invoked; the listener is never re-attached', function (assert) {
-    const calls = [];
-    const counters = () => ({ ...getInternalModifierManager(on).counters });
-    const start = counters();
+    let calls = [];
+    let counters = () => ({ ...getInternalModifierManager(on).counters });
+    let start = counters();
     let root;
     class Root extends Component {
       @tracked rows = [
@@ -392,7 +393,7 @@ module('gxt-native | helpers', function (hooks) {
       </template>
     }
     this.render(Root);
-    const click = (i) => run(() => this.element.querySelectorAll('button')[i].click());
+    let click = (i) => run(() => this.element.querySelectorAll('button')[i].click());
     click(1);
     run(() => (root.extra = 2));
     click(0);
@@ -403,15 +404,15 @@ module('gxt-native | helpers', function (hooks) {
       ['first', 'a', 2, 'click'],
       ['second', 'b', 2],
     ]);
-    const end = counters();
+    let end = counters();
     assert.strictEqual(end.adds - start.adds, 2, 'one listener per row');
     assert.strictEqual(end.removes - start.removes, 0, 'never re-attached');
   });
 
   if (DEBUG) {
     test('fn asserts (DEV) when its first argument is undefined', function (assert) {
-      const missing = undefined;
-      const Child = <template>{{if @go "set"}}</template>;
+      let missing = undefined;
+      let Child = <template>{{if @go "set"}}</template>;
       assert.throws(
         () => this.render(<template><Child @go={{fn missing 1}} /></template>),
         /You must pass a function as the `fn` helper's first argument, you passed undefined\./
@@ -419,8 +420,8 @@ module('gxt-native | helpers', function (hooks) {
     });
 
     test('fn asserts (DEV) when its first argument is null', function (assert) {
-      const empty = null;
-      const Child = <template>{{if @go "set"}}</template>;
+      let empty = null;
+      let Child = <template>{{if @go "set"}}</template>;
       assert.throws(
         () => this.render(<template><Child @go={{fn empty}} /></template>),
         /You must pass a function as the `fn` helper's first argument, you passed null\./
@@ -447,7 +448,7 @@ module('gxt-native | helpers', function (hooks) {
       }
       this.render(Root);
       assert.strictEqual(child.args.go(), 'ok');
-      const stashed = child.args.go;
+      let stashed = child.args.go;
       run(() => (root.go = 'nope'));
       assert.throws(
         () => stashed(),
@@ -474,14 +475,14 @@ module('gxt-native | helpers', function (hooks) {
       }
     }
     this.render(Root);
-    const shown = () => [...this.element.querySelectorAll('i, b, s, u, em')].map((e) => e.textContent);
+    let shown = () => [...this.element.querySelectorAll('i, b, s, u, em')].map((e) => e.textContent);
     assert.deepEqual(shown(), ['no', 'fallback', 'empty', 'n', 'eq']);
     run(() => (root.list = [1]));
     assert.deepEqual(shown(), ['yes', '1', 'full', 'y', 'eq']);
   });
 
   test('unbound comparison keywords (neq / gt / lt) resolve to the Ember helpers', function (assert) {
-    const Root = <template>{{if (neq 1 2) "neq"}} {{if (gt 2 1) "gt"}} {{if (lt 2 1) "lt" "not-lt"}}</template>;
+    let Root = <template>{{if (neq 1 2) "neq"}} {{if (gt 2 1) "gt"}} {{if (lt 2 1) "lt" "not-lt"}}</template>;
     this.render(Root);
     assert.strictEqual(textOf(this.element), 'neq gt not-lt');
   });
@@ -497,25 +498,25 @@ module('gxt-native | helpers', function (hooks) {
       <template><i>{{uniqueId}}</i><b>{{uniqueId}}</b>{{this.n}}</template>
     }
     this.render(Root);
-    const first = [...this.element.querySelectorAll('i, b')].map((e) => e.textContent);
+    let first = [...this.element.querySelectorAll('i, b')].map((e) => e.textContent);
     assert.notStrictEqual(first[0], first[1], 'distinct call sites, distinct ids');
     run(() => root.n++);
-    const second = [...this.element.querySelectorAll('i, b')].map((e) => e.textContent);
+    let second = [...this.element.querySelectorAll('i, b')].map((e) => e.textContent);
     assert.deepEqual(second, first, 'stable across re-renders');
   });
 
   test('a function VALUE returned by a nested helper is passed, not called', function (assert) {
-    const makeCallback = () => () => 'called!';
-    const describeArg = (value) => typeof value;
-    const Root = <template>{{describeArg (makeCallback)}}</template>;
+    let makeCallback = () => () => 'called!';
+    let describeArg = (value) => typeof value;
+    let Root = <template>{{describeArg (makeCallback)}}</template>;
     this.render(Root);
     assert.strictEqual(textOf(this.element), 'function');
   });
 
   test('a helper in a yield param gets Ember semantics and stays reactive', function (assert) {
-    const wrap = (value, { left }) => `${left}${value}`;
+    let wrap = (value, { left }) => `${left}${value}`;
     let root;
-    const Box = <template><p>{{yield (wrap @v left="<")}}</p></template>;
+    let Box = <template><p>{{yield (wrap @v left="<")}}</p></template>;
     class Root extends Component {
       @tracked v = 1;
       constructor(owner, args) {
@@ -531,9 +532,9 @@ module('gxt-native | helpers', function (hooks) {
   });
 
   test('curried helper: (helper fn …) with later args (positional appended, named override)', function (assert) {
-    const seen = [];
-    const show = (...args) => {
-      const named = typeof args[args.length - 1] === 'object' ? { ...args.pop() } : {};
+    let seen = [];
+    let show = (...args) => {
+      let named = typeof args[args.length - 1] === 'object' ? { ...args.pop() } : {};
       seen.push([args, named]);
       return `${args.join(',')}|${Object.keys(named)
         .sort()
@@ -563,7 +564,7 @@ module('gxt-native | helpers', function (hooks) {
   });
 
   test('(element) passed as an argument renders its tag with the invocation\'s ...attributes', function (assert) {
-    const Inner = <template>{{#let @tag as |Tag|}}<Tag id="content" ...attributes>{{yield}}</Tag>{{/let}}</template>;
+    let Inner = <template>{{#let @tag as |Tag|}}<Tag id="content" ...attributes>{{yield}}</Tag>{{/let}}</template>;
     class Root extends Component {
       p = 'p';
       none = '';
