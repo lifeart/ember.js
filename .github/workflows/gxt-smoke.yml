@@ -5,10 +5,15 @@ on:
     branches:
       - master
       - main
+      - ci-scratch-gxt0090-gate
   pull_request:
 
 permissions:
   contents: read
+
+# @lifeart/gxt built from this glimmer-next commit (scratch only)
+env:
+  GXT_REF: '5ebcabc547092a0c9a7ab0fe6060ec97f79bdafe'
 
 jobs:
   contract:
@@ -20,6 +25,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - uses: ./.github/actions/gxt-from-ref
+        with:
+          ref: ${{ env.GXT_REF }}
       - name: Run contract tests
         run: node scripts/gxt-test-runner/contract-tests.mjs
 
@@ -39,6 +47,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install-playwright: 'true'
+      - uses: ./.github/actions/gxt-from-ref
+        with:
+          ref: ${{ env.GXT_REF }}
       # runner.mjs exits 1 on any failing test, known reds included, so the
       # verdict comes from baseline-gate.mjs: no test of the shard's modules
       # red that test-results/gxt-baseline.json lists green, no timeout or

@@ -1,6 +1,9 @@
 name: GXT Full (nightly)
 
 on:
+  push:
+    branches:
+      - ci-scratch-gxt0090-gate
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
@@ -13,6 +16,10 @@ permissions:
 # gxt-summary.json / gxt-last-run.json of one unsharded run and gates that:
 # its `gxt-full-run` and `gxt-candidate-baseline` artifacts are the same files
 # an unsharded run uploads.
+# @lifeart/gxt built from this glimmer-next commit (scratch only)
+env:
+  GXT_REF: '5ebcabc547092a0c9a7ab0fe6060ec97f79bdafe'
+
 jobs:
   shard:
     name: GXT full suite shard ${{ matrix.shard }}/5
@@ -29,6 +36,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install-playwright: 'true'
+      - uses: ./.github/actions/gxt-from-ref
+        with:
+          ref: ${{ env.GXT_REF }}
       # runner.mjs exits 1 on any failing test, known reds included, so the
       # verdict comes from baseline-gate.mjs: no test of the shard's modules
       # red that the baseline lists green, no timeout or harness error. That

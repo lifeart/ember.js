@@ -12,10 +12,15 @@ on:
     branches:
       - master
       - main
+      - ci-scratch-gxt0090-gate
   pull_request:
 
 permissions:
   contents: read
+
+# @lifeart/gxt built from this glimmer-next commit (scratch only)
+env:
+  GXT_REF: '5ebcabc547092a0c9a7ab0fe6060ec97f79bdafe'
 
 jobs:
   modern-app:
@@ -29,6 +34,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install-playwright: 'true'
+      - uses: ./.github/actions/gxt-from-ref
+        with:
+          ref: ${{ env.GXT_REF }}
       # First, so that the dist snapshots below already hold the
       # @glimmer/component .d.ts files it also emits (the package build
       # compares its glimmer-component output with that snapshot).
@@ -87,7 +95,13 @@ jobs:
         run: |
           gxt_version="$(node -p "require('./package.json').devDependencies['@lifeart/gxt']")"
           echo "@lifeart/gxt pinned in package.json devDependencies: $gxt_version"
-          npm pack "@lifeart/gxt@$gxt_version" --pack-destination "$RUNNER_TEMP/tarballs"
+          if [ -n "${GXT_PKG:-}" ]; then
+            npm pack "$GXT_PKG" --pack-destination "$RUNNER_TEMP/tarballs"
+            tar -xzf "$RUNNER_TEMP"/tarballs/lifeart-gxt-*.tgz -C "$RUNNER_TEMP" package/dist
+            for f in "$RUNNER_TEMP"/package/dist/*.js; do cmp "$f" "$GXT_PKG/dist/$(basename "$f")"; done
+          else
+            npm pack "@lifeart/gxt@$gxt_version" --pack-destination "$RUNNER_TEMP/tarballs"
+          fi
       - name: Consumer app acceptance (npm install of both tarballs, prod + dev boot)
         run: |
           node smoke-tests/gxt-native-package/run.mjs \
@@ -131,6 +145,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install-playwright: 'true'
+      - uses: ./.github/actions/gxt-from-ref
+        with:
+          ref: ${{ env.GXT_REF }}
       # runner.mjs exits 1 on any failing test, known reds included, so the
       # verdict comes from baseline-gate.mjs: no test of the shard's modules
       # red that the baseline lists green, no timeout or harness error. That

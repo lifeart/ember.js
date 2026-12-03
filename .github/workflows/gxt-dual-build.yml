@@ -5,10 +5,15 @@ on:
     branches:
       - master
       - main
+      - ci-scratch-gxt0090-gate
   pull_request:
 
 permissions:
   contents: read
+
+# @lifeart/gxt built from this glimmer-next commit (scratch only)
+env:
+  GXT_REF: '5ebcabc547092a0c9a7ab0fe6060ec97f79bdafe'
 
 jobs:
   build:
@@ -24,6 +29,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - uses: ./.github/actions/gxt-from-ref
+        with:
+          ref: ${{ env.GXT_REF }}
       - name: Build (${{ matrix.backend }})
         run: |
           rm -rf dist
