@@ -9149,7 +9149,7 @@ const $_MANAGERS = {
       // the curly manager its base class registered makes it a classic
       // component, with its instance, lifecycle and actions, as when invoked by
       // name (not its template rendered alone, as a template-only one).
-      if (typeof komp === 'function' && komp.isViewFactory === true) {
+      if (isGxtClassicComponentClass(komp)) {
         return _renderClassicFactory(_lexicalClassicFactory(komp, owner), args, fw, ctx, owner);
       }
       if (manager) {
@@ -14713,6 +14713,7 @@ import {
   renderRootLabel,
   getGxtBuiltinComponent,
   type GxtBuiltinComponentName,
+  isGxtClassicComponentClass,
 } from './gxt-bridge';
 setGxtRenderer({
   // See `gxtLib` doc in gxt-bridge.ts.

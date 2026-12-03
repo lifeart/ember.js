@@ -1287,6 +1287,31 @@ export function getGxtBuiltinComponent(definition: object): GxtBuiltinComponentN
   return _builtinComponents.get(definition);
 }
 
+/**
+ * The classic `@ember/component` base class, registered by its module (glimmer
+ * lib/component.ts) in GXT builds, so that manager.ts knows a classic component
+ * class it meets as a value by identity. (`main` removed the class's
+ * `isViewFactory` marker, which no Glimmer code read.)
+ */
+let _classicComponentBase: object | null = null;
+
+export function setGxtClassicComponentBase(base: object): void {
+  _classicComponentBase = base;
+}
+
+/** Whether `definition` is the classic `Component` class or a subclass of it. */
+export function isGxtClassicComponentClass(definition: unknown): boolean {
+  if (_classicComponentBase === null || typeof definition !== 'function') return false;
+  for (
+    let klass: unknown = definition;
+    klass !== null && klass !== Function.prototype;
+    klass = Object.getPrototypeOf(klass)
+  ) {
+    if (klass === _classicComponentBase) return true;
+  }
+  return false;
+}
+
 export function getRouteOutletHooks(): GxtRouteOutletHooks | null {
   return _routeOutletHooks;
 }

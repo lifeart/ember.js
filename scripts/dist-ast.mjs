@@ -88,6 +88,7 @@ const GXT_BRIDGE_PUBLISHERS = new Set([
   'setGxtRenderer',
   'setControllerOutletRerender',
   'setGxtBuiltinComponent',
+  'setGxtClassicComponentBase',
   'getGxtGlimmerHost',
   'setGxtGlimmerHost',
 ]);

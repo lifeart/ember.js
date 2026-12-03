@@ -35,7 +35,10 @@ import {
   getComponentCapturedArgs,
 } from './component-managers/curly';
 import hasDOM from '@ember/-internals/browser-environment/lib/has-dom';
-import { getGxtRenderer } from '@ember/-internals/gxt-backend/gxt-bridge';
+import {
+  getGxtRenderer,
+  setGxtClassicComponentBase,
+} from '@ember/-internals/gxt-backend/gxt-bridge';
 
 // Keep track of which component classes have already been processed for lazy event setup.
 let lazyEventsProcessed = new WeakMap<EventDispatcher, WeakSet<object>>();
@@ -1704,5 +1707,11 @@ Component.reopenClass({
 });
 
 setInternalComponentManager(CURLY_COMPONENT_MANAGER, Component);
+
+if (__GXT_MODE__) {
+  // GXT renders a classic component class it meets as a value through its own
+  // classic path (gxt-backend/manager.ts), and knows the class by this registration.
+  setGxtClassicComponentBase(Component);
+}
 
 export default Component;
