@@ -32,13 +32,16 @@ moduleFor(
       // value is never taken for a getter there; the test guards both.
       let received = {};
       let calls = [];
-      this.registerHelper('class-helper', {
-        compute(_positional, named) {
-          received.classSave = named.save;
-          received.classAction = named.action;
-          return 'class';
-        },
-      });
+      this.registerCustomHelper(
+        'class-helper',
+        class extends Helper {
+          compute(_positional, named) {
+            received.classSave = named.save;
+            received.classAction = named.action;
+            return 'class';
+          }
+        }
+      );
       this.registerHelper('function-helper', (_positional, named) => {
         received.functionSave = named.save;
         received.functionAction = named.action;
@@ -87,12 +90,15 @@ moduleFor(
         received.push(fn);
         return typeof fn;
       });
-      this.registerHelper('describe-class', {
-        compute([fn]) {
-          received.push(fn);
-          return typeof fn;
-        },
-      });
+      this.registerCustomHelper(
+        'describe-class',
+        class extends Helper {
+          compute([fn]) {
+            received.push(fn);
+            return typeof fn;
+          }
+        }
+      );
 
       this.render('{{describe (make-arrow)}} {{describe-class (make-arrow)}}');
 

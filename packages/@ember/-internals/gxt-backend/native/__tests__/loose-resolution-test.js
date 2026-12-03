@@ -12,7 +12,7 @@
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@ember/component';
 import templateOnly from '@ember/component/template-only';
-import { helper } from '@ember/component/helper';
+import Helper, { helper } from '@ember/component/helper';
 import { setModifierManager, modifierCapabilities } from '@glimmer/manager';
 import { set } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
@@ -234,11 +234,14 @@ moduleFor(
     }
 
     ['@test a classic Helper class resolves to its factory (injections, recompute)']() {
-      this.registerHelper('x-count', {
-        compute() {
-          return 'count';
-        },
-      });
+      this.registerCustomHelper(
+        'x-count',
+        class extends Helper {
+          compute() {
+            return 'count';
+          }
+        }
+      );
       this.owner.register(
         'helper:x-fn',
         helper(() => 'fn')

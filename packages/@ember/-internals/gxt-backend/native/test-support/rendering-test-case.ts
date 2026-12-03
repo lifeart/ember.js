@@ -21,7 +21,7 @@
 // classic API so the classic test modules run unchanged.
 import type { InternalFactory } from '@ember/-internals/owner';
 import { EventDispatcher } from '@ember/-internals/views';
-import { helper, Helper } from '@ember/-internals/glimmer';
+import { helper } from '@ember/-internals/glimmer';
 import type EngineInstance from '@ember/engine/instance';
 import type { BootOptions, EngineInstanceOptions } from '@ember/engine/instance';
 import EmberObject from '@ember/object';
@@ -177,17 +177,13 @@ export default abstract class RenderingTestCase extends AbstractTestCase {
     this.renderer.rerender();
   }
 
+  // As main's harness (e509b4cbc6): a function; a class helper goes through
+  // registerCustomHelper.
   registerHelper<T, P extends unknown[], N extends Record<string, unknown>>(
     name: string,
-    funcOrClassBody: (positional: P, named: N) => T | Record<string, unknown>
+    func: (positional: P, named: N) => T
   ) {
-    if (typeof funcOrClassBody === 'function') {
-      this.owner.register(`helper:${name}`, helper(funcOrClassBody));
-    } else if (typeof funcOrClassBody === 'object' && funcOrClassBody !== null) {
-      this.owner.register(`helper:${name}`, Helper.extend(funcOrClassBody));
-    } else {
-      throw new Error(`Cannot register ${funcOrClassBody} as a helper`);
-    }
+    this.owner.register(`helper:${name}`, helper(func));
   }
 
   registerCustomHelper(name: string, definition: InternalFactory<object>) {

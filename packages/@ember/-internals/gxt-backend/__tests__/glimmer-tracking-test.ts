@@ -1517,12 +1517,15 @@ moduleFor(
         )
       );
 
-      this.registerHelper('hello-world', {
-        compute() {
-          computeCount++;
-          return `${trackedInstance.value}-value`;
-        },
-      } as any);
+      this.registerCustomHelper(
+        'hello-world',
+        class extends Helper {
+          compute() {
+            computeCount++;
+            return `${trackedInstance.value}-value`;
+          }
+        } as any
+      );
 
       this.render('<Person/>');
 
