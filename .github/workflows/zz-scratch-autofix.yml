@@ -1,0 +1,33 @@
+name: scratch autofix
+
+on:
+  push:
+    branches:
+      - ci-scratch-rebase6b
+
+permissions:
+  contents: read
+
+jobs:
+  autofix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: lint:fix, then what eslint still reports
+        run: |
+          pnpm lint:fix || true
+          pnpm lint:eslint > "$RUNNER_TEMP/eslint-after.txt" 2>&1 || true
+          pnpm lint:format > "$RUNNER_TEMP/prettier-after.txt" 2>&1 || true
+          git diff -- . ':(exclude).github' > "$RUNNER_TEMP/autofix.patch"
+          git diff --stat -- . ':(exclude).github'
+          tail -40 "$RUNNER_TEMP/eslint-after.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: autofix
+          path: |
+            ${{ runner.temp }}/autofix.patch
+            ${{ runner.temp }}/eslint-after.txt
+            ${{ runner.temp }}/prettier-after.txt
