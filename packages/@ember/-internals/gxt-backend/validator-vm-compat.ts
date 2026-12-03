@@ -27,6 +27,7 @@ import {
   consumeTag,
   dirtyTag,
   dirtyTagFor,
+  isTracking,
   _scheduleNativeCollectionFlush,
 } from './validator';
 
@@ -124,6 +125,62 @@ function convertArrayIndexKey(prop: string | symbol): number | null {
   return num % 1 === 0 ? num : null;
 }
 
+// ---- per-key tags --------------------------------------------------------
+//
+// The per-key tags of a tracked collection, kept as `@glimmer/validator`'s
+// `collections/key-tags.ts` keeps them. A tag is made only while tracking:
+// outside a tracking frame nothing can be notified. The tags of object and
+// function keys are in a WeakMap, so a key that was only looked up is not kept
+// alive by the collection; primitives cannot leak and are in a Map.
+
+type KeyTag = ReturnType<typeof createUpdatableTag>;
+// A Map has the same get, set and delete as a WeakMap, so the helpers take either.
+type KeyTags = WeakMap<any, KeyTag>;
+
+function isWeakKey(key: unknown): key is object {
+  return (typeof key === 'object' && key !== null) || typeof key === 'function';
+}
+
+// The store for `key` of a Map or Set, which can hold any key.
+function tagsFor(objectTags: KeyTags, primitiveTags: Map<unknown, KeyTag>, key: unknown): KeyTags {
+  return isWeakKey(key) ? objectTags : primitiveTags;
+}
+
+function consumeKeyTag(tags: KeyTags, key: unknown): void {
+  if (!isTracking()) return;
+  let tag = tags.get(key);
+  if (tag === undefined) {
+    tag = createUpdatableTag();
+    tags.set(key, tag);
+  }
+  consumeTag(tag);
+}
+
+function dirtyKeyTag(tags: KeyTags, key: unknown): void {
+  const tag = tags.get(key);
+  if (tag !== undefined) dirtyTag(tag);
+}
+
+function deleteKeyTag(tags: KeyTags, key: unknown): void {
+  dirtyKeyTag(tags, key);
+  tags.delete(key);
+}
+
+// Called with the keys of a Map or Set just before it is cleared. A WeakMap
+// cannot be enumerated, so the tags of object keys are found through the keys
+// being removed: a reader of an absent object key is not invalidated.
+function clearKeyTags(
+  objectTags: KeyTags,
+  primitiveTags: Map<unknown, KeyTag>,
+  keys: Iterable<unknown>
+): void {
+  for (const key of keys) {
+    if (isWeakKey(key)) deleteKeyTag(objectTags, key);
+  }
+  primitiveTags.forEach((tag) => dirtyTag(tag));
+  primitiveTags.clear();
+}
+
 export function trackedArray<T = unknown>(
   data?: T[],
   options?: { equals?: (a: T, b: T) => boolean; description?: string }
@@ -141,6 +198,7 @@ export function trackedArray<T = unknown>(
   let nativelyAccessingLengthFromWriteMethod = false;
 
   const readStorageFor = (index: number) => {
+    if (!isTracking()) return;
     let storage = storages.get(index);
     if (!storage) {
       storage = createUpdatableTag();
@@ -257,28 +315,19 @@ export function trackedMap<K = unknown, V = unknown>(
   const resolved = resolveReactiveOptions<V>(options);
   const vals: Map<K, V> = data instanceof Map ? new Map(data.entries()) : new Map(data ?? []);
   const collection = createUpdatableTag();
-  const storages = new Map<K, ReturnType<typeof createUpdatableTag>>();
+  const objectTags: KeyTags = new WeakMap();
+  const primitiveTags = new Map<unknown, KeyTag>();
 
-  const storageFor = (key: K) => {
-    let storage = storages.get(key);
-    if (!storage) {
-      storage = createUpdatableTag();
-      storages.set(key, storage);
-    }
-    return storage;
-  };
-  const dirtyStorageFor = (key: K) => {
-    const storage = storages.get(key);
-    if (storage) dirtyTag(storage);
-  };
+  const readStorageFor = (key: K) => consumeKeyTag(tagsFor(objectTags, primitiveTags, key), key);
+  const dirtyStorageFor = (key: K) => dirtyKeyTag(tagsFor(objectTags, primitiveTags, key), key);
 
   class TrackedMapImpl implements Map<K, V> {
     get(key: K): V | undefined {
-      consumeTag(storageFor(key));
+      readStorageFor(key);
       return vals.get(key);
     }
     has(key: K): boolean {
-      consumeTag(storageFor(key));
+      readStorageFor(key);
       return vals.has(key);
     }
     entries() {
@@ -352,7 +401,7 @@ export function trackedMap<K = unknown, V = unknown>(
       // exposes the method name on the prototype but Map.prototype.getOrInsert
       // throws "incompatible receiver" when invoked on a non-Map instance.
       if (vals.has(key)) {
-        consumeTag(storageFor(key));
+        readStorageFor(key);
         return vals.get(key) as V;
       }
       dirtyStorageFor(key);
@@ -364,7 +413,7 @@ export function trackedMap<K = unknown, V = unknown>(
       // See getOrInsert above — same rationale (Map.prototype.getOrInsertComputed
       // throws on a non-Map receiver, so we must implement it explicitly).
       if (vals.has(key)) {
-        consumeTag(storageFor(key));
+        readStorageFor(key);
         return vals.get(key) as V;
       }
       const computed = callback(key);
@@ -377,15 +426,13 @@ export function trackedMap<K = unknown, V = unknown>(
       // Spec: returns false when the key did not exist (matches the
       // reference impl in @glimmer/validator/lib/collections/map.ts).
       if (!vals.has(key)) return false;
-      dirtyStorageFor(key);
+      deleteKeyTag(tagsFor(objectTags, primitiveTags, key), key);
       dirtyTag(collection);
-      storages.delete(key);
       return vals.delete(key);
     }
     clear(): void {
       if (vals.size === 0) return;
-      storages.forEach((s) => dirtyTag(s));
-      storages.clear();
+      clearKeyTags(objectTags, primitiveTags, vals.keys());
       dirtyTag(collection);
       vals.clear();
     }
@@ -404,24 +451,14 @@ export function trackedSet<V = unknown>(
   const resolved = resolveReactiveOptions<V>(options);
   const vals: Set<V> = new Set(data ?? []);
   const collection = createUpdatableTag();
-  const storages = new Map<V, ReturnType<typeof createUpdatableTag>>();
+  const objectTags: KeyTags = new WeakMap();
+  const primitiveTags = new Map<unknown, KeyTag>();
 
-  const storageFor = (key: V) => {
-    let storage = storages.get(key);
-    if (!storage) {
-      storage = createUpdatableTag();
-      storages.set(key, storage);
-    }
-    return storage;
-  };
-  const dirtyStorageFor = (key: V) => {
-    const storage = storages.get(key);
-    if (storage) dirtyTag(storage);
-  };
+  const dirtyStorageFor = (key: V) => dirtyKeyTag(tagsFor(objectTags, primitiveTags, key), key);
 
   class TrackedSetImpl implements Set<V> {
     has(value: V): boolean {
-      consumeTag(storageFor(value));
+      consumeKeyTag(tagsFor(objectTags, primitiveTags, value), value);
       return vals.has(value);
     }
     entries() {
@@ -494,16 +531,14 @@ export function trackedSet<V = unknown>(
       // Spec: returns false when the value did not exist (matches the
       // reference impl in @glimmer/validator/lib/collections/set.ts).
       if (!vals.has(value)) return false;
-      dirtyStorageFor(value);
+      deleteKeyTag(tagsFor(objectTags, primitiveTags, value), value);
       dirtyTag(collection);
-      storages.delete(value);
       return vals.delete(value);
     }
     clear(): void {
       if (vals.size === 0) return;
-      storages.forEach((s) => dirtyTag(s));
+      clearKeyTags(objectTags, primitiveTags, vals.values());
       dirtyTag(collection);
-      storages.clear();
       vals.clear();
     }
   }
@@ -522,28 +557,16 @@ export function trackedWeakMap<K extends WeakKey = object, V = unknown>(
   // NOTE: WeakMap is not iterable, so if we receive one we must wrap it by
   // reference (not clone).
   const vals: WeakMap<K, V> = data instanceof WeakMap ? data : new WeakMap<K, V>(data as any);
-  const storages = new WeakMap<K, ReturnType<typeof createUpdatableTag>>();
-
-  const storageFor = (key: K) => {
-    let storage = storages.get(key);
-    if (!storage) {
-      storage = createUpdatableTag();
-      storages.set(key, storage);
-    }
-    return storage;
-  };
-  const dirtyStorageFor = (key: K) => {
-    const storage = storages.get(key);
-    if (storage) dirtyTag(storage);
-  };
+  const storages: KeyTags = new WeakMap<K, KeyTag>();
+  const dirtyStorageFor = (key: K) => dirtyKeyTag(storages, key);
 
   class TrackedWeakMapImpl implements WeakMap<K, V> {
     get(key: K): V | undefined {
-      consumeTag(storageFor(key));
+      consumeKeyTag(storages, key);
       return vals.get(key);
     }
     has(key: K): boolean {
-      consumeTag(storageFor(key));
+      consumeKeyTag(storages, key);
       return vals.has(key);
     }
     set(key: K, value: V): this {
@@ -581,24 +604,12 @@ export function trackedWeakSet<V extends WeakKey = object>(
 ): WeakSet<V> {
   const resolved = resolveReactiveOptions<V>(options);
   const vals: WeakSet<V> = new WeakSet<V>(data ?? []);
-  const storages = new WeakMap<V, ReturnType<typeof createUpdatableTag>>();
-
-  const storageFor = (key: V) => {
-    let storage = storages.get(key);
-    if (!storage) {
-      storage = createUpdatableTag();
-      storages.set(key, storage);
-    }
-    return storage;
-  };
-  const dirtyStorageFor = (key: V) => {
-    const storage = storages.get(key);
-    if (storage) dirtyTag(storage);
-  };
+  const storages: KeyTags = new WeakMap<V, KeyTag>();
+  const dirtyStorageFor = (key: V) => dirtyKeyTag(storages, key);
 
   class TrackedWeakSetImpl implements WeakSet<V> {
     has(value: V): boolean {
-      consumeTag(storageFor(value));
+      consumeKeyTag(storages, value);
       return vals.has(value);
     }
     add(value: V): this {
@@ -660,6 +671,7 @@ export function trackedObject<T extends object>(
   const collection = createUpdatableTag();
 
   const readStorageFor = (key: PropertyKey) => {
+    if (!isTracking()) return;
     let storage = storages.get(key);
     if (!storage) {
       storage = createUpdatableTag();
