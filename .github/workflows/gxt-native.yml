@@ -12,6 +12,7 @@ on:
     branches:
       - master
       - main
+      - ci-scratch-rebase6c
   pull_request:
 
 permissions:
