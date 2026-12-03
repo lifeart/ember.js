@@ -314,9 +314,13 @@ module('gxt-native | components', function (hooks) {
       }
       <template><i>{{@a}}</i></template>
     }
+    // The third invocation is an empty block that takes a block param it does
+    // not use: what the test checks is the arguments an empty block passes.
+    /* eslint-disable no-unused-vars */
     let Root = <template>
       <Probe @a="1"></Probe><Probe></Probe><Probe @a="2" as |x|></Probe><Probe @a="3" />
     </template>;
+    /* eslint-enable no-unused-vars */
     this.render(Root);
     assert.deepEqual(keys, ['a', '', 'a', 'a']);
   });
