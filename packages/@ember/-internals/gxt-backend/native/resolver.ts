@@ -22,6 +22,7 @@
 import type { InternalFactory, InternalOwner } from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
 import { DEBUG } from '@glimmer/env';
+import { isClassicHelper } from '@ember/-internals/glimmer/lib/helper-brand';
 import { getInternalHelperManager, setInternalHelperManager } from './manager-api';
 import { ownerOfContext } from './managers';
 import { array, concat, fn, get, hash, KEYWORD_HELPERS, on } from './runtime-helpers';
@@ -85,14 +86,12 @@ export function lookupHelper(owner: InternalOwner | undefined, name: string): ob
     if (factory !== undefined && factory !== null) {
       const definition = factory.class as object | undefined;
       if (definition === undefined) return null;
-      // A classic `Helper` class (`static isHelperFactory = true`; a `helper()`
+      // A classic `Helper` class (branded `IS_CLASSIC_HELPER`; a `helper()`
       // wrapper is an object): the factory, carrying the class's (classic)
       // helper manager — read through the manager registry, so the classic
-      // Helper module is not pulled into apps that never use it.
-      if (
-        typeof definition === 'function' &&
-        (definition as { isHelperFactory?: unknown }).isHelperFactory === true
-      ) {
+      // Helper module is not pulled into apps that never use it. The brand
+      // lives in its own module for this reason, as classic `lookupHelper` reads it.
+      if (typeof definition === 'function' && isClassicHelper(definition)) {
         if (!CLASSIC_HELPER_MANAGER_ASSOCIATED.has(factory)) {
           CLASSIC_HELPER_MANAGER_ASSOCIATED.add(factory);
           setInternalHelperManager(getInternalHelperManager(definition), factory);
