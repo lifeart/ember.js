@@ -98,11 +98,10 @@ function assertDistFlavor(entryPath) {
 // assert the live bridge calls are absent.
 //
 // The calls are read from each file's AST (dist-ast.mjs `liveGxtBridgeCalls`):
-// a read of the renderer (`getGxtRenderer()?.x`), a bridge publisher
-// (`install*Part(…)`, `set*(…)`), a call of the glimmer host accessors. Text
-// that only names the bridge is no call (a doc-comment in a retained shared
-// module, a string, a dead `function getGxtRenderer(){…}` stub declaration),
-// and no comment or string hides a call.
+// a call of any function gxt-bridge.ts exports. Text that only names the
+// bridge is no call (a doc-comment in a retained shared module, a string, a
+// dead `function getGxtRenderer(){…}` stub declaration), and no comment or
+// string hides a call.
 function assertNoGxtResidue(abs, label) {
   const files = statSync(abs).isDirectory() ? collectJsFiles(abs) : [abs];
   const hits = [];

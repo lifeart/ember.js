@@ -33,9 +33,11 @@
 //      and gxt's runtime compiler) are reachable only from COMPILER_ENTRIES.
 //   3. SINGLE REACTIVE SYSTEM (grep level over the closure's code with
 //      comments stripped): no classic `$REVISION` tag-revision counter, no
-//      `setInterval` render pump, no compat tag<->cell bridge / bridge
-//      publishers / `__gxt*` globalThis wiring; the native validator is in the
-//      closure and its `CURRENT_TAG` reads gxt `currentRevision`.
+//      `setInterval` render pump, no compat tag<->cell bridge, no `__gxt*`
+//      globalThis wiring; no call of a gxt-bridge function (read from the AST;
+//      the functions are those gxt-bridge.ts exports, dist-ast.mjs
+//      `gxtBridgeFunctions`); the native validator is in the closure and its
+//      `CURRENT_TAG` reads gxt `currentRevision`.
 //
 // Module provenance comes from `gxt-native-manifest.json`, emitted by the
 // native build next to each dist mode; the script first proves the manifest
@@ -44,7 +46,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { analyze } from './dist-ast.mjs';
+import { analyze, gxtBridgeFunctions } from './dist-ast.mjs';
 import { GXT_NATIVE_FORBIDDEN } from './gxt-alias-map.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -115,6 +117,11 @@ const COMPILER_ENTRIES = [/^ember-template-compiler(\/|$)/, /^@ember\/template-c
 const COMPILER_REASONS = new Set(['template compiler', 'gxt runtime compiler / rehydration']);
 const FORBIDDEN_EXTERNALS = new Set(['@lifeart/gxt/runtime-compiler', '@lifeart/gxt/compiler']);
 const GXT_BRIDGE = /gxt-backend\/gxt-bridge\.ts$/;
+const GXT_BRIDGE_FUNCTIONS = gxtBridgeFunctions();
+// A gxt-bridge function other than getGxtRenderer, named anywhere in the code.
+const OTHER_BRIDGE_FUNCTION = new RegExp(
+  `\\b(${[...GXT_BRIDGE_FUNCTIONS].filter((name) => name !== 'getGxtRenderer').join('|')})\\b`
+);
 
 // Single-reactive-system grep markers over the app closure's shipped code
 // (comments stripped).
@@ -122,11 +129,6 @@ const ABSENT_MARKERS = [
   [/\$REVISION\b/, 'classic Glimmer tag-revision counter ($REVISION)'],
   [/\bsetInterval\s*\(/, 'setInterval render pump'],
   [/\b(touchClassicBridge|registerClassicReactor)\b/, 'compat tag<->cell bridge'],
-  [/getGxtRenderer\(\)\s*\??\./, 'live gxt-bridge read'],
-  [
-    /\b(installCompilePipelinePart|installRootComponentPart|installViewUtilsPart|installRuntimePart|installRenderPassPart|installBacktrackingPart|setGxtRenderer|setControllerOutletRerender)\s*\(/,
-    'gxt-bridge publisher',
-  ],
   [/__gxt[A-Z]\w*/, 'compat globalThis.__gxt* wiring'],
 ];
 // Known inert residue, reported but not counted as a marker hit: the DEBUG-only
@@ -172,7 +174,7 @@ function checkMode(mode) {
   const unlisted = onDisk.filter((f) => !manifest.chunks[f]);
   if (missing.length) errors.push(`manifest chunks missing on disk: ${missing.join(', ')}`);
   if (unlisted.length) errors.push(`dist files not in the manifest: ${unlisted.join(', ')}`);
-  const files = new Map(); // file -> {statics, dynamics, text, raw}
+  const files = new Map(); // file -> {statics, dynamics, calls, text, raw}
   let importMismatches = 0;
   for (const file of onDisk) {
     const raw = readFileSync(join(outDir, file), 'utf8');
@@ -180,7 +182,13 @@ function checkMode(mode) {
     const resolveSpec = (spec) =>
       spec.startsWith('.') ? posix.normalize(posix.join(posix.dirname(file), spec)) : spec;
     const statics = a.statics.map(resolveSpec);
-    files.set(file, { statics, dynamics: a.dynamics.map(resolveSpec), text: a.text, raw });
+    files.set(file, {
+      statics,
+      dynamics: a.dynamics.map(resolveSpec),
+      calls: a.calls,
+      text: a.text,
+      raw,
+    });
     const expected = new Set(manifest.chunks[file]?.imports ?? []);
     const parsed = new Set(statics);
     const diff = [...expected]
@@ -244,10 +252,7 @@ function checkMode(mode) {
         if (GXT_BRIDGE.test(id)) {
           const uses = text.match(/\bgetGxtRenderer\b/g)?.length ?? 0;
           const decls = text.match(/\bfunction getGxtRenderer\(\)/g)?.length ?? 0;
-          const otherAccessors =
-            /\b(setGxtRenderer|getAmbientOwner|setAmbientOwner|setCurrentOutletState|install[A-Z]\w*Part)\b/.test(
-              text
-            );
+          const otherAccessors = OTHER_BRIDGE_FUNCTION.test(text);
           if (decls > 0 && uses === decls && !otherAccessors) {
             deadResidue.push({
               ...m,
@@ -334,6 +339,11 @@ function checkMode(mode) {
     markerText = markerText.replace(re, '');
   }
   const markerHits = ABSENT_MARKERS.filter(([re]) => re.test(markerText)).map(([, why]) => why);
+  const bridgeCalls = [
+    ...new Set(
+      [...app.files].flatMap((f) => files.get(f).calls.filter((c) => GXT_BRIDGE_FUNCTIONS.has(c)))
+    ),
+  ].map((c) => `${c}()`);
   const nativeValidator = [...app.files].some((f) =>
     Object.keys(manifest.chunks[f]?.modules ?? {}).some((id) =>
       /gxt-backend\/native\/validator\.ts$/.test(id)
@@ -345,6 +355,7 @@ function checkMode(mode) {
     );
   if (markerHits.length)
     errors.push(`single-reactive-system markers present in the app closure: ${markerHits}`);
+  if (bridgeCalls.length) errors.push(`gxt-bridge calls in the app closure: ${bridgeCalls}`);
   if (!nativeValidator) errors.push('native/validator.ts is not in the app closure');
   if (!currentRevisionImported) errors.push('the app closure does not import gxt currentRevision');
 
@@ -370,6 +381,7 @@ function checkMode(mode) {
     compilerReach: compilerReach.sort(),
     vmReach,
     markers: { absent: ABSENT_MARKERS.map(([, why]) => why), hits: markerHits, inert },
+    bridgeCalls,
     nativeValidator,
     currentRevisionImported,
   };
@@ -410,6 +422,9 @@ for (const r of results) {
       (r.markers.hits.length ? ` — PRESENT: ${r.markers.hits.join('; ')}` : '')
   );
   for (const i of r.markers.inert) console.log(`    known inert residue (allowed): ${i}`);
+  console.log(
+    `  gxt-bridge calls in the app closure (${GXT_BRIDGE_FUNCTIONS.size} bridge functions): ${r.bridgeCalls.length ? r.bridgeCalls.join(', ') : 'none'}`
+  );
   console.log(
     `  native validator in the app closure: ${r.nativeValidator}; gxt currentRevision imported (CURRENT_TAG): ${r.currentRevisionImported}`
   );

@@ -2,7 +2,9 @@
 // the dist gates (assert-native-dist.mjs, bundle-size-check.mjs) read imports
 // and calls from the AST and never from text: a comment, a string or a regex
 // literal that looks like an import or a call is none.
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 const babel = createRequire(import.meta.url)('@babel/core');
 
@@ -21,12 +23,10 @@ function calleeName(callee) {
 }
 
 // Parse one shipped file: its static / dynamic import specifiers (from the AST,
-// so doc-comment examples never count), its calls, and its code re-printed
-// WITHOUT comments. A call is `{ callee, read }`: the name it is made through
-// (`calleeName`) and whether a member of its result is read (`f().x`,
-// `f()?.x`). Rollup's residue of `__GXT_MODE__`-folded guards — `if (false &&
-// …) ;`, a dead statement a minifier deletes — is removed from the grep text
-// too.
+// so doc-comment examples never count), the names its calls are made through
+// (`calleeName`), and its code re-printed WITHOUT comments. Rollup's residue of
+// `__GXT_MODE__`-folded guards — `if (false && …) ;`, a dead statement a
+// minifier deletes — is removed from the grep text too.
 export function analyze(code, filename) {
   const result = babel.transformSync(code, {
     filename,
@@ -52,18 +52,14 @@ export function analyze(code, filename) {
   }
   babel.traverse(result.ast, {
     'CallExpression|OptionalCallExpression'(path) {
-      const { node, parent } = path;
+      const { node } = path;
       const arg = node.arguments[0];
       if (node.callee.type === 'Import' && arg?.type === 'StringLiteral') {
         dynamics.add(arg.value);
         return;
       }
       const callee = calleeName(node.callee);
-      if (callee === null) return;
-      const read =
-        (parent.type === 'MemberExpression' || parent.type === 'OptionalMemberExpression') &&
-        parent.object === node;
-      calls.push({ callee, read });
+      if (callee !== null) calls.push(callee);
     },
     ImportExpression(path) {
       if (path.node.source.type === 'StringLiteral') dynamics.add(path.node.source.value);
@@ -73,35 +69,71 @@ export function analyze(code, filename) {
   return { statics: [...statics], dynamics: [...dynamics], calls, text };
 }
 
-// The live gxt-bridge calls the classic dist must not contain (see
-// bundle-size-check.mjs): a read of the renderer (`getGxtRenderer().x` /
-// `getGxtRenderer()?.x`), a call of a bridge publisher, any call of the glimmer
-// host accessors. A dead `function getGxtRenderer() {…}` stub and a
-// doc-comment that names the bridge are no call.
-const GXT_BRIDGE_PUBLISHERS = new Set([
-  'installCompilePipelinePart',
-  'installRootComponentPart',
-  'installViewUtilsPart',
-  'installRuntimePart',
-  'installRenderPassPart',
-  'installBacktrackingPart',
-  'setGxtRenderer',
-  'setControllerOutletRerender',
-  'setGxtBuiltinComponent',
-  'setGxtClassicComponentBase',
-  'getGxtGlimmerHost',
-  'setGxtGlimmerHost',
-]);
+// The functions gxt-bridge.ts exports, read from its source: the declarations
+// of `export function f`, `export const f = () => …` / `function …` and
+// `export { f }`. A function is listed by its declared name, the name a bundle
+// calls it by.
+const GXT_BRIDGE_SOURCE = fileURLToPath(
+  new URL('../packages/@ember/-internals/gxt-backend/gxt-bridge.ts', import.meta.url)
+);
+
+export function gxtBridgeFunctions(
+  source = readFileSync(GXT_BRIDGE_SOURCE, 'utf-8'),
+  filename = GXT_BRIDGE_SOURCE
+) {
+  const { program } = babel.parseSync(source, {
+    filename,
+    configFile: false,
+    babelrc: false,
+    parserOpts: { plugins: ['typescript'] },
+  });
+  const functions = (declaration) => {
+    if (declaration?.type === 'FunctionDeclaration') return [declaration.id.name];
+    if (declaration?.type !== 'VariableDeclaration') return [];
+    return declaration.declarations
+      .filter(
+        (d) =>
+          d.id.type === 'Identifier' &&
+          (d.init?.type === 'ArrowFunctionExpression' || d.init?.type === 'FunctionExpression')
+      )
+      .map((d) => d.id.name);
+  };
+  const declared = new Set(
+    program.body.flatMap((node) =>
+      functions(node.type === 'ExportNamedDeclaration' ? node.declaration : node)
+    )
+  );
+  const names = new Set();
+  for (const node of program.body) {
+    if (node.type !== 'ExportNamedDeclaration' || node.source) continue;
+    for (const name of functions(node.declaration)) names.add(name);
+    for (const { local } of node.specifiers) {
+      if (declared.has(local.name)) names.add(local.name);
+    }
+  }
+  if (!names.has('getGxtRenderer')) {
+    throw new Error(`${filename} exports no function getGxtRenderer: is it gxt-bridge.ts?`);
+  }
+  return names;
+}
+
+// The calls of gxt-bridge functions the classic dist must not contain (see
+// bundle-size-check.mjs). Shared Ember code calls them only in `if
+// (__GXT_MODE__)` branches, or in functions only such branches call, and the
+// classic build deletes those, so any call of one is live gxt-bridge code. A
+// dead `function getGxtRenderer() {…}` stub and a doc-comment that names the
+// bridge are no call.
+let bridgeFunctions;
 
 /**
- * The live gxt-bridge calls of one dist file, as `name()` (a call) or
- * `name().` (a read of its result), each name once, in order.
+ * The live gxt-bridge calls of one dist file, as `name()`, each name once, in
+ * order.
  */
 export function liveGxtBridgeCalls(code, filename) {
+  bridgeFunctions ??= gxtBridgeFunctions();
   const found = new Set();
-  for (const { callee, read } of analyze(code, filename).calls) {
-    if (GXT_BRIDGE_PUBLISHERS.has(callee)) found.add(`${callee}()`);
-    else if (callee === 'getGxtRenderer' && read) found.add(`${callee}().`);
+  for (const callee of analyze(code, filename).calls) {
+    if (bridgeFunctions.has(callee)) found.add(`${callee}()`);
   }
   return [...found];
 }
