@@ -12,135 +12,131 @@ import { getOwner } from '@ember/owner';
 import Service, { service } from '@ember/service';
 import { precompileTemplate } from '@ember/template-compilation';
 
-// GXT: Skip the mount test modules, as mount-test.js does: engine rendering
-// causes synchronous infinite loops in GXT mode.
-if (!__GXT_MODE__) {
-  module('{{mount}} with an engine that uses the strict resolver', function (hooks) {
-    setupRenderingTest(hooks);
+module('{{mount}} with an engine that uses the strict resolver', function (hooks) {
+  setupRenderingTest(hooks);
 
-    test('it renders a template-only component from ./templates/application', async function (assert) {
-      class ChatEngine extends Engine {
-        modules = {
-          './templates/application.gjs': <template>
-            <h2>Chat here, {{@model.username}}</h2>
-          </template>,
-        };
+  test('it renders a template-only component from ./templates/application', async function (assert) {
+    class ChatEngine extends Engine {
+      modules = {
+        './templates/application.gjs': <template>
+          <h2>Chat here, {{@model.username}}</h2>
+        </template>,
+      };
+    }
+
+    this.owner.register('engine:chat', ChatEngine);
+
+    await render(<template>{{mount 'chat' model=(hash username='dgeb')}}</template>);
+
+    assert.dom('h2').hasText('Chat here, dgeb');
+  });
+
+  test('it renders a component class that injects a service from modules', async function (assert) {
+    let component;
+
+    class Greeting extends Service {
+      word = 'Hello';
+    }
+
+    class Chat extends Component {
+      @service greeting;
+
+      constructor(owner, args) {
+        super(owner, args);
+        component = this;
       }
 
-      this.owner.register('engine:chat', ChatEngine);
+      <template>
+        <h2>{{this.greeting.word}}, {{@model.username}}</h2>
+      </template>
+    }
 
-      await render(<template>{{mount 'chat' model=(hash username='dgeb')}}</template>);
+    class ChatEngine extends Engine {
+      modules = {
+        './templates/application.gjs': Chat,
+        './services/greeting.js': Greeting,
+      };
+    }
 
-      assert.dom('h2').hasText('Chat here, dgeb');
-    });
+    class State {
+      @tracked username = 'dgeb';
+    }
 
-    test('it renders a component class that injects a service from modules', async function (assert) {
-      let component;
+    let state = new State();
 
-      class Greeting extends Service {
-        word = 'Hello';
-      }
+    this.owner.register('engine:chat', ChatEngine);
 
-      class Chat extends Component {
-        @service greeting;
+    await render(<template>{{mount 'chat' model=(hash username=state.username)}}</template>);
 
-        constructor(owner, args) {
-          super(owner, args);
-          component = this;
-        }
+    assert.dom('h2').hasText('Hello, dgeb');
+    assert.strictEqual(
+      getOwner(component),
+      getOwner(component.greeting),
+      'the component and the service share the engine instance'
+    );
+    assert.strictEqual(
+      getEngineParent(getOwner(component)),
+      this.owner,
+      'that engine instance is mounted in the application'
+    );
 
-        <template>
-          <h2>{{this.greeting.word}}, {{@model.username}}</h2>
-        </template>
-      }
+    state.username = 'chancancode';
+    await settled();
 
-      class ChatEngine extends Engine {
-        modules = {
-          './templates/application.gjs': Chat,
-          './services/greeting.js': Greeting,
-        };
-      }
+    assert.dom('h2').hasText('Hello, chancancode');
+  });
 
-      class State {
-        @tracked username = 'dgeb';
-      }
+  test('it still renders a template factory from ./templates/application', async function (assert) {
+    class ChatEngine extends Engine {
+      modules = {
+        './templates/application.hbs': precompileTemplate(
+          '<h2>Chat here, {{@model.username}}</h2>'
+        ),
+      };
+    }
 
-      let state = new State();
+    this.owner.register('engine:chat', ChatEngine);
 
-      this.owner.register('engine:chat', ChatEngine);
+    await render(<template>{{mount 'chat' model=(hash username='dgeb')}}</template>);
 
-      await render(<template>{{mount 'chat' model=(hash username=state.username)}}</template>);
+    assert.dom('h2').hasText('Chat here, dgeb');
+  });
+});
 
-      assert.dom('h2').hasText('Hello, dgeb');
-      assert.strictEqual(
-        getOwner(component),
-        getOwner(component.greeting),
-        'the component and the service share the engine instance'
-      );
-      assert.strictEqual(
-        getEngineParent(getOwner(component)),
-        this.owner,
-        'that engine instance is mounted in the application'
-      );
+module("{{mount}} with an engine from the application's modules", function (hooks) {
+  let app;
+  let instance;
 
-      state.username = 'chancancode';
-      await settled();
-
-      assert.dom('h2').hasText('Hello, chancancode');
-    });
-
-    test('it still renders a template factory from ./templates/application', async function (assert) {
-      class ChatEngine extends Engine {
-        modules = {
-          './templates/application.hbs': precompileTemplate(
-            '<h2>Chat here, {{@model.username}}</h2>'
-          ),
-        };
-      }
-
-      this.owner.register('engine:chat', ChatEngine);
-
-      await render(<template>{{mount 'chat' model=(hash username='dgeb')}}</template>);
-
-      assert.dom('h2').hasText('Chat here, dgeb');
+  hooks.afterEach(function () {
+    run(() => {
+      instance?.destroy();
+      app?.destroy();
     });
   });
 
-  module("{{mount}} with an engine from the application's modules", function (hooks) {
-    let app;
-    let instance;
+  test('it mounts an engine resolved from ./engines', async function (assert) {
+    class ChatEngine extends Engine {
+      modules = {
+        './templates/application.gjs': <template>
+          <h2>Chat here, {{@model.username}}</h2>
+        </template>,
+      };
+    }
 
-    hooks.afterEach(function () {
-      run(() => {
-        instance?.destroy();
-        app?.destroy();
-      });
-    });
+    class App extends Application {
+      modules = {
+        './engines/chat.js': ChatEngine,
+        './templates/application.gjs': <template>
+          {{mount 'chat' model=(hash username='dgeb')}}
+        </template>,
+      };
+      rootElement = '#qunit-fixture';
+      autoboot = false;
+    }
 
-    test('it mounts an engine resolved from ./engines', async function (assert) {
-      class ChatEngine extends Engine {
-        modules = {
-          './templates/application.gjs': <template>
-            <h2>Chat here, {{@model.username}}</h2>
-          </template>,
-        };
-      }
+    app = App.create();
+    instance = await app.visit('/');
 
-      class App extends Application {
-        modules = {
-          './engines/chat.js': ChatEngine,
-          './templates/application.gjs': <template>
-            {{mount 'chat' model=(hash username='dgeb')}}
-          </template>,
-        };
-        rootElement = '#qunit-fixture';
-        autoboot = false;
-      }
-
-      app = App.create();
-      instance = await app.visit('/');
-
-      assert.dom('h2', document.querySelector('#qunit-fixture')).hasText('Chat here, dgeb');
-    });
+    assert.dom('h2', document.querySelector('#qunit-fixture')).hasText('Chat here, dgeb');
   });
-}
+});

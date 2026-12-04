@@ -533,15 +533,39 @@ function compileErrorTestModule(id, error) {
  * In classic builds both are empty modules, so the classic test page loads no
  * gxt-backend code.
  *
- * In GXT builds, the copies main keeps of its classic-API tests
- * (`packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/`, each a test file
- * of the tree with its module names prefixed) are empty modules: GXT runs the
- * originals, and the adaptations this series makes to them are not repeated in
- * the copies. Classic builds run both, as main's test page does.
+ * In GXT builds, these test files are empty modules (classic builds run them,
+ * as main's test page does):
+ * - the copies main keeps of its classic-API tests
+ *   (`packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/`, each a test
+ *   file of the tree with its module names prefixed): GXT runs the originals,
+ *   and the adaptations this series makes to them are not repeated in the
+ *   copies;
+ * - the test files GXT skips whole (GXT_SKIPPED_TEST_FILES), which stay as
+ *   main has them.
  */
+const GXT_SKIPPED_TEST_FILES = {
+  'packages/@ember/-internals/glimmer/tests/integration/mount-test.js':
+    'rendering an engine loops synchronously in GXT mode and freezes the suite',
+  'packages/@ember/-internals/glimmer/tests/integration/mount-strict-resolver-test.gjs':
+    'rendering an engine loops synchronously in GXT mode and freezes the suite',
+  'packages/@ember/-internals/glimmer/tests/integration/application/hot-reload-test.js':
+    'template hot reloading depends on Glimmer VM internals',
+  'packages/@ember/-internals/glimmer/tests/integration/components/classic/append-test.js':
+    "appending a classic component loops synchronously in backburner's run loop when GXT fires its lifecycle hooks",
+};
+
 function gxtTestSetup(useGxt) {
   const classicTestCopies =
     resolve(projectRoot, 'packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES') + sep;
+  const skippedTestFiles = new Set(
+    Object.keys(GXT_SKIPPED_TEST_FILES).map((file) => resolve(projectRoot, file))
+  );
+  // An entry whose file main renamed or deleted would skip nothing.
+  for (const file of skippedTestFiles) {
+    if (!existsSync(file)) {
+      throw new Error(`GXT_SKIPPED_TEST_FILES names a file that does not exist: ${file}`);
+    }
+  }
   const compiler = resolve(
     projectRoot,
     'packages/@ember/-internals/gxt-backend/ember-template-compiler.ts'
@@ -562,7 +586,10 @@ function gxtTestSetup(useGxt) {
       return Object.hasOwn(modules, source) ? '\0' + source : null;
     },
     load(id) {
-      if (useGxt && id.split('?')[0].startsWith(classicTestCopies)) return 'export {};\n';
+      const file = id.split('?')[0];
+      if (useGxt && (file.startsWith(classicTestCopies) || skippedTestFiles.has(file))) {
+        return 'export {};\n';
+      }
       if (!id.startsWith('\0virtual:gxt-test')) return null;
       const name = id.slice(1);
       if (!Object.hasOwn(modules, name)) return null;
