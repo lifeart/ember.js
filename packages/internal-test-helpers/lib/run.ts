@@ -35,25 +35,21 @@ export function runDestroy(toDestroy: any): void {
   }
 }
 
-// GXT: `runDestroy` that tolerates "already destroyed" teardown errors and also
-// destroys the class-based helper instances GXT tracks.
+// GXT: `runDestroy` that also destroys the class-based helper instances GXT
+// tracks, so their `willDestroy` / `destroy` lifecycle runs.
 function gxtRunDestroy(toDestroy: any): void {
-  try {
-    run(destroy, toDestroy);
-  } catch (e: any) {
-    // Swallow "already destroyed" errors during test cleanup
-    if (e && e.message && e.message.includes('after the owner has been destroyed')) {
-      return;
-    }
-    throw e;
-  }
-  // In GXT mode, also destroy tracked class-based helper instances so their
-  // `willDestroy` / `destroy` lifecycle runs. What a helper's `destroy` throws
-  // fails the teardown, as an error of a helper's destruction does in Glimmer:
-  // the first one is thrown once every other helper is destroyed and the
-  // helper bookkeeping cleared.
+  // What the destruction throws fails the teardown, as it does in classic, and
+  // so does what a helper's `destroy` throws, as an error of a helper's
+  // destruction does in Glimmer. The first error is thrown once every helper
+  // is destroyed and the helper bookkeeping cleared.
   let failed = false;
   let failure: unknown;
+  try {
+    run(destroy, toDestroy);
+  } catch (error) {
+    failed = true;
+    failure = error;
+  }
   const helperInstances = getGxtRenderer()?.compilePipeline.getHelperInstances?.();
   if (Array.isArray(helperInstances) && helperInstances.length > 0) {
     for (const inst of helperInstances) {
