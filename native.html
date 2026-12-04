@@ -53,10 +53,13 @@
 
       // native-skip.json: "<module> :: <test>" -> reason. Installed before any
       // test module evaluates (they capture QUnit.test at import time).
+      const skipped = new Set();
       const originalTest = QUnit.test;
       const skippingTest = function (name, ...rest) {
         const moduleName = QUnit.config.currentModule && QUnit.config.currentModule.name;
-        if (Object.prototype.hasOwnProperty.call(skips, `${moduleName} :: ${name}`)) {
+        const key = `${moduleName} :: ${name}`;
+        if (Object.prototype.hasOwnProperty.call(skips, key)) {
+          skipped.add(key);
           return QUnit.skip(name, ...rest);
         }
         return originalTest.call(this, name, ...rest);
@@ -77,6 +80,17 @@
           });
         }
       });
+      // A native-skip.json key that skipped no test does nothing: its test was
+      // renamed or deleted, its module renamed, or the test is not registered
+      // through QUnit.test. Fail the run until the key is fixed or removed.
+      const stale = Object.keys(skips).filter((key) => !skipped.has(key));
+      if (stale.length > 0) {
+        console.error(`[native.html] native-skip.json keys that skipped no test:`, stale);
+        QUnit.module('native.html: native-skip.json');
+        originalTest('every key skips a test', (assert) => {
+          assert.ok(false, `${stale.length} key(s) skipped no test:\n${stale.join('\n')}`);
+        });
+      }
       QUnit.start();
     </script>
 
