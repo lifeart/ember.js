@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - main
+      - ci-scratch-gxt0090-pin
   pull_request:
 
 permissions:
