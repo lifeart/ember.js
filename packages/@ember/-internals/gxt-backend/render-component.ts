@@ -307,7 +307,7 @@ function gxtEntryLastNode(entry: GxtRenderEntry): Node | null {
 interface GxtRenderTargetState {
   entries: GxtRenderEntry[];
   /**
-   * True once we've performed the initial innerHTML='' clear of the target.
+   * True once we've performed the initial clear of the target.
    * Subsequent renders into the same target must NOT clear, so they appear
    * as siblings of prior render entries.
    */
@@ -570,7 +570,9 @@ export function _renderComponentGxt(
     // A cursor with a `nextSibling` renders at that position among the
     // element's other nodes, which stay.
     if (!targetState.cleared) {
-      if (cursorNextSibling === null) targetElement.innerHTML = '';
+      // `replaceChildren()`, not `innerHTML`, as classic's replaceLastRender:
+      // it clears the element under a Trusted Types CSP too.
+      if (cursorNextSibling === null) targetElement.replaceChildren();
       targetState.cleared = true;
     }
   }

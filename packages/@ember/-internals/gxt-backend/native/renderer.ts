@@ -414,7 +414,9 @@ export function renderComponent(
   let nextSibling = isElement(into) ? null : into.nextSibling;
   const existing = RENDER_CACHE.get(into);
   if (existing === undefined) {
-    if (isElement(into)) into.innerHTML = '';
+    // `replaceChildren()`, not `innerHTML`, as classic's replaceLastRender: it
+    // clears the element under a Trusted Types CSP too.
+    if (isElement(into)) into.replaceChildren();
   } else if (existing.root !== null) {
     const after = nodeAfter(existing.root, parent);
     if (after !== undefined) nextSibling = after;
