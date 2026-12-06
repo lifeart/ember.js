@@ -173,6 +173,20 @@ moduleFor(
       );
     }
 
+    ['@test <Input /> by name throws its documented drop'](assert) {
+      assert.throws(
+        () => this.render('<Input />'),
+        /`<Input>` is not supported by the gxt-native build \(documented legacy drop\)\. Use a plain <input>/
+      );
+    }
+
+    ['@test <Textarea /> by name throws its documented drop'](assert) {
+      assert.throws(
+        () => this.render('<Textarea />'),
+        /`<Textarea>` is not supported by the gxt-native build \(documented legacy drop\)\. Use a plain <textarea>/
+      );
+    }
+
     ["@test unresolvable: an unregistered {{#block}} component raises Glimmer's error"](assert) {
       assert.throws(
         () => this.render('{{#not-a-component}}{{/not-a-component}}'),
