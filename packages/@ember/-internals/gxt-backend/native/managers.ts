@@ -70,7 +70,7 @@ import {
 import { createComputeRef, createConstRef, type Reference, valueForRef } from './reference';
 import { componentNotFound, lookupComponent } from './resolver';
 import ClassicComponentStub from './stubs/component';
-import { documentedDrop } from './not-implemented';
+import { documentedDrop, throwIfDroppedComponent } from './not-implemented';
 import { TemplateOnlyComponentDefinition } from './template-only';
 import { templateFor, type GxtTemplate } from './template-factory';
 
@@ -316,6 +316,8 @@ function handleCurried(curried: object, args: object, fw: unknown, ctx: object):
 function resolveByName(name: string, ctx: object): object {
   const definition = lookupComponent(ownerFor(ctx) as InternalOwnerLike, name);
   if (definition === null) throw componentNotFound(name);
+  // `<Input>` / `<Textarea>`: their drop message, not the missing-manager error.
+  throwIfDroppedComponent(definition);
   if (
     typeof definition === 'function' &&
     (definition as { prototype?: unknown }).prototype instanceof ClassicComponentStub

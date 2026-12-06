@@ -3,7 +3,7 @@
 // args, blocks, `...attributes`, control flow, per-invocation instances.
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
-import ClassicComponent, { setComponentTemplate } from '@ember/component';
+import ClassicComponent, { Input, Textarea, setComponentTemplate } from '@ember/component';
 import templateOnly from '@ember/component/template-only';
 import { set } from '@ember/object';
 import Service, { service } from '@ember/service';
@@ -26,6 +26,16 @@ module('gxt-native | components', function (hooks) {
     let Root = <template><Legacy /></template>;
     assert.throws(() => this.render(Root), DROP, 'a class in scope');
     assert.strictEqual(this.element.querySelector('.legacy'), null, 'nothing rendered');
+  });
+
+  test('<Input> in scope throws its documented drop', function (assert) {
+    let Root = <template><Input /></template>;
+    assert.throws(() => this.render(Root), /`<Input>` is not supported by the gxt-native build/);
+  });
+
+  test('<Textarea> in scope throws its documented drop', function (assert) {
+    let Root = <template><Textarea /></template>;
+    assert.throws(() => this.render(Root), /`<Textarea>` is not supported by the gxt-native build/);
   });
 
   test('template-only component (gxt template function) renders with @args', function (assert) {
