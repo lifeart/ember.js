@@ -3,6 +3,7 @@ import { babel } from '@rollup/plugin-babel';
 import { resolve, dirname, relative } from 'node:path';
 import { realpathSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { globSync } from 'glob';
 import { createRequire } from 'node:module';
 import { compiler, mayCallPrecompileTemplate } from '@lifeart/gxt/compiler';
 
@@ -533,8 +534,9 @@ function compileErrorTestModule(id, error) {
  * In classic builds both are empty modules, so the classic test page loads no
  * gxt-backend code.
  *
- * In GXT builds, the test files GXT skips whole (GXT_SKIPPED_TEST_FILES) are
- * empty modules; they stay as main has them, and classic builds run them.
+ * In GXT builds, the test files GXT skips whole (GXT_SKIPPED_TEST_FILES: a
+ * file, or every file under a path that ends with `/`) are empty modules; they
+ * stay as main has them, and classic builds run them.
  * GXT runs every other test file classic runs, including the copies main
  * keeps of its classic-API tests (`packages/ember/tests/
  * without-EMBER_DROP_CLASSIC_FEATURES/`) and of its loose-mode tests
@@ -544,6 +546,8 @@ function compileErrorTestModule(id, error) {
 const ENGINE_RENDERING =
   'rendering an engine loops synchronously in GXT mode and freezes the suite';
 const HOT_RELOAD = 'template hot reloading depends on Glimmer VM internals';
+const GLIMMER_COMPILER =
+  "tests Glimmer's template compiler through the `ember-template-compiler` specifier, which GXT builds resolve to the gxt compiler (the originals import it by relative path and run)";
 const CLASSIC_APPEND =
   "appending a classic component loops synchronously in backburner's run loop when GXT fires its lifecycle hooks";
 const GXT_SKIPPED_TEST_FILES = {
@@ -561,18 +565,21 @@ const GXT_SKIPPED_TEST_FILES = {
     HOT_RELOAD,
   'packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/components/classic/append-test.js':
     CLASSIC_APPEND,
+  'packages/ember/tests/non-strict-mode-templates/ember-template-compiler/': GLIMMER_COMPILER,
 };
 
 function gxtTestSetup(useGxt) {
-  const skippedTestFiles = new Set(
-    Object.keys(GXT_SKIPPED_TEST_FILES).map((file) => resolve(projectRoot, file))
+  const skipped = Object.keys(GXT_SKIPPED_TEST_FILES).map((entry) =>
+    entry.endsWith('/') ? resolve(projectRoot, entry) + '/' : resolve(projectRoot, entry)
   );
   // An entry whose file main renamed or deleted would skip nothing.
-  for (const file of skippedTestFiles) {
-    if (!existsSync(file)) {
-      throw new Error(`GXT_SKIPPED_TEST_FILES names a file that does not exist: ${file}`);
+  for (const entry of skipped) {
+    if (!existsSync(entry)) {
+      throw new Error(`GXT_SKIPPED_TEST_FILES names a path that does not exist: ${entry}`);
     }
   }
+  const isSkipped = (file) =>
+    skipped.some((entry) => (entry.endsWith('/') ? file.startsWith(entry) : file === entry));
   const compiler = resolve(
     projectRoot,
     'packages/@ember/-internals/gxt-backend/ember-template-compiler.ts'
@@ -594,7 +601,7 @@ function gxtTestSetup(useGxt) {
     },
     load(id) {
       const file = id.split('?')[0];
-      if (useGxt && skippedTestFiles.has(file)) return 'export {};\n';
+      if (useGxt && isSkipped(file)) return 'export {};\n';
       if (!id.startsWith('\0virtual:gxt-test')) return null;
       const name = id.slice(1);
       if (!Object.hasOwn(modules, name)) return null;
@@ -834,7 +841,10 @@ function gxtNativeTestHelpersTemplates() {
  * `scripts/gxt-test-runner/native-modules.json` (root-relative globs, expanded
  * by vite's own `import.meta.glob`) and the skip map `native-skip.json`
  * ("module :: test" → reason). Both JSON files are the single source of truth;
- * they are re-read on every load so an edit + reload is enough.
+ * they are re-read on every load so an edit + reload is enough. An allow-list
+ * entry that matches no file (main moved or deleted the test file) fails the
+ * load, as a native-skip.json key that skips no test fails the run
+ * (native.html).
  */
 function gxtNativeTestModules() {
   const ID = 'virtual:gxt-native-tests';
@@ -852,7 +862,12 @@ function gxtNativeTestModules() {
       if (id !== RESOLVED) return null;
       this.addWatchFile(listPath);
       this.addWatchFile(skipPath);
-      const globs = JSON.parse(readFileSync(listPath, 'utf8')).modules.map((g) => '/' + g);
+      const entries = JSON.parse(readFileSync(listPath, 'utf8')).modules;
+      const dead = entries.filter((entry) => globSync(entry, { cwd: projectRoot }).length === 0);
+      if (dead.length > 0) {
+        throw new Error(`native-modules.json entries that match no file: ${dead.join(', ')}`);
+      }
+      const globs = entries.map((g) => '/' + g);
       const skips = JSON.parse(readFileSync(skipPath, 'utf8')).skips;
       return (
         `export const modules = import.meta.glob(${JSON.stringify(globs)});\n` +
