@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { babel } from '@rollup/plugin-babel';
-import { resolve, dirname, relative, sep } from 'node:path';
+import { resolve, dirname, relative } from 'node:path';
 import { realpathSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -533,30 +533,37 @@ function compileErrorTestModule(id, error) {
  * In classic builds both are empty modules, so the classic test page loads no
  * gxt-backend code.
  *
- * In GXT builds, these test files are empty modules (classic builds run them,
- * as main's test page does):
- * - the copies main keeps of its classic-API tests
- *   (`packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/`, each a test
- *   file of the tree with its module names prefixed): GXT runs the originals,
- *   and the adaptations this series makes to them are not repeated in the
- *   copies;
- * - the test files GXT skips whole (GXT_SKIPPED_TEST_FILES), which stay as
- *   main has them.
+ * In GXT builds, the test files GXT skips whole (GXT_SKIPPED_TEST_FILES) are
+ * empty modules; they stay as main has them, and classic builds run them.
+ * GXT runs every other test file classic runs, including the copies main
+ * keeps of its classic-API tests (`packages/ember/tests/
+ * without-EMBER_DROP_CLASSIC_FEATURES/`) and of its loose-mode tests
+ * (`packages/ember/tests/non-strict-mode-templates/`): main moves tests into
+ * them and removes the originals.
  */
+const ENGINE_RENDERING =
+  'rendering an engine loops synchronously in GXT mode and freezes the suite';
+const HOT_RELOAD = 'template hot reloading depends on Glimmer VM internals';
+const CLASSIC_APPEND =
+  "appending a classic component loops synchronously in backburner's run loop when GXT fires its lifecycle hooks";
 const GXT_SKIPPED_TEST_FILES = {
-  'packages/@ember/-internals/glimmer/tests/integration/mount-test.js':
-    'rendering an engine loops synchronously in GXT mode and freezes the suite',
+  'packages/@ember/-internals/glimmer/tests/integration/mount-test.js': ENGINE_RENDERING,
   'packages/@ember/-internals/glimmer/tests/integration/mount-strict-resolver-test.gjs':
-    'rendering an engine loops synchronously in GXT mode and freezes the suite',
-  'packages/@ember/-internals/glimmer/tests/integration/application/hot-reload-test.js':
-    'template hot reloading depends on Glimmer VM internals',
-  'packages/@ember/-internals/glimmer/tests/integration/components/classic/append-test.js':
-    "appending a classic component loops synchronously in backburner's run loop when GXT fires its lifecycle hooks",
+    ENGINE_RENDERING,
+  'packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/mount-test.js':
+    ENGINE_RENDERING,
+  'packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/mount-strict-resolver-test.gjs':
+    ENGINE_RENDERING,
+  'packages/ember/tests/non-strict-mode-templates/@ember/-internals/glimmer/integration/mount-test.js':
+    ENGINE_RENDERING,
+  'packages/@ember/-internals/glimmer/tests/integration/application/hot-reload-test.js': HOT_RELOAD,
+  'packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/application/hot-reload-test.js':
+    HOT_RELOAD,
+  'packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/components/classic/append-test.js':
+    CLASSIC_APPEND,
 };
 
 function gxtTestSetup(useGxt) {
-  const classicTestCopies =
-    resolve(projectRoot, 'packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES') + sep;
   const skippedTestFiles = new Set(
     Object.keys(GXT_SKIPPED_TEST_FILES).map((file) => resolve(projectRoot, file))
   );
@@ -587,9 +594,7 @@ function gxtTestSetup(useGxt) {
     },
     load(id) {
       const file = id.split('?')[0];
-      if (useGxt && (file.startsWith(classicTestCopies) || skippedTestFiles.has(file))) {
-        return 'export {};\n';
-      }
+      if (useGxt && skippedTestFiles.has(file)) return 'export {};\n';
       if (!id.startsWith('\0virtual:gxt-test')) return null;
       const name = id.slice(1);
       if (!Object.hasOwn(modules, name)) return null;
