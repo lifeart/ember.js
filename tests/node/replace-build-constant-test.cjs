@@ -5,9 +5,12 @@
 
 QUnit.module('inlining a build constant', function (hooks) {
   let inlineConstant;
+  let replaceBuildConstant;
 
   hooks.before(async function () {
-    ({ inlineConstant } = await import('../../scripts/replace-build-constant.mjs'));
+    let module = await import('../../scripts/replace-build-constant.mjs');
+    inlineConstant = module.inlineConstant;
+    replaceBuildConstant = module.replaceBuildConstant;
   });
 
   let inline = (code) => inlineConstant(code, 'module.ts', '__GXT_MODE__', 'false');
@@ -68,6 +71,39 @@ QUnit.module('inlining a build constant', function (hooks) {
     assert.strictEqual(
       inline('let flags = { __GXT_MODE__ };'),
       'let flags = { __GXT_MODE__: false };'
+    );
+  });
+
+  QUnit.test('an HTML page gets it in its inline scripts only', function (assert) {
+    let page = [
+      '<!-- with __GXT_MODE__ on -->',
+      '<p>__GXT_MODE__</p>',
+      '<script type="module">',
+      '  if (__GXT_MODE__) start(); // __GXT_MODE__',
+      '</script>',
+      '<script src="./app.js"></script>',
+    ].join('\n');
+
+    assert.strictEqual(
+      replaceBuildConstant('__GXT_MODE__', () => true).transform(page, '/repo/index.html').code,
+      [
+        '<!-- with __GXT_MODE__ on -->',
+        '<p>__GXT_MODE__</p>',
+        '<script type="module">',
+        '  if (true) start(); // __GXT_MODE__',
+        '</script>',
+        '<script src="./app.js"></script>',
+      ].join('\n')
+    );
+  });
+
+  QUnit.test('an inline script the dev server serves as a module is a module', function (assert) {
+    assert.strictEqual(
+      replaceBuildConstant('__GXT_MODE__', () => true).transform(
+        'let sync = !__GXT_MODE__;',
+        '/repo/index.html?html-proxy&index=0.js'
+      ).code,
+      'let sync = !true;'
     );
   });
 

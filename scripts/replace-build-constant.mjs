@@ -17,8 +17,11 @@ const babel = createRequire(import.meta.url)('@babel/core');
  * cannot do this job: it runs through esbuild's source transform, which the
  * vite configs disable.
  *
- * A module that contains the name but cannot be parsed (as JavaScript or
- * TypeScript, with decorators) fails the build.
+ * An HTML page (`vite build` transforms index.html itself) gets the constant
+ * in its inline scripts only; the inline module scripts the Vite dev server
+ * serves as `?html-proxy` modules are modules. A module or inline script that
+ * contains the name but cannot be parsed (as JavaScript or TypeScript, with
+ * decorators) fails the build.
  *
  * @param {string} name the identifier to replace
  * @param {(id: string) => unknown} valueFor the literal for a module id
@@ -32,11 +35,27 @@ export function replaceBuildConstant(name, valueFor, enforce) {
       const cleanId = id.split('?')[0].split('#')[0];
       if (cleanId.includes('/node_modules/')) return null;
       if (!code.includes(name)) return null;
-      const replaced = inlineConstant(code, cleanId, name, String(valueFor(cleanId)));
+      const value = String(valueFor(cleanId));
+      const replaced =
+        cleanId.endsWith('.html') && !/[?&]html-proxy\b/.test(id)
+          ? inlineInScripts(code, cleanId, name, value)
+          : inlineConstant(code, cleanId, name, value);
       if (replaced === code) return null;
       return { code: replaced, map: null };
     },
   };
+}
+
+/**
+ * An HTML page with the constant inlined in each inline `<script>`; the rest
+ * of the page is kept. Exported for tests.
+ */
+export function inlineInScripts(html, filename, name, value) {
+  let index = 0;
+  return html.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/gi, (_, open, body, close) => {
+    const script = `${filename} (inline script ${index++})`;
+    return open + (body.includes(name) ? inlineConstant(body, script, name, value) : body) + close;
+  });
 }
 
 /**
