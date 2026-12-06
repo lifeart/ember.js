@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-04T06:23:30.417Z",
+    "capturedAt": "2026-12-06T07:47:28.278Z",
     "gxtVersion": "0.0.90",
-    "emberCommit": "288dfe6",
-    "totalTests": 10508,
-    "totalModules": 1069,
+    "emberCommit": "4574ef5",
+    "totalTests": 15095,
+    "totalModules": 1546,
     "quarantinedTests": 0,
-    "totalAssertions": 62416,
-    "totalAssertionsPassing": 62151
+    "totalAssertions": 89816,
+    "totalAssertionsPassing": 89530
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -93,10 +93,10 @@
       "failingTests": []
     },
     "@each support": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 9,
-      "assertionsPassing": 9,
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
       "failingTests": []
     },
     "@ember/-internals/deprecations": {
@@ -463,13 +463,6 @@
       "assertionsPassing": 31,
       "failingTests": []
     },
-    "AngleBracket Invocation (classic component)": {
-      "total": 18,
-      "passing": 18,
-      "assertionsTotal": 217,
-      "assertionsPassing": 217,
-      "failingTests": []
-    },
     "AngleBracket Invocation (splattributes)": {
       "total": 5,
       "passing": 5,
@@ -529,13 +522,6 @@
       "assertionsPassing": 3,
       "failingTests": []
     },
-    "Application Lifecycle (classic component)": {
-      "total": 2,
-      "passing": 2,
-      "assertionsTotal": 2,
-      "assertionsPassing": 2,
-      "failingTests": []
-    },
     "Application Lifecycle - Component Context": {
       "total": 5,
       "passing": 5,
@@ -543,21 +529,7 @@
       "assertionsPassing": 5,
       "failingTests": []
     },
-    "Application Lifecycle - Component Context (classic component)": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 3,
-      "assertionsPassing": 3,
-      "failingTests": []
-    },
     "Application Lifecycle - Component Registration": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 3,
-      "assertionsPassing": 3,
-      "failingTests": []
-    },
-    "Application Lifecycle - Component Registration (classic component)": {
       "total": 3,
       "passing": 3,
       "assertionsTotal": 3,
@@ -691,25 +663,11 @@
         " unregistering a factory clears caches with source of that factory"
       ]
     },
-    "ArrayProxy - arrangedContent": {
-      "total": 13,
-      "passing": 13,
-      "assertionsTotal": 26,
-      "assertionsPassing": 26,
-      "failingTests": []
-    },
     "ArrayProxy - arrangedContent matching content": {
       "total": 3,
       "passing": 3,
       "assertionsTotal": 6,
       "assertionsPassing": 6,
-      "failingTests": []
-    },
-    "ArrayProxy - arrangedContent with transforms": {
-      "total": 10,
-      "passing": 10,
-      "assertionsTotal": 20,
-      "assertionsPassing": 20,
       "failingTests": []
     },
     "ArrayProxy - content change": {
@@ -1020,6 +978,202 @@
       "assertionsPassing": 4,
       "failingTests": []
     },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: addObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: clear": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: every": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: filter": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: find": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: findBy": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: firstObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: forEach": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: instertAt": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 45,
+      "assertionsPassing": 45,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: invoke": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: isAny": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: isEvery": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: lastIndexOf": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: lastObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: map": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: popObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 23,
+      "assertionsPassing": 23,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: pushObject": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: reject": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: rejectBy": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: removeAt": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 49,
+      "assertionsPassing": 49,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: removeObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: removeObjects": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 43,
+      "assertionsPassing": 43,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: reverseObjects": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: setObjects": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: shiftObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: sortBy": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: unshiftObject": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "ArrayProxy: without EMBER_DROP_CLASSIC_FEATURES: unshiftObjects": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
     "Artifacts Test": {
       "total": 1,
       "passing": 1,
@@ -1032,13 +1186,6 @@
       "passing": 2,
       "assertionsTotal": 5,
       "assertionsPassing": 5,
-      "failingTests": []
-    },
-    "Attribute bindings integration (classic component)": {
-      "total": 29,
-      "passing": 29,
-      "assertionsTotal": 519,
-      "assertionsPassing": 519,
       "failingTests": []
     },
     "Basic Custom Modifier Manager: 3.22": {
@@ -1067,53 +1214,11 @@
       "assertionsPassing": 2,
       "failingTests": []
     },
-    "Bounds tests": {
-      "total": 4,
-      "passing": 4,
-      "assertionsTotal": 8,
-      "assertionsPassing": 8,
-      "failingTests": []
-    },
     "BucketCache": {
       "total": 5,
       "passing": 5,
       "assertionsTotal": 9,
       "assertionsPassing": 9,
-      "failingTests": []
-    },
-    "CP Macro `intersect`": {
-      "total": 2,
-      "passing": 2,
-      "assertionsTotal": 9,
-      "assertionsPassing": 9,
-      "failingTests": []
-    },
-    "CP Macro `uniqBy`": {
-      "total": 5,
-      "passing": 5,
-      "assertionsTotal": 12,
-      "assertionsPassing": 12,
-      "failingTests": []
-    },
-    "CP macro `union`": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 12,
-      "assertionsPassing": 12,
-      "failingTests": []
-    },
-    "CP macro `uniq`": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 12,
-      "assertionsPassing": 12,
-      "failingTests": []
-    },
-    "CP macros": {
-      "total": 25,
-      "passing": 25,
-      "assertionsTotal": 193,
-      "assertionsPassing": 193,
       "failingTests": []
     },
     "Cache": {
@@ -1128,20 +1233,6 @@
       "passing": 2,
       "assertionsTotal": 15,
       "assertionsPassing": 15,
-      "failingTests": []
-    },
-    "Chaining array and reduced CPs": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 9,
-      "assertionsPassing": 9,
-      "failingTests": []
-    },
-    "ClassNameBindings integration (classic component)": {
-      "total": 11,
-      "passing": 11,
-      "assertionsTotal": 234,
-      "assertionsPassing": 234,
       "failingTests": []
     },
     "Comparable": {
@@ -1428,10 +1519,10 @@
       "failingTests": []
     },
     "Component Manager - Curly Invocation": {
-      "total": 15,
-      "passing": 15,
-      "assertionsTotal": 34,
-      "assertionsPassing": 34,
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 30,
+      "assertionsPassing": 30,
       "failingTests": []
     },
     "Component Rendering": {
@@ -1442,31 +1533,17 @@
       "failingTests": []
     },
     "Component Tracked Properties": {
-      "total": 20,
-      "passing": 20,
-      "assertionsTotal": 49,
-      "assertionsPassing": 49,
-      "failingTests": []
-    },
-    "Component Tracked Properties (classic component)": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 2,
-      "assertionsPassing": 2,
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 43,
+      "assertionsPassing": 43,
       "failingTests": []
     },
     "Component Tracked Properties w/ Args Proxy": {
-      "total": 7,
-      "passing": 7,
-      "assertionsTotal": 21,
-      "assertionsPassing": 21,
-      "failingTests": []
-    },
-    "Component willDestroyElement hook (classic component)": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 10,
-      "assertionsPassing": 10,
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
       "failingTests": []
     },
     "Components compile instrumentation": {
@@ -1474,13 +1551,6 @@
       "passing": 1,
       "assertionsTotal": 11,
       "assertionsPassing": 11,
-      "failingTests": []
-    },
-    "Components instrumentation": {
-      "total": 2,
-      "passing": 2,
-      "assertionsTotal": 84,
-      "assertionsPassing": 84,
       "failingTests": []
     },
     "Components test: <Input />": {
@@ -1495,13 +1565,6 @@
       "passing": 1,
       "assertionsTotal": 3,
       "assertionsPassing": 3,
-      "failingTests": []
-    },
-    "Components test: <Input /> with an action from a classic root (classic component)": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 6,
-      "assertionsPassing": 6,
       "failingTests": []
     },
     "Components test: <Input /> with dynamic type": {
@@ -1574,25 +1637,11 @@
       "assertionsPassing": 6,
       "failingTests": []
     },
-    "Components test: attrs lookup (classic component)": {
-      "total": 6,
-      "passing": 6,
-      "assertionsTotal": 71,
-      "assertionsPassing": 71,
-      "failingTests": []
-    },
     "Components test: contextual components": {
       "total": 43,
       "passing": 43,
       "assertionsTotal": 217,
       "assertionsPassing": 217,
-      "failingTests": []
-    },
-    "Components test: contextual components (classic component)": {
-      "total": 23,
-      "passing": 23,
-      "assertionsTotal": 79,
-      "assertionsPassing": 79,
       "failingTests": []
     },
     "Components test: contextual components -- mutable params": {
@@ -1602,31 +1651,17 @@
       "assertionsPassing": 8,
       "failingTests": []
     },
-    "Components test: contextual components -- mutable params (classic component)": {
-      "total": 2,
-      "passing": 2,
-      "assertionsTotal": 8,
-      "assertionsPassing": 8,
-      "failingTests": []
-    },
     "Components test: curly components": {
-      "total": 58,
-      "passing": 57,
-      "assertionsTotal": 231,
-      "assertionsPassing": 230,
+      "total": 57,
+      "passing": 56,
+      "assertionsTotal": 225,
+      "assertionsPassing": 224,
       "failingTests": [
         {
           "name": " when a property is changed during children's rendering",
           "category": "gxt:triage"
         }
       ]
-    },
-    "Components test: curly components (classic component)": {
-      "total": 87,
-      "passing": 87,
-      "assertionsTotal": 576,
-      "assertionsPassing": 576,
-      "failingTests": []
     },
     "Components test: dynamic components": {
       "total": 19,
@@ -1644,67 +1679,11 @@
         }
       ]
     },
-    "Components test: dynamic components (classic component)": {
-      "total": 6,
-      "passing": 6,
-      "assertionsTotal": 39,
-      "assertionsPassing": 39,
-      "failingTests": []
-    },
-    "Components test: fragment components (classic component)": {
-      "total": 12,
-      "passing": 12,
-      "assertionsTotal": 28,
-      "assertionsPassing": 28,
-      "failingTests": []
-    },
-    "Components test: interactive lifecycle hooks (curly components)": {
-      "total": 4,
-      "passing": 4,
-      "assertionsTotal": 1424,
-      "assertionsPassing": 1424,
-      "failingTests": []
-    },
-    "Components test: interactive lifecycle hooks (tagless curly components)": {
-      "total": 4,
-      "passing": 4,
-      "assertionsTotal": 818,
-      "assertionsPassing": 818,
-      "failingTests": []
-    },
-    "Components test: non-interactive lifecycle hooks (curly components)": {
-      "total": 4,
-      "passing": 4,
-      "assertionsTotal": 268,
-      "assertionsPassing": 268,
-      "failingTests": []
-    },
-    "Components test: non-interactive lifecycle hooks (tagless curly components)": {
-      "total": 4,
-      "passing": 4,
-      "assertionsTotal": 252,
-      "assertionsPassing": 252,
-      "failingTests": []
-    },
-    "Components test: send (classic component)": {
-      "total": 6,
-      "passing": 6,
-      "assertionsTotal": 17,
-      "assertionsPassing": 17,
-      "failingTests": []
-    },
     "Components test: setComponentTemplate": {
       "total": 5,
       "passing": 5,
       "assertionsTotal": 14,
       "assertionsPassing": 14,
-      "failingTests": []
-    },
-    "Components test: setComponentTemplate (classic component)": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 10,
-      "assertionsPassing": 10,
       "failingTests": []
     },
     "Components test: template-only components (glimmer components)": {
@@ -1757,10 +1736,10 @@
       "failingTests": []
     },
     "Computed Properties": {
-      "total": 15,
-      "passing": 15,
-      "assertionsTotal": 46,
-      "assertionsPassing": 46,
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
       "failingTests": []
     },
     "Computed Properties - Number of times evaluated": {
@@ -1768,13 +1747,6 @@
       "passing": 2,
       "assertionsTotal": 3,
       "assertionsPassing": 3,
-      "failingTests": []
-    },
-    "Computed properties": {
-      "total": 15,
-      "passing": 15,
-      "assertionsTotal": 46,
-      "assertionsPassing": 46,
       "failingTests": []
     },
     "Container": {
@@ -1882,31 +1854,31 @@
       "failingTests": []
     },
     "Dynamic content tests (attribute position)": {
-      "total": 147,
-      "passing": 147,
-      "assertionsTotal": 3130,
-      "assertionsPassing": 3130,
+      "total": 144,
+      "passing": 144,
+      "assertionsTotal": 3059,
+      "assertionsPassing": 3059,
       "failingTests": []
     },
     "Dynamic content tests (content concat)": {
-      "total": 147,
-      "passing": 147,
-      "assertionsTotal": 1779,
-      "assertionsPassing": 1779,
+      "total": 144,
+      "passing": 144,
+      "assertionsTotal": 1738,
+      "assertionsPassing": 1738,
       "failingTests": []
     },
     "Dynamic content tests (content position)": {
-      "total": 148,
-      "passing": 148,
-      "assertionsTotal": 1786,
-      "assertionsPassing": 1786,
+      "total": 145,
+      "passing": 145,
+      "assertionsTotal": 1745,
+      "assertionsPassing": 1745,
       "failingTests": []
     },
     "Dynamic content tests (inside an element)": {
-      "total": 147,
-      "passing": 147,
-      "assertionsTotal": 2692,
-      "assertionsPassing": 2692,
+      "total": 144,
+      "passing": 144,
+      "assertionsTotal": 2631,
+      "assertionsPassing": 2631,
       "failingTests": []
     },
     "Dynamic content tests (integration)": {
@@ -1917,10 +1889,10 @@
       "failingTests": []
     },
     "Dynamic content tests (trusted)": {
-      "total": 149,
-      "passing": 149,
-      "assertionsTotal": 780,
-      "assertionsPassing": 780,
+      "total": 146,
+      "passing": 146,
+      "assertionsTotal": 763,
+      "assertionsPassing": 763,
       "failingTests": []
     },
     "Element modifiers on AngleBracket components": {
@@ -1980,10 +1952,10 @@
       "failingTests": []
     },
     "Ember.ArrayProxy - content change (length)": {
-      "total": 13,
-      "passing": 13,
-      "assertionsTotal": 87,
-      "assertionsPassing": 87,
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 64,
+      "assertionsPassing": 64,
       "failingTests": []
     },
     "Ember.CoreObject": {
@@ -1993,13 +1965,6 @@
       "assertionsPassing": 12,
       "failingTests": []
     },
-    "Ember.Evented": {
-      "total": 2,
-      "passing": 2,
-      "assertionsTotal": 10,
-      "assertionsPassing": 10,
-      "failingTests": []
-    },
     "Ember.Observable - Observing with @each": {
       "total": 1,
       "passing": 1,
@@ -2007,32 +1972,11 @@
       "assertionsPassing": 5,
       "failingTests": []
     },
-    "Ember.PromiseProxy - ObjectProxy": {
-      "total": 14,
-      "passing": 14,
-      "assertionsTotal": 139,
-      "assertionsPassing": 139,
-      "failingTests": []
-    },
     "Ember.RSVP": {
       "total": 7,
       "passing": 7,
       "assertionsTotal": 10,
       "assertionsPassing": 10,
-      "failingTests": []
-    },
-    "Ember.arrayComputed - chains": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 7,
-      "assertionsPassing": 7,
-      "failingTests": []
-    },
-    "Ember.arrayComputed - mixed sugar": {
-      "total": 2,
-      "passing": 2,
-      "assertionsTotal": 7,
-      "assertionsPassing": 7,
       "failingTests": []
     },
     "Ember.canInvoke": {
@@ -2308,6 +2252,111 @@
       "assertionsPassing": 4,
       "failingTests": []
     },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: every": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: filter": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: find": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: findBy": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: firstObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: forEach": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: invoke": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: isAny": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: isEvery": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: lastIndexOf": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: lastObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: map": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: reject": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: rejectBy": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "EmberArray: without EMBER_DROP_CLASSIC_FEATURES: sortBy": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
     "EmberInternalsString.classify": {
       "total": 1,
       "passing": 1,
@@ -2330,17 +2379,10 @@
       "failingTests": []
     },
     "EmberObject ES Compatibility": {
-      "total": 11,
-      "passing": 11,
-      "assertionsTotal": 57,
-      "assertionsPassing": 57,
-      "failingTests": []
-    },
-    "EmberObject computed property": {
-      "total": 18,
-      "passing": 18,
-      "assertionsTotal": 98,
-      "assertionsPassing": 98,
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 46,
+      "assertionsPassing": 46,
       "failingTests": []
     },
     "EmberObject observer": {
@@ -2358,17 +2400,17 @@
       "failingTests": []
     },
     "EmberObject.create": {
-      "total": 18,
-      "passing": 18,
-      "assertionsTotal": 43,
-      "assertionsPassing": 43,
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 30,
+      "assertionsPassing": 30,
       "failingTests": []
     },
     "EmberObject.extend": {
-      "total": 6,
-      "passing": 6,
-      "assertionsTotal": 17,
-      "assertionsPassing": 17,
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
       "failingTests": []
     },
     "Engine": {
@@ -2416,18 +2458,6 @@
         " it can recover resets the transaction when an error is thrown during rerender"
       ]
     },
-    "Errors thrown during render (classic component)": {
-      "total": 4,
-      "passing": 3,
-      "assertionsTotal": 13,
-      "assertionsPassing": 12,
-      "failingTests": [
-        {
-          "name": " the render stack of a backtracking message starts with -top-level",
-          "category": "gxt:triage"
-        }
-      ]
-    },
     "EventDispatcher": {
       "total": 2,
       "passing": 2,
@@ -2435,32 +2465,11 @@
       "assertionsPassing": 4,
       "failingTests": []
     },
-    "EventDispatcher (classic component)": {
-      "total": 7,
-      "passing": 7,
-      "assertionsTotal": 127,
-      "assertionsPassing": 127,
-      "failingTests": []
-    },
-    "EventDispatcher - Event Properties (classic component)": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 1,
-      "assertionsPassing": 1,
-      "failingTests": []
-    },
     "EventDispatcher#setup": {
       "total": 2,
       "passing": 2,
       "assertionsTotal": 3,
       "assertionsPassing": 3,
-      "failingTests": []
-    },
-    "EventDispatcher#setup (classic component)": {
-      "total": 2,
-      "passing": 2,
-      "assertionsTotal": 2,
-      "assertionsPassing": 2,
       "failingTests": []
     },
     "FrameworkObject": {
@@ -3146,10 +3155,10 @@
       "failingTests": []
     },
     "Helpers test: {{hash}}": {
-      "total": 10,
-      "passing": 10,
-      "assertionsTotal": 32,
-      "assertionsPassing": 32,
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 29,
+      "assertionsPassing": 29,
       "failingTests": []
     },
     "Helpers test: {{hash}} reference identity": {
@@ -3187,25 +3196,11 @@
       "assertionsPassing": 29,
       "failingTests": []
     },
-    "Helpers test: {{mut}} (classic component)": {
-      "total": 9,
-      "passing": 9,
-      "assertionsTotal": 88,
-      "assertionsPassing": 88,
-      "failingTests": []
-    },
     "Helpers test: {{readonly}}": {
       "total": 4,
       "passing": 4,
       "assertionsTotal": 15,
       "assertionsPassing": 15,
-      "failingTests": []
-    },
-    "Helpers test: {{readonly}} (classic component)": {
-      "total": 5,
-      "passing": 5,
-      "assertionsTotal": 59,
-      "assertionsPassing": 59,
       "failingTests": []
     },
     "Helpers test: {{unbound}}": {
@@ -3260,13 +3255,6 @@
       "assertionsPassing": 108,
       "failingTests": []
     },
-    "Helpers test: {{yield}} helper (classic component)": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 1,
-      "assertionsPassing": 1,
-      "failingTests": []
-    },
     "HistoryLocation": {
       "total": 18,
       "passing": 18,
@@ -3314,13 +3302,6 @@
       "passing": 13,
       "assertionsTotal": 28,
       "assertionsPassing": 28,
-      "failingTests": []
-    },
-    "Inline style tests - warnings (classic component)": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 1,
-      "assertionsPassing": 1,
       "failingTests": []
     },
     "Inline style tests - warnings (static styles, namespaced elements and element modifiers)": {
@@ -3442,13 +3423,6 @@
       "assertionsPassing": 5,
       "failingTests": []
     },
-    "Mixin Computed Properties": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 17,
-      "assertionsPassing": 17,
-      "failingTests": []
-    },
     "Mixin Methods": {
       "total": 6,
       "passing": 6,
@@ -3517,13 +3491,6 @@
       "passing": 1,
       "assertionsTotal": 3,
       "assertionsPassing": 3,
-      "failingTests": []
-    },
-    "Mutable Bindings used in Computed Properties that are bound as attributeBindings (classic component)": {
-      "total": 2,
-      "passing": 2,
-      "assertionsTotal": 64,
-      "assertionsPassing": 64,
       "failingTests": []
     },
     "MutableArray: addObject": {
@@ -3811,6 +3778,202 @@
       "passing": 3,
       "assertionsTotal": 4,
       "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: addObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: clear": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: every": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: filter": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: find": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: findBy": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: firstObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: forEach": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: instertAt": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 45,
+      "assertionsPassing": 45,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: invoke": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: isAny": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: isEvery": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: lastIndexOf": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: lastObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: map": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: popObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 23,
+      "assertionsPassing": 23,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: pushObject": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: reject": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: rejectBy": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: removeAt": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 49,
+      "assertionsPassing": 49,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: removeObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: removeObjects": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 43,
+      "assertionsPassing": 43,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: reverseObjects": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: setObjects": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: shiftObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: sortBy": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: unshiftObject": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "MutableArray: without EMBER_DROP_CLASSIC_FEATURES: unshiftObjects": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
       "failingTests": []
     },
     "Namespace": {
@@ -4121,6 +4284,202 @@
       "assertionsPassing": 4,
       "failingTests": []
     },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: addObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: clear": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: every": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: filter": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: find": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: findBy": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: firstObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: forEach": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: instertAt": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 45,
+      "assertionsPassing": 45,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: invoke": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: isAny": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: isEvery": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: lastIndexOf": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: lastObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: map": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: popObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 23,
+      "assertionsPassing": 23,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: pushObject": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: reject": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: rejectBy": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: removeAt": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 49,
+      "assertionsPassing": 49,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: removeObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: removeObjects": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 43,
+      "assertionsPassing": 43,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: reverseObjects": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: setObjects": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: shiftObject": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: sortBy": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: unshiftObject": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "NativeArray: without EMBER_DROP_CLASSIC_FEATURES: unshiftObjects": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
     "NoneLocation": {
       "total": 6,
       "passing": 6,
@@ -4128,18 +4487,11 @@
       "assertionsPassing": 6,
       "failingTests": []
     },
-    "Object events": {
-      "total": 8,
-      "passing": 8,
-      "assertionsTotal": 54,
-      "assertionsPassing": 54,
-      "failingTests": []
-    },
     "ObjectProxy": {
-      "total": 14,
-      "passing": 14,
-      "assertionsTotal": 74,
-      "assertionsPassing": 74,
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 60,
+      "assertionsPassing": 60,
       "failingTests": []
     },
     "Observable objects & object properties ": {
@@ -4213,10 +4565,10 @@
       "failingTests": []
     },
     "Query Params - main": {
-      "total": 62,
-      "passing": 62,
-      "assertionsTotal": 225,
-      "assertionsPassing": 225,
+      "total": 64,
+      "passing": 64,
+      "assertionsTotal": 227,
+      "assertionsPassing": 227,
       "failingTests": []
     },
     "Query Params - main (classic)": {
@@ -4387,13 +4739,6 @@
       "assertionsPassing": 26,
       "failingTests": []
     },
-    "Route - template rendering (classic component)": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 4,
-      "assertionsPassing": 4,
-      "failingTests": []
-    },
     "Route injected properties": {
       "total": 1,
       "passing": 1,
@@ -4529,10 +4874,10 @@
       "failingTests": []
     },
     "Router Service - currentURL | currentRouteName | currentRoute.name": {
-      "total": 7,
-      "passing": 7,
-      "assertionsTotal": 13,
-      "assertionsPassing": 13,
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
       "failingTests": []
     },
     "Router Service - events": {
@@ -4637,13 +4982,6 @@
           "category": "gxt:triage"
         }
       ]
-    },
-    "Run loop and lifecycle hooks (classic component)": {
-      "total": 5,
-      "passing": 5,
-      "assertionsTotal": 71,
-      "assertionsPassing": 71,
-      "failingTests": []
     },
     "Runloop Scheduling": {
       "total": 2,
@@ -4987,13 +5325,6 @@
       "assertionsPassing": 9,
       "failingTests": []
     },
-    "Syntax test: {{#each}} with array proxies, arrangedContent depends on external content": {
-      "total": 23,
-      "passing": 23,
-      "assertionsTotal": 198,
-      "assertionsPassing": 198,
-      "failingTests": []
-    },
     "Syntax test: {{#each}} with array proxies, content is updated after init": {
       "total": 23,
       "passing": 23,
@@ -5048,13 +5379,6 @@
       "passing": 23,
       "assertionsTotal": 198,
       "assertionsPassing": 198,
-      "failingTests": []
-    },
-    "Syntax test: {{#each}} with native arrays (classic component)": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 13,
-      "assertionsPassing": 13,
       "failingTests": []
     },
     "Syntax test: {{#each}} with sparse arrays": {
@@ -5114,13 +5438,6 @@
       "failingTests": []
     },
     "Template factory test": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 9,
-      "assertionsPassing": 9,
-      "failingTests": []
-    },
-    "Template factory test (classic component)": {
       "total": 1,
       "passing": 1,
       "assertionsTotal": 9,
@@ -5251,13 +5568,6 @@
       "passing": 1,
       "assertionsTotal": 1,
       "assertionsPassing": 1,
-      "failingTests": []
-    },
-    "View tree tests": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 25,
-      "assertionsPassing": 25,
       "failingTests": []
     },
     "[GH#15675] Components test: <Input @type=\"range\" @value=\"%x\" min=\"-5\" max=\"50\" />": {
@@ -5945,6 +6255,150 @@
       "passing": 26,
       "assertionsTotal": 204,
       "assertionsPassing": 204,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: -with-dynamic-vars and -get-dynamic-var": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable",
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable"
+      ]
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: -with-dynamic-vars and -get-dynamic-var > [integration] Curly": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable"
+      ]
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: -with-dynamic-vars and -get-dynamic-var > [integration] Dynamic": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable"
+      ]
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: Invocation": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 100,
+      "assertionsPassing": 100,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: Invocation > [integration] Curly": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 50,
+      "assertionsPassing": 50,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: Invocation > [integration] Dynamic": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 50,
+      "assertionsPassing": 50,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: Scope": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 32,
+      "assertionsPassing": 32,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: Scope > [integration] Curly": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: Scope > [integration] Dynamic": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: has-block": {
+      "total": 42,
+      "passing": 42,
+      "assertionsTotal": 336,
+      "assertionsPassing": 336,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: has-block > [integration] Curly": {
+      "total": 21,
+      "passing": 21,
+      "assertionsTotal": 168,
+      "assertionsPassing": 168,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: has-block > [integration] Dynamic": {
+      "total": 21,
+      "passing": 21,
+      "assertionsTotal": 168,
+      "assertionsPassing": 168,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: has-block-params": {
+      "total": 50,
+      "passing": 50,
+      "assertionsTotal": 400,
+      "assertionsPassing": 400,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: has-block-params > [integration] Curly": {
+      "total": 25,
+      "passing": 25,
+      "assertionsTotal": 200,
+      "assertionsPassing": 200,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: has-block-params > [integration] Dynamic": {
+      "total": 25,
+      "passing": 25,
+      "assertionsTotal": 200,
+      "assertionsPassing": 200,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: yield": {
+      "total": 30,
+      "passing": 30,
+      "assertionsTotal": 260,
+      "assertionsPassing": 260,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: yield > [integration] Curly": {
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 130,
+      "assertionsPassing": 130,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: yield > [integration] Dynamic": {
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 130,
+      "assertionsPassing": 130,
       "failingTests": []
     },
     "[integration] jit :: Components :: yield": {
@@ -6992,6 +7446,256 @@
         }
       ]
     },
+    "[integration] jit :: non-strict-mode-templates: Attributes": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: Glimmer": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: Inherited from Handlebars (legacy behavior): raw blocks": {
+      "total": 3,
+      "passing": 1,
+      "assertionsTotal": 15,
+      "assertionsPassing": 13,
+      "failingTests": [
+        {
+          "name": "loose: a raw block yields its body with mustaches as literal text",
+          "category": "gxt:triage"
+        },
+        {
+          "name": "loose: a raw block takes arguments and still parses HTML in its body",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "[integration] jit :: non-strict-mode-templates: Inherited from Handlebars (legacy behavior): {{&foo}}": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: Inherited from Handlebars (legacy behavior): {{^foo}} with {{else}}": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: Inherited from Handlebars (legacy behavior): {{^}} as {{else}}": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: Updating": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: [components] dynamic components": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: [owner]": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `component` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `debugger` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `each-in` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `each` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `has-block-params` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `has-block` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `helper` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `if` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `in-element` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `let` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `log` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `modifier` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `mount` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `mut` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `outlet` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `readonly` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `unbound` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `unless` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `yield` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: argument-less helper paren-less invoke": {
+      "total": 5,
+      "passing": 4,
+      "assertionsTotal": 22,
+      "assertionsPassing": 21,
+      "failingTests": [
+        {
+          "name": "invoking an argument-less helper without parens in named argument position is a syntax error",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "[integration] jit :: non-strict-mode-templates: dynamic helpers in resolution mode": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: dynamic modifiers in resolution mode": {
+      "total": 14,
+      "passing": 13,
+      "assertionsTotal": 78,
+      "assertionsPassing": 77,
+      "failingTests": [
+        {
+          "name": "Cannot invoke a modifier definition based on this fallback lookup in resolution mode",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "[integration] jit :: non-strict-mode-templates: loose mode: lexical scope": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: strict mode: general properties": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
     "[integration] jit :: strict mode: dynamic template values": {
       "total": 45,
       "passing": 40,
@@ -7609,6 +8313,13 @@
         "Dynamic multi-select"
       ]
     },
+    "[integration] sanitized values: URL protocol": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 107,
+      "assertionsPassing": 107,
+      "failingTests": []
+    },
     "`action` is not a keyword": {
       "total": 4,
       "passing": 3,
@@ -7635,25 +8346,27 @@
       "assertionsPassing": 28,
       "failingTests": []
     },
-    "array computed macros deprecation": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 14,
-      "assertionsPassing": 14,
-      "failingTests": []
+    "block rerender destroyables": {
+      "total": 2,
+      "passing": 0,
+      "assertionsTotal": 5,
+      "assertionsPassing": 2,
+      "failingTests": [
+        {
+          "name": "blocks that render again leave nothing undestroyed",
+          "category": "gxt:triage"
+        },
+        {
+          "name": "a block that throws while it renders again leaves nothing undestroyed",
+          "category": "gxt:triage"
+        }
+      ]
     },
     "buildRouteInfoMetadata": {
       "total": 5,
       "passing": 5,
       "assertionsTotal": 40,
       "assertionsPassing": 40,
-      "failingTests": []
-    },
-    "built-in component toString (classic component)": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 1,
-      "assertionsPassing": 1,
       "failingTests": []
     },
     "changeProperties - sync observers": {
@@ -7668,13 +8381,6 @@
       "passing": 1,
       "assertionsTotal": 1,
       "assertionsPassing": 1,
-      "failingTests": []
-    },
-    "collect": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 6,
-      "assertionsPassing": 6,
       "failingTests": []
     },
     "computed": {
@@ -7775,13 +8481,6 @@
       "assertionsPassing": 3,
       "failingTests": []
     },
-    "computed macros - decorators - assertions": {
-      "total": 30,
-      "passing": 30,
-      "assertionsTotal": 30,
-      "assertionsPassing": 30,
-      "failingTests": []
-    },
     "computed should inherit through prototype": {
       "total": 1,
       "passing": 1,
@@ -7824,13 +8523,6 @@
       "assertionsPassing": 1,
       "failingTests": []
     },
-    "dependentKeyCompat": {
-      "total": 9,
-      "passing": 9,
-      "assertionsTotal": 44,
-      "assertionsPassing": 44,
-      "failingTests": []
-    },
     "ember-debug": {
       "total": 21,
       "passing": 21,
@@ -7846,13 +8538,6 @@
       "failingTests": []
     },
     "ember-glimmer runtime resolver cache": {
-      "total": 2,
-      "passing": 2,
-      "assertionsTotal": 16,
-      "assertionsPassing": 16,
-      "failingTests": []
-    },
-    "ember-glimmer runtime resolver cache (classic component)": {
       "total": 2,
       "passing": 2,
       "assertionsTotal": 16,
@@ -7983,20 +8668,6 @@
       "assertionsPassing": 32,
       "failingTests": []
     },
-    "filter": {
-      "total": 13,
-      "passing": 13,
-      "assertionsTotal": 42,
-      "assertionsPassing": 42,
-      "failingTests": []
-    },
-    "filterBy": {
-      "total": 4,
-      "passing": 4,
-      "assertionsTotal": 21,
-      "assertionsPassing": 21,
-      "failingTests": []
-    },
     "generateController": {
       "total": 3,
       "passing": 3,
@@ -8099,6 +8770,13 @@
       "assertionsPassing": 18,
       "failingTests": []
     },
+    "integration - non-strict-mode-templates: [glimmer-compiler] precompile": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 13,
+      "assertionsPassing": 13,
+      "failingTests": []
+    },
     "internal-test-helpers": {
       "total": 1,
       "passing": 1,
@@ -8169,34 +8847,6 @@
       "assertionsPassing": 22,
       "failingTests": []
     },
-    "map": {
-      "total": 9,
-      "passing": 9,
-      "assertionsTotal": 31,
-      "assertionsPassing": 31,
-      "failingTests": []
-    },
-    "mapBy": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 9,
-      "assertionsPassing": 9,
-      "failingTests": []
-    },
-    "max": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 10,
-      "assertionsPassing": 10,
-      "failingTests": []
-    },
-    "min": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 10,
-      "assertionsPassing": 10,
-      "failingTests": []
-    },
     "mixins/array/arrayContent[Will|Did]Change": {
       "total": 1,
       "passing": 1,
@@ -8205,10 +8855,260 @@
       "failingTests": []
     },
     "mixins/observable": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: @glimmer/compiler - compiling source to wire format": {
+      "total": 199,
+      "passing": 199,
+      "assertionsTotal": 199,
+      "assertionsPassing": 199,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: AngleBracket Invocation": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: AngleBracket Invocation Nested Lookup": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Application - visit()": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Application Lifecycle - Component Registration": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Application Lifecycle - Helper Registration": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Application test: engine rendering": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Basic Custom Modifier Manager: 3.22": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Components test: <Textarea>": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Components test: contextual components": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Components test: curly components": {
+      "total": 57,
+      "passing": 56,
+      "assertionsTotal": 225,
+      "assertionsPassing": 224,
+      "failingTests": [
+        {
+          "name": " when a property is changed during children's rendering",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "non-strict-mode-templates: Components test: dynamic components": {
+      "total": 19,
+      "passing": 17,
+      "assertionsTotal": 64,
+      "assertionsPassing": 62,
+      "failingTests": [
+        {
+          "name": " it throws a useful assertion for an invalid dynamic component value in strict mode",
+          "category": "gxt:triage"
+        },
+        {
+          "name": " component helper emits useful backtracking re-render assertion message",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "non-strict-mode-templates: Components test: {{input type='checkbox'}}": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Components test: {{input}}": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 33,
+      "assertionsPassing": 33,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Components test: {{input}} with dynamic type": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Components test: {{textarea}}": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 52,
+      "assertionsPassing": 52,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Helpers test: argument-less helper invocation in named arguments position": {
       "total": 6,
       "passing": 6,
+      "assertionsTotal": 33,
+      "assertionsPassing": 33,
+      "failingTests": [],
+      "skippedTests": [
+        " invoking a helper with quotes in named argument position"
+      ]
+    },
+    "non-strict-mode-templates: Helpers test: custom helpers": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Strict Mode <-> Loose Mode - renderComponent": {
+      "total": 3,
+      "passing": 1,
       "assertionsTotal": 16,
-      "assertionsPassing": 16,
+      "assertionsPassing": 14,
+      "failingTests": [
+        {
+          "name": " strict-mode components cannot lookup things in the registry",
+          "category": "gxt:triage"
+        },
+        {
+          "name": " rendering multiple times to adjacent elements",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "non-strict-mode-templates: Syntax test: Multiple {{#let as}} helpers": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Syntax test: {{#each}} with native arrays": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Syntax test: {{#let as}}": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: The {{link-to}} component - loading states and warnings": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: The {{link-to}} component - nested routes and link-to arguments": {
+      "total": 24,
+      "passing": 24,
+      "assertionsTotal": 85,
+      "assertionsPassing": 85,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: `action` is not a keyword": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component (rendering tests)": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component (rendering tests, without router)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component (routing tests - location hooks)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component (routing tests)": {
+      "total": 12,
+      "passing": 12,
+      "assertionsTotal": 94,
+      "assertionsPassing": 94,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component with query params (routing)": {
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 84,
+      "assertionsPassing": 84,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component with query-params (rendering)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component: .transitioning-in .transitioning-out CSS classes": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 36,
+      "assertionsPassing": 36,
       "failingTests": []
     },
     "notify array observers (internal)": {
@@ -8372,53 +9272,11 @@
       "assertionsPassing": 3,
       "failingTests": []
     },
-    "setDiff": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 12,
-      "assertionsPassing": 12,
-      "failingTests": []
-    },
     "setProperties": {
       "total": 2,
       "passing": 2,
       "assertionsTotal": 24,
       "assertionsPassing": 24,
-      "failingTests": []
-    },
-    "sort - concurrency": {
-      "total": 4,
-      "passing": 4,
-      "assertionsTotal": 21,
-      "assertionsPassing": 21,
-      "failingTests": []
-    },
-    "sort - sort function": {
-      "total": 12,
-      "passing": 12,
-      "assertionsTotal": 39,
-      "assertionsPassing": 39,
-      "failingTests": []
-    },
-    "sort - sortProperties - Ember.Object": {
-      "total": 24,
-      "passing": 24,
-      "assertionsTotal": 76,
-      "assertionsPassing": 76,
-      "failingTests": []
-    },
-    "sort - sortProperties - Native Class": {
-      "total": 24,
-      "passing": 24,
-      "assertionsTotal": 114,
-      "assertionsPassing": 114,
-      "failingTests": []
-    },
-    "sort - stability": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 3,
-      "assertionsPassing": 3,
       "failingTests": []
     },
     "strict mode tests": {
@@ -8433,13 +9291,6 @@
       "passing": 2,
       "assertionsTotal": 3,
       "assertionsPassing": 3,
-      "failingTests": []
-    },
-    "sum": {
-      "total": 4,
-      "passing": 4,
-      "assertionsTotal": 11,
-      "assertionsPassing": 11,
       "failingTests": []
     },
     "syntax refinements": {
@@ -8582,11 +9433,2648 @@
       "assertionsPassing": 5,
       "failingTests": []
     },
+    "watchProperty": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
+      "failingTests": []
+    },
     "without": {
       "total": 1,
       "passing": 1,
       "assertionsTotal": 3,
       "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component (rendering tests)": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component (rendering tests, with router not started)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component (rendering tests, without router)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component (routing tests - location hooks)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component (routing tests)": {
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 96,
+      "assertionsPassing": 96,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component with query params (routing)": {
+      "total": 19,
+      "passing": 19,
+      "assertionsTotal": 91,
+      "assertionsPassing": 91,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component with query-params (rendering)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 36,
+      "assertionsPassing": 36,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: <LinkTo /> component: .transitioning-in .transitioning-out CSS classes": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 36,
+      "assertionsPassing": 36,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: @action decorator": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": [],
+      "skippedTests": [
+        " action decorator works with parent native class actions",
+        " action decorator super works correctly when bound"
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: @each support": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/metal/alias": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 25,
+      "assertionsPassing": 25,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/metal/nativeDescDecorator: in EmberObject.extend()": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 27,
+      "assertionsPassing": 27,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/metal/nativeDescDecorator: in EmberObject.extend() through a mixin": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 36,
+      "assertionsPassing": 36,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/metal/nativeDescDecorator: inherited from another EmberObject super class": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 27,
+      "assertionsPassing": 27,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/metal/nativeDescDecorator: using defineProperty on a prototype": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 38,
+      "assertionsPassing": 38,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/metal/nativeDescDecorator: using defineProperty on an object directly": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 38,
+      "assertionsPassing": 38,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/runtime/mixins/container_proxy": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: @ember/-internals/runtime/system/object/destroy_test": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: A new EmberObject instance": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: AngleBracket Invocation": {
+      "total": 31,
+      "passing": 31,
+      "assertionsTotal": 218,
+      "assertionsPassing": 218,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: AngleBracket Invocation (classic component)": {
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 217,
+      "assertionsPassing": 217,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: AngleBracket Invocation (splattributes)": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: AngleBracket Invocation Nested Lookup": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application - instance tracking": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application - resetting": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 22,
+      "assertionsPassing": 22,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application Dependency Injection": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle (classic component)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - Component Context": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - Component Context (classic component)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - Component Registration (classic component)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - Helper Registration": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application Lifecycle - route hooks": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application test: engine rendering": {
+      "total": 20,
+      "passing": 20,
+      "assertionsTotal": 39,
+      "assertionsPassing": 39,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application test: rendering": {
+      "total": 18,
+      "passing": 17,
+      "assertionsTotal": 51,
+      "assertionsPassing": 50,
+      "failingTests": [
+        {
+          "name": " it emits a useful backtracking re-render assertion message",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application test: {{outlet}} inside a component": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application when LOG_ACTIVE_GENERATION=false": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application with LOG_ACTIVE_GENERATION=true": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application with LOG_VIEW_LOOKUPS=false": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application with LOG_VIEW_LOOKUPS=true": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application#buildRegistry": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application, autobooting": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 13,
+      "assertionsPassing": 13,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Application, autobooting multiple apps": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: ApplicationInstance": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": [],
+      "skippedTests": [
+        " unregistering a factory clears caches with source of that factory"
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - arrangedContent": {
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 26,
+      "assertionsPassing": 26,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - arrangedContent matching content": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - arrangedContent with transforms": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - content change": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 28,
+      "assertionsPassing": 28,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - watching and listening": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - with transforms": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Attribute bindings integration (classic component)": {
+      "total": 29,
+      "passing": 29,
+      "assertionsTotal": 519,
+      "assertionsPassing": 519,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Basic Custom Modifier Manager: 3.22": {
+      "total": 17,
+      "passing": 16,
+      "assertionsTotal": 68,
+      "assertionsPassing": 67,
+      "failingTests": [
+        {
+          "name": " provides a helpful assertion when mutating a tracked value that was consumed already within the constructor",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Basic Routing - Decoupled from global resolver": {
+      "total": 45,
+      "passing": 45,
+      "assertionsTotal": 139,
+      "assertionsPassing": 139,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Basic introspection": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Bounds tests": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: CP Macro `intersect`": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: CP Macro `uniqBy`": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: CP macro `union`": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: CP macro `uniq`": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: CP macros": {
+      "total": 25,
+      "passing": 25,
+      "assertionsTotal": 193,
+      "assertionsPassing": 193,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Chaining array and reduced CPs": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: ClassNameBindings integration (classic component)": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 234,
+      "assertionsPassing": 234,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Comparable": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " @test should be comparable and return the correct result"
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Component Manager - Angle Invocation": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 34,
+      "assertionsPassing": 34,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Component Manager - Curly Invocation": {
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 34,
+      "assertionsPassing": 34,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Component Tracked Properties": {
+      "total": 20,
+      "passing": 20,
+      "assertionsTotal": 49,
+      "assertionsPassing": 49,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Component Tracked Properties (classic component)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Component Tracked Properties w/ Args Proxy": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Component willDestroyElement hook (classic component)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components instrumentation": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 84,
+      "assertionsPassing": 84,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: <Input />": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 89,
+      "assertionsPassing": 89,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: <Input /> with an action from a classic root (classic component)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: <Input /> with dynamic type": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: <Input @type='checkbox' />": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 40,
+      "assertionsPassing": 40,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: <Input @type='text' />": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 29,
+      "assertionsPassing": 29,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: <Textarea>": {
+      "total": 16,
+      "passing": 16,
+      "assertionsTotal": 196,
+      "assertionsPassing": 196,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: attrs lookup (classic component)": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 71,
+      "assertionsPassing": 71,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: contextual components (classic component)": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 79,
+      "assertionsPassing": 79,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: contextual components -- mutable params (classic component)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: curly components": {
+      "total": 58,
+      "passing": 57,
+      "assertionsTotal": 231,
+      "assertionsPassing": 230,
+      "failingTests": [
+        {
+          "name": " when a property is changed during children's rendering",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: curly components (classic component)": {
+      "total": 87,
+      "passing": 87,
+      "assertionsTotal": 576,
+      "assertionsPassing": 576,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: dynamic components": {
+      "total": 19,
+      "passing": 17,
+      "assertionsTotal": 64,
+      "assertionsPassing": 62,
+      "failingTests": [
+        {
+          "name": " it throws a useful assertion for an invalid dynamic component value in strict mode",
+          "category": "gxt:triage"
+        },
+        {
+          "name": " component helper emits useful backtracking re-render assertion message",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: dynamic components (classic component)": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 39,
+      "assertionsPassing": 39,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: fragment components (classic component)": {
+      "total": 12,
+      "passing": 12,
+      "assertionsTotal": 28,
+      "assertionsPassing": 28,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: interactive lifecycle hooks (curly components)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 1424,
+      "assertionsPassing": 1424,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: interactive lifecycle hooks (tagless curly components)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 818,
+      "assertionsPassing": 818,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: non-interactive lifecycle hooks (curly components)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 268,
+      "assertionsPassing": 268,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: non-interactive lifecycle hooks (tagless curly components)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 252,
+      "assertionsPassing": 252,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: send (classic component)": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: setComponentTemplate (classic component)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: template-only components (glimmer components)": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 38,
+      "assertionsPassing": 38,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: template-only components (using `templateOnlyComponent()`)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: {{input type='checkbox'}}": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: {{input}}": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 33,
+      "assertionsPassing": 33,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: {{input}} with dynamic type": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Components test: {{textarea}}": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 52,
+      "assertionsPassing": 52,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Computed properties": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 40,
+      "assertionsPassing": 40,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Container": {
+      "total": 30,
+      "passing": 30,
+      "assertionsTotal": 46,
+      "assertionsPassing": 46,
+      "failingTests": [],
+      "skippedTests": [
+        " #factoryFor does not add properties to the object being instantiated"
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Container.lookup": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 30,
+      "assertionsPassing": 30,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Controller Injections": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Controller deprecations -> Controller Content -> Model Alias": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Controller deprecations -> Controller injected properties": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Controller event handling": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Controller model": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Custom modifier manager: destruction order": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Custom modifier manager: destruction order without the debug render tree": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (attribute position)": {
+      "total": 147,
+      "passing": 147,
+      "assertionsTotal": 3130,
+      "assertionsPassing": 3130,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (content concat)": {
+      "total": 147,
+      "passing": 147,
+      "assertionsTotal": 1779,
+      "assertionsPassing": 1779,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (content position)": {
+      "total": 148,
+      "passing": 148,
+      "assertionsTotal": 1786,
+      "assertionsPassing": 1786,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (inside an element)": {
+      "total": 147,
+      "passing": 147,
+      "assertionsTotal": 2692,
+      "assertionsPassing": 2692,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (integration)": {
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 199,
+      "assertionsPassing": 199,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Dynamic content tests (trusted)": {
+      "total": 149,
+      "passing": 149,
+      "assertionsTotal": 780,
+      "assertionsPassing": 780,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Element modifiers on AngleBracket components": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 29,
+      "assertionsPassing": 29,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember Type Checking": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 38,
+      "assertionsPassing": 38,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.A": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.Array": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 13,
+      "assertionsPassing": 13,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.ArrayProxy - content change (length)": {
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 87,
+      "assertionsPassing": 87,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.CoreObject": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.Evented": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.Observable - Observing with @each": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.PromiseProxy - ObjectProxy": {
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 139,
+      "assertionsPassing": 139,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.arrayComputed - chains": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.arrayComputed - mixed sugar": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.compare()": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 146,
+      "assertionsPassing": 146,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.get()": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.get() with paths": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Ember.isEmpty": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: EmberArray.@each support": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: EmberObject Concatenated Properties": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: EmberObject ES Compatibility": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 57,
+      "assertionsPassing": 57,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: EmberObject computed property": {
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 98,
+      "assertionsPassing": 98,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: EmberObject observer": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 35,
+      "assertionsPassing": 35,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: EmberObject superclass and subclasses": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: EmberObject.create": {
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 43,
+      "assertionsPassing": 43,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: EmberObject.extend": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Engine": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Errors thrown during render": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": [],
+      "skippedTests": [
+        " it can recover resets the transaction when an error is thrown during rerender"
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Errors thrown during render (classic component)": {
+      "total": 4,
+      "passing": 3,
+      "assertionsTotal": 13,
+      "assertionsPassing": 12,
+      "failingTests": [
+        {
+          "name": " the render stack of a backtracking message starts with -top-level",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: EventDispatcher (classic component)": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 127,
+      "assertionsPassing": 127,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: EventDispatcher - Event Properties (classic component)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: EventDispatcher#setup (classic component)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: HashLocation": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helper": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helper Tracked Properties": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 47,
+      "assertionsPassing": 47,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: argument-less helper invocation in named arguments position": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 33,
+      "assertionsPassing": 33,
+      "failingTests": [],
+      "skippedTests": [
+        " invoking a helper with quotes in named argument position"
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: custom helpers": {
+      "total": 34,
+      "passing": 34,
+      "assertionsTotal": 112,
+      "assertionsPassing": 112,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: helper managers": {
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 34,
+      "assertionsPassing": 34,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: invokeHelper": {
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 56,
+      "assertionsPassing": 56,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: invokeHelper with custom helper managers": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: mutation triggers errors - class based helper": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: mutation triggers errors - simple helper": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{get}}": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 127,
+      "assertionsPassing": 127,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{hash}}": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 32,
+      "assertionsPassing": 32,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{mut}}": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 29,
+      "assertionsPassing": 29,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{mut}} (classic component)": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 88,
+      "assertionsPassing": 88,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{readonly}}": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{readonly}} (classic component)": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 59,
+      "assertionsPassing": 59,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{unbound}}": {
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 65,
+      "assertionsPassing": 65,
+      "failingTests": [],
+      "skippedTests": [
+        " helper form updates on parent re-render"
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{yield}} helper": {
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 108,
+      "assertionsPassing": 108,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Helpers test: {{yield}} helper (classic component)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: HistoryLocation": {
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Inline style tests": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Inline style tests - warnings": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Inline style tests - warnings (classic component)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Inline style tests - warnings (static styles, namespaced elements and element modifiers)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Input element tests": {
+      "total": 16,
+      "passing": 16,
+      "assertionsTotal": 62,
+      "assertionsPassing": 62,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Keys behavior with observers": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Loading/Error Substates": {
+      "total": 16,
+      "passing": 16,
+      "assertionsTotal": 47,
+      "assertionsPassing": 47,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Loading/Error Substates - nested routes": {
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 54,
+      "assertionsPassing": 54,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Method Conflicts": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Mixin Accessors": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Mixin Computed Properties": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Mixin Methods": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Mixin concatenatedProperties": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Mixin deprecation": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Mixin mergedProperties": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 23,
+      "assertionsPassing": 23,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Mixin observer": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 33,
+      "assertionsPassing": 33,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Mixin#reopen": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Mixin.apply": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Mixin.detect": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Mutable Bindings used in Computed Properties that are bound as attributeBindings (classic component)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 64,
+      "assertionsPassing": 64,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Namespace": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: NamespaceSearch": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: NativeArray.replace": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: NoneLocation": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Object events": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 54,
+      "assertionsPassing": 54,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: ObjectProxy": {
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 74,
+      "assertionsPassing": 74,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Observable objects & object properties ": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Query Params - async get handler": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 33,
+      "assertionsPassing": 33,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Query Params - main": {
+      "total": 63,
+      "passing": 63,
+      "assertionsTotal": 229,
+      "assertionsPassing": 229,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Query Params - model-dependent state": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 119,
+      "assertionsPassing": 119,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Query Params - model-dependent state (nested & more than 1 dynamic segment)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 265,
+      "assertionsPassing": 265,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Query Params - model-dependent state (nested)": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 119,
+      "assertionsPassing": 119,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Query Params - overlapping query param property names": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 26,
+      "assertionsPassing": 26,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Query Params - paramless link-to": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Query Params - shared service state": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Rendering test: non-interactive custom modifiers": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 22,
+      "assertionsPassing": 22,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route - model loading": {
+      "total": 20,
+      "passing": 20,
+      "assertionsTotal": 65,
+      "assertionsPassing": 65,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route - model loading (afterModel model swapping)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route - template rendering": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 26,
+      "assertionsPassing": 26,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route - template rendering (classic component)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route in an application": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route injected properties": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route interaction": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route manager - classic interop surface": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route manager - getDestroyable wiring": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route manager - integration": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route manager - lifecycle ordering": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 34,
+      "assertionsPassing": 34,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route manager - manager-provided outlet": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route manager - module-stable wrapper across owners": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route manager - nested dynamic params with a normalizing resolver": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route manager - outlet composition": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route manager - outlet opacity": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route manager - substates": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route manager - wrapper-less rendering": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route manager - {{outlet}} under a non-classic level": {
+      "total": 3,
+      "passing": 2,
+      "assertionsTotal": 3,
+      "assertionsPassing": 2,
+      "failingTests": [
+        {
+          "name": " {{outlet}} in a component asserts",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route serialize": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Route with engines": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Router Service - currentURL | currentRouteName | currentRoute.name": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 13,
+      "assertionsPassing": 13,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Router Service - events": {
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 157,
+      "assertionsPassing": 157,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Router Service - isActive": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Router Service - main": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 33,
+      "assertionsPassing": 33,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Router Service - recognize": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Router Service - recognizeAndLoad": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Router Service - refresh": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 26,
+      "assertionsPassing": 26,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Router Service - replaceWith": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Router Service - transitionTo": {
+      "total": 19,
+      "passing": 19,
+      "assertionsTotal": 32,
+      "assertionsPassing": 32,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Router Service - urlFor": {
+      "total": 16,
+      "passing": 16,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: RouterService": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Run loop and lifecycle hooks": {
+      "total": 3,
+      "passing": 2,
+      "assertionsTotal": 11,
+      "assertionsPassing": 10,
+      "failingTests": [
+        {
+          "name": " lifecycle hooks are invoked in a predictable order",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Run loop and lifecycle hooks (classic component)": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 71,
+      "assertionsPassing": 71,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Service": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Service Injection": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Service Injection with ES5 Getters": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Static content tests": {
+      "total": 247,
+      "passing": 247,
+      "assertionsTotal": 863,
+      "assertionsPassing": 863,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Strict Mode - RenderComponentTestCase": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Strict Mode - renderComponent": {
+      "total": 30,
+      "passing": 30,
+      "assertionsTotal": 163,
+      "assertionsPassing": 163,
+      "failingTests": [],
+      "skippedTests": [
+        " when args are a custom tracked class, the rendered component response appropriately",
+        " can *not* render in to a TextNode"
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Strict Mode - renderComponent (direct)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Strict Mode - renderComponent - built ins": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 50,
+      "assertionsPassing": 50,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Strict Mode <-> Loose Mode - renderComponent": {
+      "total": 3,
+      "passing": 1,
+      "assertionsTotal": 16,
+      "assertionsPassing": 14,
+      "failingTests": [
+        {
+          "name": " strict-mode components cannot lookup things in the registry",
+          "category": "gxt:triage"
+        },
+        {
+          "name": " rendering multiple times to adjacent elements",
+          "category": "gxt:triage"
+        }
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: Multiple {{#let as}} helpers": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 23,
+      "assertionsPassing": 23,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: toggling {{#each as}}": {
+      "total": 40,
+      "passing": 40,
+      "assertionsTotal": 232,
+      "assertionsPassing": 232,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: toggling {{#each}}": {
+      "total": 40,
+      "passing": 40,
+      "assertionsTotal": 232,
+      "assertionsPassing": 232,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each as}} DOM mutation test": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each as}} undefined path": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}}": {
+      "total": 26,
+      "passing": 26,
+      "assertionsTotal": 120,
+      "assertionsPassing": 120,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with ES6 Maps": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 37,
+      "assertionsPassing": 37,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with EmberObjects": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 36,
+      "assertionsPassing": 36,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with POJOs": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 65,
+      "assertionsPassing": 65,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with `ObjectProxy`": {
+      "total": 16,
+      "passing": 16,
+      "assertionsTotal": 80,
+      "assertionsPassing": 80,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with custom iterables": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 33,
+      "assertionsPassing": 33,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with object proxies": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 42,
+      "assertionsPassing": 42,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each-in}} with the key option": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 30,
+      "assertionsPassing": 30,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} keys and DOM identity": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, arrangedContent depends on external content": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, content is updated after init": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, modifying itself": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, replacing its content": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array-like objects implementing Symbol.iterator": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array-like objects implementing forEach": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with emberA-wrapped arrays": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with native Set": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 183,
+      "assertionsPassing": 183,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with native arrays": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with native arrays (classic component)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 13,
+      "assertionsPassing": 13,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with sparse arrays": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 25,
+      "assertionsPassing": 25,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#if}}": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#if}} and {{#unless}} without inverse": {
+      "total": 105,
+      "passing": 105,
+      "assertionsTotal": 601,
+      "assertionsPassing": 601,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#if}} with inverse": {
+      "total": 105,
+      "passing": 105,
+      "assertionsTotal": 601,
+      "assertionsPassing": 601,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#let as}}": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 35,
+      "assertionsPassing": 35,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#unless}} with inverse": {
+      "total": 105,
+      "passing": 105,
+      "assertionsTotal": 601,
+      "assertionsPassing": 601,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: TargetActionSupport": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 34,
+      "assertionsPassing": 34,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: Template factory test (classic component)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: The <LinkTo /> component - loading states and warnings": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: The <LinkTo /> component - nested routes and link-to arguments": {
+      "total": 30,
+      "passing": 30,
+      "assertionsTotal": 96,
+      "assertionsPassing": 96,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: The example renders correctly": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: The {{link-to}} component - loading states and warnings": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: The {{link-to}} component - nested routes and link-to arguments": {
+      "total": 24,
+      "passing": 24,
+      "assertionsTotal": 85,
+      "assertionsPassing": 85,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: View tree tests": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 25,
+      "assertionsPassing": 25,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: [GH#15675] Components test: <Input @type=\"range\" @value=\"%x\" min=\"-5\" max=\"50\" />": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: [GH#15675] Components test: <Input @type=\"range\" min=\"-5\" max=\"50\" @value=\"%x\" />": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: [GH#15675] Components test: <Input @value=\"%x\" @type=\"range\" min=\"-5\" max=\"50\" />": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: [GH#15675] Components test: <Input @value=\"%x\" min=\"-5\" max=\"50\" @type=\"range\" />": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: [GH#15675] Components test: <Input min=\"-5\" max=\"50\" @type=\"range\" @value=\"%x\" />": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: [GH#15675] Components test: <Input min=\"-5\" max=\"50\" @value=\"%x\" @type=\"range\" />": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: addObserver": {
+      "total": 12,
+      "passing": 12,
+      "assertionsTotal": 38,
+      "assertionsPassing": 38,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: addObserver - dependentkey with chained properties": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 28,
+      "assertionsPassing": 28,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: array computed macros deprecation": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: buildRouteInfoMetadata": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 40,
+      "assertionsPassing": 40,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: built-in component toString (classic component)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: changeProperties - sync observers": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: collect": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed - cacheable": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed - default setter": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed - dependentkey": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed - dependentkey with chained properties": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed - improved cp syntax": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed - lazy dependencies": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed - metadata": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed - observer interop": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed - readOnly": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed - setter": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 13,
+      "assertionsPassing": 13,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed edge cases": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed macros - decorators - assertions": {
+      "total": 30,
+      "passing": 30,
+      "assertionsTotal": 30,
+      "assertionsPassing": 30,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: computed should inherit through prototype": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: controllerFor": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: dependentKeyCompat": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 44,
+      "assertionsPassing": 44,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: ember-debug": {
+      "total": 21,
+      "passing": 21,
+      "assertionsTotal": 32,
+      "assertionsPassing": 32,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: ember-glimmer runtime resolver cache (classic component)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: filter": {
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 42,
+      "assertionsPassing": 42,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: filterBy": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: generateController": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: get": {
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 34,
+      "assertionsPassing": 34,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: inject": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: inject - decorator": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " @test works with native decorators",
+        " @test uses the decorated property key if not provided"
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: inject - decorator (TS)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " @test works with native decorators",
+        " @test uses the decorated property key if not provided"
+      ]
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: isEmpty": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: map": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 31,
+      "assertionsPassing": 31,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: mapBy": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: max": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: min": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: mixins/array/arrayContent[Will|Did]Change": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: mixins/observable": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: notify array observers (internal)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 26,
+      "assertionsPassing": 26,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: notify observers of length": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: object.addObserver()": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: object.get()": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: object.removeObserver()": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: object.set()": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 13,
+      "assertionsPassing": 13,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: props/observer_test - setting identical values": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: redefining computed property to another property": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: redefining computed property to normal": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: removeObserver": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: runtime: Mixin Accessors": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: service - decorator": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: service - decorator (TS)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: set": {
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 54,
+      "assertionsPassing": 54,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: setDiff": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: sort - concurrency": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: sort - sort function": {
+      "total": 12,
+      "passing": 12,
+      "assertionsTotal": 39,
+      "assertionsPassing": 39,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: sort - sortProperties - Ember.Object": {
+      "total": 24,
+      "passing": 24,
+      "assertionsTotal": 76,
+      "assertionsPassing": 76,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: sort - sortProperties - Native Class": {
+      "total": 24,
+      "passing": 24,
+      "assertionsTotal": 114,
+      "assertionsPassing": 114,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: sort - stability": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: strict mode tests": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: strict-resolver | Application with modules": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: sum": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: system/core_object/reopen": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: system/mixin/method_test BUGS": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: system/object/detect": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: system/object/detectInstance": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: system/object/reopenClass": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: system/object/toString": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: system/props/events_test": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 30,
+      "assertionsPassing": 30,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: without": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: {{in-element}}": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 42,
+      "assertionsPassing": 42,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component (rendering tests)": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component (rendering tests, without router)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component (routing tests - location hooks)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component (routing tests)": {
+      "total": 12,
+      "passing": 12,
+      "assertionsTotal": 94,
+      "assertionsPassing": 94,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component with query params (routing)": {
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 84,
+      "assertionsPassing": 84,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component with query-params (rendering)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": []
+    },
+    "without EMBER_DROP_CLASSIC_FEATURES: {{link-to}} component: .transitioning-in .transitioning-out CSS classes": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 36,
+      "assertionsPassing": 36,
       "failingTests": []
     },
     "{{-with-dynamic-var}}": {
@@ -8668,6 +12156,6 @@
     }
   },
   "categories": {
-    "gxt:triage": 232
+    "gxt:triage": 252
   }
 }
