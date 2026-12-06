@@ -6,7 +6,7 @@
   "Components test: {{textarea}}",
   "Components test: <Textarea>",
   "Syntax test: {{#if}}",
-  "View tree tests",
+  "without EMBER_DROP_CLASSIC_FEATURES: View tree tests",
   "Syntax test: toggling {{#each}}",
   "Syntax test: toggling {{#each as}}",
   "Components test: curly components",
