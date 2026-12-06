@@ -35,9 +35,12 @@ const GXT_VM_ONLY: Record<string, Record<string, string>> = {
   },
 };
 
+const COPY_PREFIX = /^(?:non-strict-mode-templates|without EMBER_DROP_CLASSIC_FEATURES): /;
+
 /** The reason `testName` of `suiteName` checks Glimmer VM internals, if listed. */
 export function gxtVmOnlyReason(suiteName: string, testName: string): string | undefined {
-  const suite = GXT_VM_ONLY[suiteName];
+  // main's copies of the suites prefix their names (`non-strict-mode-templates: `).
+  const suite = GXT_VM_ONLY[suiteName.replace(COPY_PREFIX, '')];
   return suite && Object.prototype.hasOwnProperty.call(suite, testName)
     ? suite[testName]
     : undefined;

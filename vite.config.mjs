@@ -541,7 +541,11 @@ function compileErrorTestModule(id, error) {
  * keeps of its classic-API tests (`packages/ember/tests/
  * without-EMBER_DROP_CLASSIC_FEATURES/`) and of its loose-mode tests
  * (`packages/ember/tests/non-strict-mode-templates/`): main moves tests into
- * them and removes the originals.
+ * them and removes the originals. It skips a copy of a test file this series
+ * adapts for GXT (GXT_SKIPPED_COPIES), which has the same tests as the
+ * original: GXT runs the original, with the adaptations. If main deletes the
+ * original, the copy's tests run nowhere, so the config fails until the
+ * adaptations move into the copy and the entry goes.
  */
 const ENGINE_RENDERING =
   'rendering an engine loops synchronously in GXT mode and freezes the suite';
@@ -568,6 +572,17 @@ const GXT_SKIPPED_TEST_FILES = {
   'packages/ember/tests/non-strict-mode-templates/ember-template-compiler/': GLIMMER_COMPILER,
 };
 
+const GXT_SKIPPED_COPIES = {
+  'packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/application/debug-render-tree-test.ts':
+    'packages/@ember/-internals/glimmer/tests/integration/application/debug-render-tree-test.ts',
+  'packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/unit/runtime-resolver-cache-test.js':
+    'packages/@ember/-internals/glimmer/tests/unit/runtime-resolver-cache-test.js',
+  'packages/ember/tests/non-strict-mode-templates/@ember/-internals/glimmer/unit/runtime-resolver-cache-test.js':
+    'packages/@ember/-internals/glimmer/tests/unit/runtime-resolver-cache-test.js',
+  'packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/application/visit_test.js':
+    'packages/@ember/application/tests/visit_test.js',
+};
+
 function gxtTestSetup(useGxt) {
   const skipped = Object.keys(GXT_SKIPPED_TEST_FILES).map((entry) =>
     entry.endsWith('/') ? resolve(projectRoot, entry) + '/' : resolve(projectRoot, entry)
@@ -577,6 +592,17 @@ function gxtTestSetup(useGxt) {
     if (!existsSync(entry)) {
       throw new Error(`GXT_SKIPPED_TEST_FILES names a path that does not exist: ${entry}`);
     }
+  }
+  for (const [copy, original] of Object.entries(GXT_SKIPPED_COPIES)) {
+    if (!existsSync(resolve(projectRoot, copy))) {
+      throw new Error(`GXT_SKIPPED_COPIES names a copy that does not exist: ${copy}`);
+    }
+    if (!existsSync(resolve(projectRoot, original))) {
+      throw new Error(
+        `${original} is gone: move this series' GXT adaptations into its copy ${copy} and drop the GXT_SKIPPED_COPIES entry`
+      );
+    }
+    skipped.push(resolve(projectRoot, copy));
   }
   const isSkipped = (file) =>
     skipped.some((entry) => (entry.endsWith('/') ? file.startsWith(entry) : file === entry));
