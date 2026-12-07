@@ -1,0 +1,39 @@
+name: Probe (scratch)
+
+# SCRATCH ONLY - never lands. Runs one GXT module and prints its failures.
+
+on:
+  push:
+    branches:
+      - ci-scratch-leak-probe
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          install-playwright: 'true'
+      - name: Run the module
+        env:
+          GXT_MODE: 'true'
+        run: |
+          node scripts/gxt-test-runner/runner.mjs \
+            --filter "block rerender destroyables" \
+            --auto-serve \
+            --url http://localhost:5180/ || echo "runner exit $?"
+          node -e '
+            const l = require("./test-results/gxt-last-run.json");
+            for (const t of l.failingTests) {
+              console.log("== " + t.module + " :: " + t.name);
+              for (const a of t.assertions) console.log("   " + a.message + " | actual " + JSON.stringify(a.actual) + " | expected " + JSON.stringify(a.expected));
+            }
+          '

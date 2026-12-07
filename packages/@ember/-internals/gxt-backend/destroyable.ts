@@ -138,6 +138,14 @@ function getDestroyableMeta<T extends Destroyable>(destroyable: T): DestroyableM
 
     if (DEBUG) {
       meta.source = destroyable as object;
+      // PROBE (scratch only): where a tracked destroyable was made.
+      if (DESTROYABLE_META instanceof Map) {
+        (meta as any).probeStack = String(new Error().stack ?? '')
+          .split('\n')
+          .slice(2, 14)
+          .map((l) => l.trim().replace(/https?:\/\/localhost:\d+/, ''))
+          .join(' <- ');
+      }
     }
 
     DESTROYABLE_META.set(destroyable, meta);
@@ -416,7 +424,28 @@ if (DEBUG) {
     });
 
     if (undestroyed.length > 0) {
-      let objectsToString = undestroyed.map((o) => String(o)).join('\n    ');
+      // PROBE (scratch only): describe each undestroyed destroyable.
+      const name = (o: any) =>
+        o === null || o === undefined ? String(o) : (o.constructor?.name ?? typeof o);
+      const names = (c: any) => {
+        const out: string[] = [];
+        iterate(c, (x: any) => out.push(name(x)));
+        return out.join(',');
+      };
+      const fns = (c: any) => {
+        const out: string[] = [];
+        iterate(c, (f: any) => out.push(String(f).replace(/\s+/g, ' ').slice(0, 160)));
+        return out.join(' | ');
+      };
+      const probe: string[] = [];
+      map.forEach((meta: any) => {
+        if (meta.state === DESTROYED_STATE) return;
+        const o = meta.source;
+        probe.push(
+          `#${probe.length} ${name(o)} state=${meta.state} keys=[${Object.keys(o).slice(0, 12).join(',')}] parents=[${names(meta.parents)}] children=[${names(meta.children)}] destructors=[${fns(meta.destructors)}] eager=[${fns(meta.eagerDestructors)}] made at: ${meta.probeStack}`
+        );
+      });
+      let objectsToString = probe.join('\n    ');
       let error = new Error(
         `Some destroyables were not destroyed during this test:\n    ${objectsToString}`
       ) as UndestroyedDestroyablesError;
