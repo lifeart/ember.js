@@ -251,6 +251,7 @@ function sharedESMConfig({ input, debugMacrosMode, includePackageMeta = false })
 
   let plugins = [
     ...(USE_GXT_NATIVE || USE_GXT_BACKEND ? [gxtBuildFlags()] : []),
+    ...(USE_GXT_BACKEND ? [gxtCollectionsOnCompatTags()] : []),
     // gxt-native: the alias boundary resolves first, and the gxt compiler sees
     // raw source (as the `enforce: 'pre'` vite plugin does in the native vite
     // config) before babel strips TypeScript.
@@ -1038,6 +1039,25 @@ function gxtNativeResolve() {
       }
       const hit = matchGxtNativeAlias(source);
       return hit ? gxtNativeFile(hit.target, source) : null;
+    },
+  };
+}
+
+// In the compat build, `@glimmer/validator`'s tracked collections run on the
+// compat backend's tags: gxt-backend/validator-vm-compat.ts re-exports them
+// (all but trackedArray, which is GXT's own), and their relative imports of
+// `../tracking` and `../validators` (key-tags.ts's too) resolve to
+// gxt-backend/validator.ts, which has the primitives they use (isTracking,
+// consumeTag, createUpdatableTag, DIRTY_TAG). The native build runs them on
+// native/validator.ts the same way (GXT_NATIVE_ALIASES).
+export function gxtCollectionsOnCompatTags() {
+  const collections = resolve(projectRoot, 'packages/@glimmer/validator/lib/collections') + '/';
+  const tags = resolve(projectRoot, 'packages/@ember/-internals/gxt-backend/validator.ts');
+  return {
+    name: 'gxt-collections-on-compat-tags',
+    resolveId(source, importer) {
+      if (source !== '../tracking' && source !== '../validators') return null;
+      return importer && importer.split('?')[0].startsWith(collections) ? tags : null;
     },
   };
 }

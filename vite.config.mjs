@@ -13,6 +13,7 @@ import {
   exposedDependencies,
   hiddenDependencies,
   gxtBuildFlags,
+  gxtCollectionsOnCompatTags,
 } from './rollup.config.mjs';
 import {
   GXT_SHIM_DIR,
@@ -121,6 +122,8 @@ export default defineConfig(({ mode }) => {
       // compile.ts imports the compat compile flags from
       // scripts/gxt-alias-map.mjs: the page gets them as constants.
       ...(useGxt ? [{ ...gxtBuildFlags(), enforce: 'pre' }] : []),
+      // `@glimmer/validator`'s tracked collections run on the compat tags.
+      ...(useGxt ? [{ ...gxtCollectionsOnCompatTags(), enforce: 'pre' }] : []),
       // Inline the build-time `__GXT_CLASSIC_COMPONENTS__` flag (default true),
       // as the rollup build does, so the test harness keeps full
       // classic-component support unless a run sets GXT_NATIVE=1 /
