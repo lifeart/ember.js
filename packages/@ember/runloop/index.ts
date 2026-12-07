@@ -52,6 +52,15 @@ function onBegin(current: DeferredActionQueues) {
 let _gxtFlushBudget = 0;
 const GXT_MAX_FLUSH_BUDGET = 20;
 
+// GXT: an error of the DOM sync at the end of a run loop. `Ember.onerror`, when
+// set, takes it, as backburner gives it an error of a queue's flush; without
+// it the error is thrown.
+function _gxtRunLoopError(error: unknown): void {
+  const onerror = onErrorTarget.onerror;
+  if (typeof onerror !== 'function') throw error;
+  onerror(error);
+}
+
 function onEnd(_current: DeferredActionQueues, next: DeferredActionQueues) {
   currentRunLoop = next;
 
@@ -65,12 +74,13 @@ function onEnd(_current: DeferredActionQueues, next: DeferredActionQueues) {
       _gxtFlushBudget = 0;
       // This is the run loop's last step. What a DOM sync threw (the one of
       // the run loop's `end` listener in base-renderer, or the one below; an
-      // error of the update it renders) is thrown from here, so it reaches the
-      // code that ran the run loop, as a render error in the run loop's render
-      // queue does.
+      // error of the update it renders) is handled here as backburner handles
+      // a render error in the run loop's render queue: `Ember.onerror`, when
+      // set, takes it and the run loop goes on; otherwise it is thrown to the
+      // code that ran the run loop.
       const _cpRL = getGxtRenderer()?.compilePipeline;
       const endError = _cpRL?.takeRunLoopEndError?.();
-      if (endError) throw endError.error;
+      if (endError) _gxtRunLoopError(endError.error);
       // Flush GXT DOM updates when the outermost run loop ends, but ONLY if
       // we're not inside a runTask call (which has its own explicit sync).
       // This ensures tracked property changes from bare run() calls (e.g.,
@@ -79,7 +89,11 @@ function onEnd(_current: DeferredActionQueues, next: DeferredActionQueues) {
       if (_cpRL?.getPendingSync?.() && !_cpRL?.getRunTaskActive?.()) {
         const syncNow = _cpRL?.syncDomNow;
         if (typeof syncNow === 'function') {
-          syncNow();
+          try {
+            syncNow();
+          } catch (error) {
+            _gxtRunLoopError(error);
+          }
         }
       }
     }
