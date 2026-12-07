@@ -575,6 +575,7 @@ import {
   dispatchLifecycleEvent,
   markLifecycleTriggerWrapper,
   callWrappedTrigger,
+  recordBlockOwner,
   type GxtHelperInstance,
 } from './manager';
 // The debug render tree node a block renders under (see debug-render-tree.ts).
@@ -14142,6 +14143,8 @@ _gxtRegisterHostHooks({
   // register its pre-destroy destructor. Skip `{{#if}}`/`{{#unless}}` branch
   // ctxs (IfCondition class instances) by the prototype discriminator.
   onRowContextCreated: (ctx: object) => {
+    // The owner the block renders its components in (manager.ts).
+    recordBlockOwner(ctx);
     const isEachRow = Object.getPrototypeOf(ctx) === Object.prototype;
     if (!isEachRow) return; // IfCondition branch scope — branch-swap teardown rides onConditionBranchSwap below
     _gxtEachRowCtxSet.add(ctx);

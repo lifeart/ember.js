@@ -147,6 +147,8 @@ import {
   // A render-tree node's identity in gxt's tree.
   COMPONENT_ID_PROPERTY as _gxtComponentIdKey,
   cId as _gxtComponentId,
+  // The owner a block provides to the render tree under it (`recordBlockOwner`).
+  getContext as _gxtGetContext,
 } from '@lifeart/gxt';
 // The members of `@lifeart/gxt` that glimmer-package call sites read through
 // the typed bridge as `gxtLib` (see the setGxtRenderer install at file EOF).
@@ -8431,6 +8433,39 @@ function _resolveEmberHelper(
 // Cache the last known owner so reactive re-evaluations (when the ambient owner
 // may be null) can still resolve components and helpers.
 let _cachedManagerOwner: any = null;
+// The owner a block (an `{{#if}}`, an `{{#each}}` row) is created in: the
+// ambient owner, or, for a block an update creates, the owner of the block it is
+// created in. gxt announces each block when it creates it (compile.ts'
+// `onRowContextCreated` host hook calls `recordBlockOwner`). An `{{#if}}`
+// provides the owner to the render tree under it (gxt's context API), as the
+// components and wrappers its branches render are below it; an `{{#each}}` row,
+// a plain object, keeps it in a WeakMap, which costs a row no context map. A
+// component that a block renders when no render sets the ambient owner (a
+// branch that renders again on an update) is created in that owner, as Glimmer
+// creates a component in the owner of its template.
+const GXT_BLOCK_OWNER: unique symbol = Symbol('@ember/gxt:block-owner');
+const _gxtRowOwners = new WeakMap<object, object>();
+
+function _gxtBlockOwner(ctx: unknown): object | undefined {
+  if (ctx === null || typeof ctx !== 'object') return undefined;
+  return (
+    _gxtRowOwners.get(ctx) ??
+    _gxtGetContext<object>(ctx as any, GXT_BLOCK_OWNER, false) ??
+    undefined
+  );
+}
+
+export function recordBlockOwner(block: object): void {
+  const ambient = getAmbientOwner();
+  const owner =
+    ambient !== null && typeof ambient === 'object'
+      ? ambient
+      : _gxtBlockOwner(_gxtLibGetParentContext());
+  if (owner === undefined) return;
+  if (Object.getPrototypeOf(block) === Object.prototype) _gxtRowOwners.set(block, owner);
+  else _gxtLibProvideContext(block as any, GXT_BLOCK_OWNER, owner);
+}
+
 export function getOwnerWithFallback(): any {
   const current = getAmbientOwner();
   if (current && !current.isDestroyed && !current.isDestroying) {
@@ -8701,7 +8736,16 @@ const $_MANAGERS = {
         curriedOwner && !curriedOwner.isDestroyed && !curriedOwner.isDestroying
           ? curriedOwner
           : null;
-      const owner = validCurriedOwner || getOwnerWithFallback() || (ctx && ctx.owner);
+      // The live ambient owner (a render sets it), else the owner of the block
+      // it is created in, else the last owner seen (which may be stale).
+      const fallback = getOwnerWithFallback();
+      const ambientIsLive = fallback != null && fallback === getAmbientOwner();
+      const owner =
+        validCurriedOwner ||
+        (ambientIsLive
+          ? fallback
+          : _gxtBlockOwner(ctx) || _gxtBlockOwner(_gxtLibGetParentContext()) || fallback) ||
+        (ctx && ctx.owner);
 
       // Handle CurriedComponent — merge curried args with invocation args
       if (komp && komp.__isCurriedComponent) {
