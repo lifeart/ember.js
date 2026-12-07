@@ -250,6 +250,7 @@ function sharedESMConfig({ input, debugMacrosMode, includePackageMeta = false })
   }
 
   let plugins = [
+    ...(USE_GXT_NATIVE || USE_GXT_BACKEND ? [gxtBuildFlags()] : []),
     // gxt-native: the alias boundary resolves first, and the gxt compiler sees
     // raw source (as the `enforce: 'pre'` vite plugin does in the native vite
     // config) before babel strips TypeScript.
@@ -1016,19 +1017,12 @@ function gxtNativeFile(target, why) {
 //     `../templates/link-to`) — vite's gxtNativeRelativeRedirect twin, sharing
 //     gxtNativeSpecifierForPath — so an intra-package edge cannot pull the real
 //     VM module back in,
-//   - native/runtime-compile.ts's `NATIVE_FLAGS` / `NATIVE_DEBUG_FLAGS` import
-//     from scripts/gxt-alias-map.mjs (the flag constants shared with the AOT
-//     compiler; DEBUG builds compile with NATIVE_DEBUG_FLAGS): the dist inlines
-//     the constants as a virtual module instead of bundling the build-script
-//     module.
 function gxtNativeResolve() {
   const packagesDir = resolve(projectRoot, 'packages') + '/';
-  const FLAGS_ID = '\0gxt-native-flags';
   return {
     name: 'gxt-native-resolve',
     resolveId(source, importer) {
       if (source.startsWith('\0')) return null;
-      if (source.endsWith('/scripts/gxt-alias-map.mjs')) return FLAGS_ID;
       if (source.startsWith('.')) {
         if (!importer) return null;
         const importerPath = importer.split('?')[0];
@@ -1045,12 +1039,33 @@ function gxtNativeResolve() {
       const hit = matchGxtNativeAlias(source);
       return hit ? gxtNativeFile(hit.target, source) : null;
     },
+  };
+}
+
+// The gxt compile flags that the runtime compiles import from
+// scripts/gxt-alias-map.mjs, the constants the build-time compile uses too:
+// native/runtime-compile.ts's NATIVE_FLAGS / NATIVE_DEBUG_FLAGS and compat
+// compile.ts's COMPAT_TEMPLATE_FLAGS / COMPAT_DEBUG_TEMPLATE_FLAGS. A dist,
+// and a vite page (vite.config.mjs), gets them as a module of constants, not
+// the build script.
+export function gxtBuildFlags() {
+  const FLAGS_ID = '\0gxt-build-flags';
+  const flags = {
+    NATIVE_FLAGS,
+    NATIVE_DEBUG_FLAGS,
+    COMPAT_TEMPLATE_FLAGS,
+    COMPAT_DEBUG_TEMPLATE_FLAGS,
+  };
+  return {
+    name: 'gxt-build-flags',
+    resolveId(source) {
+      return source.endsWith('/scripts/gxt-alias-map.mjs') ? FLAGS_ID : null;
+    },
     load(id) {
       if (id !== FLAGS_ID) return null;
-      return (
-        `export const NATIVE_FLAGS = Object.freeze(${JSON.stringify(NATIVE_FLAGS)});\n` +
-        `export const NATIVE_DEBUG_FLAGS = Object.freeze(${JSON.stringify(NATIVE_DEBUG_FLAGS)});\n`
-      );
+      return Object.entries(flags)
+        .map(([name, value]) => `export const ${name} = Object.freeze(${JSON.stringify(value)});\n`)
+        .join('');
     },
   };
 }

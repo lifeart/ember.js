@@ -351,14 +351,13 @@ export const NATIVE_DEBUG_FLAGS = Object.freeze({
 });
 
 /**
- * gxt compiler flags for the compat build's OWN templates
+ * The gxt compiler flags of the compat build's OWN templates
  * (EMBER_RENDER_BACKEND=gxt): Ember's `precompileTemplate(…)` call sites and
  * the compat backend's `templates.gts`, compiled at build time by
- * vite.config.mjs and rollup.config.mjs (isGxtCompatOwnTemplateModule). They
- * are the flags of the compat runtime compile (`precompileTemplate` in
- * gxt-backend/compile.ts), so a template compiled at build time is the one the
- * runtime compile made: a change to either must be made to both. An app's own
- * `.gjs` / `.gts` compile with the app flags of vite.config.mjs.
+ * vite.config.mjs and rollup.config.mjs (isGxtCompatOwnTemplateModule), and
+ * every template the compat runtime compile makes (`precompileTemplate` in
+ * gxt-backend/compile.ts, which imports them), so a template compiled at build
+ * time is the one the runtime compile makes.
  */
 export const COMPAT_TEMPLATE_FLAGS = Object.freeze({
   IS_GLIMMER_COMPAT_MODE: true,
@@ -367,16 +366,40 @@ export const COMPAT_TEMPLATE_FLAGS = Object.freeze({
   WITH_MODIFIER_MANAGER: true,
   WITH_CONTEXT_API: true,
   TRY_CATCH_ERROR_HANDLING: false,
+  // `{{#each}}` emits `$_eachSync` / `$_eachSyncRecycled`. Ember's synchronous
+  // DOM sync needs a row's DOM mutated before the sync inspects it; gxt's
+  // async list applies on a microtask and loses keyed rows' DOM identity. The
+  // async element destructors it defaults to serve row animations only.
   FORCE_SYNC_LIST: true,
+  // An interpolated quoted attribute emits `$_qStr([...])`, with Ember's
+  // string coercion (a Symbol or an object without toString; all-nullish →
+  // null).
   EMBER_ATTR_CONCAT: true,
+  // `{{#in-element}}`'s `insertBefore` is `$_inElement`'s 4th argument
+  // (1 = clear, 0 = append, a literal = a development assertion).
   EMBER_IN_ELEMENT: true,
+  // Glimmer's text: a template is parsed as Glimmer parses it (standalone-line
+  // and `~` whitespace control, entities decoded once) and every whitespace
+  // text node is kept, so `{{a}}⏎{{b}}` renders "a⏎b".
   EMBER_WHITESPACE: true,
+  // On in DEBUG builds (COMPAT_DEBUG_TEMPLATE_FLAGS): a helper / modifier call
+  // site passes the source paths of its arguments, the debug labels of their
+  // references ("While rendering: this.foo" in an `{{on}}` / `{{fn}}`
+  // assertion).
   EMBER_ARG_LABELS: false,
-  // The runtime compile leaves it off; the vite plugin would turn it on under
-  // WITH_EMBER_INTEGRATION.
+  // Ember's own templates read properties through the compat backend's cells;
+  // the vite plugin would turn it on under WITH_EMBER_INTEGRATION.
   EMBER_PROPERTY_TAGS: false,
   // The plugin's transform returns its result, not a promise.
   ASYNC_COMPILE_TRANSFORMS: false,
+  // EMBER_TRUSTED_HTML stays off. With it, the rehydration tests of a
+  // top-level unescaped tr / td in a tr context regress: `$_html`'s
+  // create-and-insert range conflicts with rehydration's claim-or-write model
+  // for trusted table and select content. EmberHtmlRaw stays anyway (it also
+  // keeps HTML comments, gxtHtmlCommentTransform), so the flag would only
+  // replace the content-position `{{{…}}}` lowering, and it would need
+  // `removeGxtArtifacts` (manager.ts) to keep the empty comment anchors that
+  // bound a native `$_html` range.
 });
 
 /**
@@ -385,6 +408,31 @@ export const COMPAT_TEMPLATE_FLAGS = Object.freeze({
  */
 export const COMPAT_DEBUG_TEMPLATE_FLAGS = Object.freeze({
   ...COMPAT_TEMPLATE_FLAGS,
+  EMBER_ARG_LABELS: true,
+});
+
+/**
+ * The gxt compiler flags of an app's, and the test suites', `.gjs` / `.gts` in
+ * the compat build (vite.config.mjs): Ember's (COMPAT_TEMPLATE_FLAGS), so a
+ * template means the same wherever it is compiled, and two that only an app's
+ * templates need:
+ * - EMBER_OUTLET: `{{outlet}}` renders the route outlet (`$_outlet(ctx)`, the
+ *   outlet component compile.ts registers as gxt's `outletComponent` host
+ *   hook); without it gxt reads `{{outlet}}` as a yield to the default block,
+ *   which renders nothing;
+ * - EMBER_PROPERTY_TAGS: a template's property read consumes the property's
+ *   tag, as Glimmer's getProp does, so `set()` / `notifyPropertyChange()` on
+ *   an untracked property re-render it.
+ */
+export const COMPAT_APP_FLAGS = Object.freeze({
+  ...COMPAT_TEMPLATE_FLAGS,
+  EMBER_OUTLET: true,
+  EMBER_PROPERTY_TAGS: true,
+});
+
+/** COMPAT_APP_FLAGS of a DEBUG build: argument labels on. */
+export const COMPAT_APP_DEBUG_FLAGS = Object.freeze({
+  ...COMPAT_APP_FLAGS,
   EMBER_ARG_LABELS: true,
 });
 

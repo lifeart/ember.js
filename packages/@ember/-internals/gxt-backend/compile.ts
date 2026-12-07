@@ -34,6 +34,12 @@ import {
   getViewElement as _emberGetViewElement,
 } from '@ember/-internals/views/lib/system/utils';
 import { DEBUG } from '@glimmer/env';
+// The compat compile flags, shared with the build-time compile (rollup and
+// vite inline them as a module of constants).
+import {
+  COMPAT_DEBUG_TEMPLATE_FLAGS,
+  COMPAT_TEMPLATE_FLAGS,
+} from '../../../../scripts/gxt-alias-map.mjs';
 import { ENV } from '@ember/-internals/environment';
 
 // Reports, in DEBUG, an error that an eager read for dependency tracking
@@ -12424,48 +12430,9 @@ export function precompileTemplate(
         _gxtDialectFindings
       ),
     ],
-    flags: {
-      IS_GLIMMER_COMPAT_MODE: true,
-      WITH_EMBER_INTEGRATION: true,
-      WITH_HELPER_MANAGER: true,
-      WITH_MODIFIER_MANAGER: true,
-      WITH_CONTEXT_API: true,
-      TRY_CATCH_ERROR_HANDLING: false,
-      // FORCE_SYNC_LIST: {{#each}} emits $_eachSync/$_eachSyncRecycled.
-      // Classic Ember's synchronous _gxtSyncDomNow/morph flush requires the row
-      // DOM mutated before the flush inspects it; async AsyncListComponent
-      // applies on a microtask and destroys keyed-row DOM identity. Async
-      // element destructors (the reason gxt defaults to async) only matter for
-      // row animations, which precompileTemplate templates never set up.
-      FORCE_SYNC_LIST: true,
-      // EMBER_ATTR_CONCAT: interpolated quoted attrs emit `$_qStr([...])` with
-      // Ember string-coercion semantics (Symbol/no-toString coercion,
-      // all-nullish → null).
-      EMBER_ATTR_CONCAT: true,
-      // EMBER_IN_ELEMENT: {{#in-element}} insertBefore semantics emit as
-      // $_inElement's 4th MODE arg (1=clear, 0=append, literal=dev-assert).
-      EMBER_IN_ELEMENT: true,
-      // EMBER_WHITESPACE: Glimmer's text. The template is parsed as Glimmer
-      // parses it (standalone-line and `~` whitespace control, entities
-      // decoded once) and every whitespace text node is kept, so
-      // `{{a}}⏎{{b}}` renders "a⏎b".
-      EMBER_WHITESPACE: true,
-      // EMBER_ARG_LABELS (DEBUG): a helper / modifier call site passes the
-      // source paths of its arguments, the debug labels of their references
-      // ("While rendering: this.foo" in an `{{on}}` / `{{fn}}` assertion).
-      EMBER_ARG_LABELS: DEBUG,
-      // EMBER_TRUSTED_HTML stays off. With it on, the rehydration tests for
-      // top-level unescaped tr/td inside a tr contextualElement regress:
-      // `$_html`'s create+insert range conflicts with rehydration's
-      // claim-vs-write model for trusted table/select content. EmberHtmlRaw
-      // has to stay anyway (it also backs HTML-comment preservation via
-      // gxtHtmlCommentTransform), so the flag would only replace the
-      // content-position `{{{…}}}` lowering. Turning it on also needs
-      // `removeGxtArtifacts` (manager.ts) to keep the empty comment anchors
-      // that bound a native `$_html` range: stripping them as artifacts
-      // detaches the range and the next opcode run empties it (classic
-      // components render empty).
-    },
+    // The flags Ember's own templates compile with at build time
+    // (scripts/gxt-alias-map.mjs), with the reason for each.
+    flags: { ...(DEBUG ? COMPAT_DEBUG_TEMPLATE_FLAGS : COMPAT_TEMPLATE_FLAGS) },
     // Convert PascalCase component names to kebab-case for Ember registry lookup.
     //
     // Strict-mode threaded bindings (from `scope: () => ({ Foo })`) must NOT

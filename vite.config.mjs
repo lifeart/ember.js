@@ -12,6 +12,7 @@ import {
   resolvePackages,
   exposedDependencies,
   hiddenDependencies,
+  gxtBuildFlags,
 } from './rollup.config.mjs';
 import {
   GXT_SHIM_DIR,
@@ -22,6 +23,8 @@ import {
   NATIVE_DEBUG_FLAGS,
   COMPAT_TEMPLATE_FLAGS,
   COMPAT_DEBUG_TEMPLATE_FLAGS,
+  COMPAT_APP_FLAGS,
+  COMPAT_APP_DEBUG_FLAGS,
   isGxtCompatOwnTemplateModule,
   gxtNativeAliasMatcher,
   gxtNativeSpecifierForPath,
@@ -115,6 +118,9 @@ export default defineConfig(({ mode }) => {
       // the bare identifier work in both bundlers. See types/gxt-ambient.d.ts
       // for the TS declaration.
       replaceBuildConstant('__GXT_MODE__', () => useGxt, 'pre'),
+      // compile.ts imports the compat compile flags from
+      // scripts/gxt-alias-map.mjs: the page gets them as constants.
+      ...(useGxt ? [{ ...gxtBuildFlags(), enforce: 'pre' }] : []),
       // Inline the build-time `__GXT_CLASSIC_COMPONENTS__` flag (default true),
       // as the rollup build does, so the test harness keeps full
       // classic-component support unless a run sets GXT_NATIVE=1 /
@@ -130,36 +136,9 @@ export default defineConfig(({ mode }) => {
       // Use gxt compiler for glimmer-next or templateTag for standard Ember.
       // Under WITH_EMBER_INTEGRATION the decorators it lowers import
       // decorator-transforms' runtime, as the babel pass makes plain modules do
-      // (no `dt7948` global).
-      // It also turns EMBER_PROPERTY_TAGS on there: a template's property read
-      // consumes the property's tag (Glimmer's getProp), so `set()` /
-      // `notifyPropertyChange()` on an untracked property re-render it.
-      // EMBER_WHITESPACE: a template's text is Glimmer's (standalone-line and
-      // `~` whitespace control, entities decoded once, whitespace text kept),
-      // as the runtime compile (gxt-backend/compile.ts) has it.
-      ...(useGxt
-        ? isolateTestCompileErrors(
-            gxtCompatCompiler(mode, {
-              flags: {
-                WITH_EMBER_INTEGRATION: true,
-                WITH_HELPER_MANAGER: true,
-                WITH_MODIFIER_MANAGER: true,
-                TRY_CATCH_ERROR_HANDLING: false,
-                EMBER_WHITESPACE: true,
-                // A helper / modifier call site passes its arguments' source
-                // paths: their references' debug labels (DEBUG).
-                EMBER_ARG_LABELS: true,
-                // `{{outlet}}` renders the route outlet: it compiles to
-                // `$_outlet(ctx)`, which renders the outlet component the
-                // compat backend registers as gxt's `outletComponent` host
-                // hook (compile.ts). Without it gxt reads `{{outlet}}` as a
-                // default-block yield, which renders nothing, so an app's
-                // `application.gjs` rendered none of its child routes.
-                EMBER_OUTLET: true,
-              },
-            })
-          )
-        : [templateTag()]),
+      // (no `dt7948` global). The test suites' `.gjs` / `.gts` compile with the
+      // compat app flags (scripts/gxt-alias-map.mjs COMPAT_APP_FLAGS).
+      ...(useGxt ? isolateTestCompileErrors(gxtCompatCompiler(mode)) : [templateTag()]),
       // Give GXT-compiled templates the Ember wrappers of $_tag,
       // $_maybeHelper and $_dc: imported straight from GXT they would bypass
       // Ember's container-based helper/component resolution.
@@ -464,7 +443,7 @@ function isolateTestCompileErrors(plugins) {
 
 /**
  * The gxt compiler of the compat build. An app's and the test suites'
- * `.gjs` / `.gts` compile with the app flags (`appOptions`). Ember's own
+ * `.gjs` / `.gts` compile with the app flags (COMPAT_APP_FLAGS). Ember's own
  * templates (isGxtCompatOwnTemplateModule: the `precompileTemplate(…)` call
  * sites of its modules, gxt-backend's `templates.gts`) compile with the flags
  * of the compat runtime compile (COMPAT_TEMPLATE_FLAGS): a call site's template
@@ -473,23 +452,29 @@ function isolateTestCompileErrors(plugins) {
  * the app compiler's `config` hook (its `define` of the gxt runtime build
  * constants) and a `transform` that hands each module to its compiler.
  */
-function gxtCompatCompiler(mode, appOptions) {
-  const app = compiler(mode, appOptions);
-  const ownFlags = mode === 'development' ? COMPAT_DEBUG_TEMPLATE_FLAGS : COMPAT_TEMPLATE_FLAGS;
+function gxtCompatCompiler(mode) {
+  const debug = mode === 'development';
+  const appFlags = debug ? COMPAT_APP_DEBUG_FLAGS : COMPAT_APP_FLAGS;
+  const ownFlags = debug ? COMPAT_DEBUG_TEMPLATE_FLAGS : COMPAT_TEMPLATE_FLAGS;
+  const app = compiler(mode, { flags: { ...appFlags } });
   const own = compiler(mode, {
     flags: { ...ownFlags },
     precompileTemplate: true,
     disableHMR: true,
   });
-  // vite runs the `config` hook of `app` only; this one merges `own`'s flags.
-  const define = own.config({}, { mode, command: 'build' })?.define ?? {};
-  const drift = Object.entries(ownFlags).filter(([flag, value]) => define[flag] !== value);
-  if (drift.length > 0) {
-    throw new Error(
-      `[gxt] the gxt compiler plugin did not take COMPAT_TEMPLATE_FLAGS (${drift
-        .map(([flag]) => flag)
-        .join(', ')})`
-    );
+  // The plugin merges its flags in its `config` hook (and returns their
+  // `define` map); vite runs the hook of `app` only.
+  for (const [plugin, flags, name] of [
+    [app, appFlags, 'COMPAT_APP_FLAGS'],
+    [own, ownFlags, 'COMPAT_TEMPLATE_FLAGS'],
+  ]) {
+    const define = plugin.config({}, { mode, command: 'build' })?.define ?? {};
+    const drift = Object.entries(flags).filter(([flag, value]) => define[flag] !== value);
+    if (drift.length > 0) {
+      throw new Error(
+        `[gxt] the gxt compiler plugin did not take ${name} (${drift.map(([flag]) => flag).join(', ')})`
+      );
+    }
   }
   const packagesDir = resolve(projectRoot, 'packages') + '/';
   return {

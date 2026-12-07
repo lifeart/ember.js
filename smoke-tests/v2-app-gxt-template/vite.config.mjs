@@ -62,22 +62,31 @@ export default defineConfig(({ mode }) => ({
     // The plugin also `define`s the GXT build-flag identifiers
     // (WITH_CONTEXT_API, IS_DEV_MODE, …) that the prebuilt @lifeart/gxt dist
     // chunks reference, so no manual define block is needed.
-    // With WITH_EMBER_INTEGRATION the decorators the compiler lowers in
+    // The flags are the compat app flags (COMPAT_APP_FLAGS in the repo's
+    // scripts/gxt-alias-map.mjs; tests/node/compat-app-flags-test.cjs keeps
+    // them equal): Ember's own templates' flags, so a template means the same
+    // in the app and in Ember, with `{{outlet}}` rendering the route outlet and
+    // a template's property read consuming the property's tag, as Glimmer's
+    // does. With WITH_EMBER_INTEGRATION the decorators the compiler lowers in
     // .gjs/.gts (`@tracked`, `@action`, `@service`) import
     // decorator-transforms' runtime, as an Embroider app's babel config makes
-    // them (the app lists `decorator-transforms`; no `dt7948` global), and a
-    // template's property read consumes the property's tag, as Glimmer's
-    // does: `set()` / `notifyPropertyChange()` on a plain (untracked)
-    // property re-render it. EMBER_WHITESPACE: a template's text is
-    // Glimmer's (standalone-line and `~` whitespace control, entities decoded
-    // once, whitespace text kept).
+    // them (the app lists `decorator-transforms`; no `dt7948` global).
     compiler(mode, {
       flags: {
+        IS_GLIMMER_COMPAT_MODE: true,
         WITH_EMBER_INTEGRATION: true,
         WITH_HELPER_MANAGER: true,
         WITH_MODIFIER_MANAGER: true,
+        WITH_CONTEXT_API: true,
         TRY_CATCH_ERROR_HANDLING: false,
+        FORCE_SYNC_LIST: true,
+        EMBER_ATTR_CONCAT: true,
+        EMBER_IN_ELEMENT: true,
         EMBER_WHITESPACE: true,
+        EMBER_ARG_LABELS: false,
+        EMBER_PROPERTY_TAGS: true,
+        ASYNC_COMPILE_TRANSFORMS: false,
+        EMBER_OUTLET: true,
       },
     }),
     emberSourceResolver(),
