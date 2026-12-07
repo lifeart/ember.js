@@ -1,0 +1,240 @@
+name: Classic dist diff (scratch)
+
+# SCRATCH ONLY - never lands. Builds the classic rollup dist (dist/prod and
+# dist/dev) at:
+#   MAIN    upstream main (the series' base)
+#   REF     the series' first commit: MAIN + the build tooling only, so main's
+#           source built as the series builds it (prod drops comments)
+#   TIP     the series' head (HEAD^; HEAD is the scratch trigger commit)
+#   OLDREF  the old series' first commit (the old base + the build tooling)
+#   H       the old series' head
+# and reports, for prod and dev, the line bag (order-independent,
+# import/export lines ignored) of REF -> TIP and of OLDREF -> H, the lines
+# where the two bags differ (a difference H did not have), the normalized
+# diff of REF -> TIP, and the diff -r / line bag of MAIN -> TIP.
+# Everything lands in the `classic-dist-diff` artifact; the job fails only on
+# a failed build of MAIN, REF or TIP.
+
+on:
+  push:
+    branches:
+      - ci-scratch-simplify3-dist
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MAIN: '4c31bb5e030e97998463f9c62e39631fca0adb18'
+  OLDREF: 'f55c33d373'
+  H: '85a7d0642e'
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  dist-diff:
+    name: classic dist, main vs series head
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Fetch the old series
+        run: git fetch --no-tags origin '+refs/heads/glimmer-next-fresh:refs/remotes/origin/glimmer-next-fresh' || echo "::warning::the old series could not be fetched"
+      - uses: ./.github/actions/setup
+      - name: Write the helpers
+        run: |
+          cat > "$RUNNER_TEMP/normalize.mjs" <<'JS'
+          // node normalize.mjs <src> <dst>: copy a dist tree, renaming each
+          // shared chunk `<name>-<hash>.js` to `<name>~<sha1 of its export line>.js`
+          // and rewriting the references to it.
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import crypto from 'node:crypto';
+          const [src, dst] = process.argv.slice(2);
+          const files = [];
+          (function walk(d) {
+            for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+              const p = path.join(d, e.name);
+              if (e.isDirectory()) walk(p);
+              else files.push(p);
+            }
+          })(src);
+          files.sort();
+          const rename = new Map();
+          const used = new Set();
+          for (const f of files) {
+            const base = path.basename(f);
+            const m = /^(.*)-([A-Za-z0-9_-]{8})\.js$/.exec(base);
+            if (!m || !f.includes(`${path.sep}shared-chunks${path.sep}`)) continue;
+            const text = fs.readFileSync(f, 'utf8');
+            const exp = (text.match(/^export \{[^\n]*$/m) || [''])[0];
+            const key = `${m[1]}~${crypto.createHash('sha1').update(exp).digest('hex').slice(0, 8)}`;
+            let k = key;
+            for (let i = 1; used.has(k); i++) k = `${key}_${i}`;
+            used.add(k);
+            rename.set(base, `${k}.js`);
+          }
+          const names = [...rename.keys()].sort((a, b) => b.length - a.length);
+          for (const f of files) {
+            let text = fs.readFileSync(f, 'utf8');
+            for (const n of names) if (text.includes(n)) text = text.split(n).join(rename.get(n));
+            const rel = path.relative(src, f);
+            const b = path.basename(f);
+            const outRel = rename.has(b) ? path.join(path.dirname(rel), rename.get(b)) : rel;
+            const out = path.join(dst, outRel);
+            fs.mkdirSync(path.dirname(out), { recursive: true });
+            fs.writeFileSync(out, text);
+          }
+          JS
+          cat > "$RUNNER_TEMP/size.mjs" <<'JS'
+          // node size.mjs <dir>: raw / gzip / brotli of the sorted *.js files
+          // concatenated (scripts/bundle-size-check.mjs's measurement).
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import { gzipSync, brotliCompressSync } from 'node:zlib';
+          const files = [];
+          (function walk(d) {
+            for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+              const p = path.join(d, e.name);
+              if (e.isDirectory()) walk(p);
+              else if (e.isFile() && e.name.endsWith('.js')) files.push(p);
+            }
+          })(process.argv[2]);
+          const buf = Buffer.concat(files.sort().map((f) => fs.readFileSync(f)));
+          console.log(`${buf.byteLength} ${gzipSync(buf).byteLength} ${brotliCompressSync(buf).byteLength}`);
+          JS
+          cat > "$RUNNER_TEMP/linebag.py" <<'PY'
+          # python3 linebag.py <a> <b>: lines of b's *.js files not in a's and
+          # the reverse, as multisets; import/export lines are ignored.
+          import sys, os, re
+          from collections import Counter
+          def bag(root):
+              c = Counter()
+              for dp, dn, fn in os.walk(root):
+                  for f in fn:
+                      if not f.endswith('.js'):
+                          continue
+                      for line in open(os.path.join(dp, f), encoding='utf8'):
+                          s = line.strip()
+                          if not s:
+                              continue
+                          if re.match(r"^(import |export \{|export \*|\} from |from ')", s):
+                              continue
+                          if re.match(r"^import\s*'", s):
+                              continue
+                          c[s] += 1
+              return c
+          a = bag(sys.argv[1]); b = bag(sys.argv[2])
+          rem = a - b; add = b - a
+          print(f'# removed lines: {sum(rem.values())}, added lines: {sum(add.values())}')
+          for k, v in sorted(rem.items()):
+              print(f'- {v}x {k}')
+          for k, v in sorted(add.items()):
+              print(f'+ {v}x {k}')
+          PY
+          cat > "$RUNNER_TEMP/bagdiff.py" <<'PY'
+          # python3 bagdiff.py <linebag A> <linebag B>: the lines of linebag
+          # B (a "+ Nx line" / "- Nx line" listing) that linebag A does not
+          # have, and the reverse, per sign.
+          import sys, re
+          from collections import Counter
+          def read(p):
+              c = Counter()
+              for line in open(p, encoding='utf8'):
+                  m = re.match(r'^([+-]) (\d+)x (.*)$', line.rstrip('\n'))
+                  if m:
+                      c[(m.group(1), m.group(3))] += int(m.group(2))
+              return c
+          a = read(sys.argv[1]); b = read(sys.argv[2])
+          only_b = b - a; only_a = a - b
+          print(f'# only in {sys.argv[2]}: {sum(only_b.values())}, only in {sys.argv[1]}: {sum(only_a.values())}')
+          for (sign, k), v in sorted(only_b.items()):
+              print(f'NEW {sign} {v}x {k}')
+          for (sign, k), v in sorted(only_a.items()):
+              print(f'GONE {sign} {v}x {k}')
+          PY
+      - name: Build and compare
+        run: |
+          set +e
+          set -uo pipefail
+          OUT="$RUNNER_TEMP/dist-diff"
+          mkdir -p "$OUT"
+          head="$(git rev-parse HEAD)"
+          TIP="$(git rev-parse HEAD^)"
+          REF="$(git rev-list --reverse "$MAIN..$TIP" | head -1)"
+          OLDREF="$(git rev-parse "$OLDREF")"
+          H="$(git rev-parse "$H")"
+          {
+            echo "MAIN $MAIN"; echo "REF $REF"; echo "TIP $TIP"; echo "OLDREF $OLDREF"; echo "H $H"
+            git log --oneline "$MAIN..HEAD"
+          } | tee "$OUT/commits.txt"
+          build() { # <label> <commit> <required>
+            echo "::group::build $1 $2"
+            git checkout -q --force "$2"
+            rm -rf dist
+            if ! npx rollup --config rollup.config.mjs > "$OUT/$1.build.log" 2>&1; then
+              tail -80 "$OUT/$1.build.log"
+              echo "::endgroup::"
+              if [ "$3" = required ]; then
+                echo "::error::classic build failed at $1 $2"
+                exit 1
+              fi
+              echo "[dist-diff] build of $1 failed"
+              return 1
+            fi
+            mv dist "$OUT/$1"
+            for t in prod dev; do
+              echo "[size] $1 $t $(node "$RUNNER_TEMP/size.mjs" "$OUT/$1/$t")" | tee -a "$OUT/sizes.txt"
+            done
+            node "$RUNNER_TEMP/normalize.mjs" "$OUT/$1" "$OUT/norm-$1"
+            echo "::endgroup::"
+          }
+          build MAIN "$MAIN" required
+          build REF "$REF" required
+          build TIP "$TIP" required
+          have_h=1
+          build OLDREF "$OLDREF" optional || have_h=0
+          build H "$H" optional || have_h=0
+          git checkout -q --force "$head"
+          bag() { # <from> <to> <dist>
+            python3 "$RUNNER_TEMP/linebag.py" "$OUT/norm-$1/$3" "$OUT/norm-$2/$3" > "$OUT/$1-$2.$3.linebag.txt"
+            echo "[linebag] $1 -> $2 dist/$3: $(head -1 "$OUT/$1-$2.$3.linebag.txt")"
+          }
+          for t in prod dev; do
+            diff -rq "$OUT/norm-REF/$t" "$OUT/norm-TIP/$t" > "$OUT/REF-TIP.$t.files.txt"
+            echo "[dist-diff] REF -> TIP dist/$t: $(grep -c '' "$OUT/REF-TIP.$t.files.txt") normalized file(s) differ"
+            diff -ru "$OUT/norm-REF/$t" "$OUT/norm-TIP/$t" > "$OUT/REF-TIP.$t.norm.diff"
+            echo "[dist-diff] REF -> TIP dist/$t: $(grep -c '' "$OUT/REF-TIP.$t.norm.diff") normalized diff line(s)"
+            bag REF TIP "$t"
+            bag MAIN TIP "$t"
+            bag MAIN REF "$t"
+            if [ "$have_h" = 1 ]; then
+              bag OLDREF H "$t"
+              python3 "$RUNNER_TEMP/bagdiff.py" "$OUT/OLDREF-H.$t.linebag.txt" "$OUT/REF-TIP.$t.linebag.txt" > "$OUT/vs-H.$t.txt"
+              echo "[vs-H] dist/$t: $(head -1 "$OUT/vs-H.$t.txt")"
+              echo "::group::dist/$t line-bag difference, REF -> TIP against OLDREF -> H"
+              head -300 "$OUT/vs-H.$t.txt"
+              echo "::endgroup::"
+            fi
+            echo "::group::dist/$t line bag REF -> TIP"
+            head -400 "$OUT/REF-TIP.$t.linebag.txt"
+            echo "::endgroup::"
+            echo "::group::dist/$t normalized diff REF -> TIP"
+            head -1500 "$OUT/REF-TIP.$t.norm.diff"
+            echo "::endgroup::"
+          done
+          rm -rf "$OUT"/norm-*
+          ls "$OUT"
+          exit 0
+      - name: Upload the diffs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: classic-dist-diff
+          path: ${{ runner.temp }}/dist-diff/
+          if-no-files-found: warn
