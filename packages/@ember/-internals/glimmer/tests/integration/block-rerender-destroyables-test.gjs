@@ -134,6 +134,7 @@ module('block rerender destroyables', function () {
       await settled();
     } finally {
       setOnerror(undefined);
+      assert.ok(false, `PROBE made=${JSON.stringify(globalThis.__probeNodeMade)} destroyed=${JSON.stringify(globalThis.__probeNodeDestroyed)}`);
       assertDestroyablesDestroyed();
     }
 

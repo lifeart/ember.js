@@ -10596,9 +10596,15 @@ function _gxtComponentNode(delegate: any, component: any): any {
       blockDestroyed: false,
     };
     _gxtRegisterDestructor(node, () => {
+      // PROBE (scratch only)
+      ((globalThis as any).__probeNodeDestroyed ??= []).push(
+        `${component?.constructor?.name}:syncing=${getGxtRenderer()?.compilePipeline.isSyncing?.()}`
+      );
       _queueComponentOfDestroyedBlock(entry);
       _gxtDestroyComponentsOfDestroyedBlocksOutsideSync();
     });
+    // PROBE (scratch only)
+    ((globalThis as any).__probeNodeMade ??= []).push(`${component?.constructor?.name}:${String(node[_gxtComponentIdKey])}`);
   }
   return node;
 }
