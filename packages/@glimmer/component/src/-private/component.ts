@@ -237,7 +237,7 @@ export default class GlimmerComponent<S = unknown> {
   constructor(owner: unknown, args: Args<S>) {
     if (DEBUG && !(owner !== null && typeof owner === 'object' && ARGS_SET.has(args))) {
       throw new Error(
-        `You must pass both the owner and args to super() in your component: ${this.constructor.name}. You can pass them directly, or use ...arguments to pass all arguments through.`
+        `You must pass both the owner and args to super() in your component: ${this.constructor.name}. PROBE owner=${owner === null ? 'null' : typeof owner}/${(owner as any)?.constructor?.name} argsRegistered=${ARGS_SET.has(args)} args=${typeof args} stack: ${String(new Error().stack).split('\n').slice(2, 16).map((l) => l.trim().replace(/https?:\/\/localhost:\d+/, '')).join(' <- ')}`
       );
     }
 
