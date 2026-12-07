@@ -341,11 +341,16 @@ function isRawGxtTemplateFn(value: unknown): value is (...args: unknown[]) => un
 /**
  * A template object (`render(ctx, parentElement)`) for a raw gxt template
  * function: rendered as a gxt component by gxt's own `renderComponent`, with
- * the render context's args. A re-render or the entry's destruction tears the
- * previous gxt component tree down first.
+ * the render context's args, under a gxt root of its own. gxt hangs the blocks
+ * the template renders (an `{{#if}}`, an `{{#each}}`) and what they render off
+ * the root the template renders under, not off the component, so the root is
+ * the render's: a re-render or the entry's destruction tears down the previous
+ * component and its root, and with them every component the blocks rendered.
+ * (Under the shared gxt root they lived as long as the page.)
  */
 function rawGxtTemplate(fn: (...args: unknown[]) => unknown, entry: GxtRenderEntry) {
   let rendered: unknown = null;
+  let root: object | null = null;
   const teardown = () => {
     if (rendered !== null) {
       const previous = rendered;
@@ -353,13 +358,23 @@ function rawGxtTemplate(fn: (...args: unknown[]) => unknown, entry: GxtRenderEnt
       entry.renderedTree = null;
       destroyElementSync(previous);
     }
+    if (root !== null) {
+      const previousRoot = root;
+      root = null;
+      GXT_RENDER_ROOTS.delete(previousRoot);
+      destroyElementSync(previousRoot);
+    }
   };
   entry.teardownRendered = teardown;
   return {
     render(ctx: any, parentElement: Element) {
       teardown();
-      rendered = _gxtLib().renderComponent(fn, {
-        owner: ensureGxtContext(),
+      const lib = _gxtLib();
+      root = lib.createRoot(document) as object;
+      lib.provideContext(root, lib.RENDERING_CONTEXT, getGxtDomApi());
+      GXT_RENDER_ROOTS.add(root);
+      rendered = lib.renderComponent(fn, {
+        owner: root,
         args: ctx?.args ?? {},
         element: parentElement,
         nextSibling: null,
