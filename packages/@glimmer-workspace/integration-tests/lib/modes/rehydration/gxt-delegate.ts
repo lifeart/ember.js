@@ -51,6 +51,7 @@ import type { TestOwner } from '../owner';
 import { replaceHTML, toInnerHTML } from '../../dom/simple-utils';
 import { defineTestModifier } from '../../modifiers';
 import { teardownOwners } from '../owner';
+import { COPY_PREFIX } from '../../test-helpers/gxt-unsupported';
 
 // Why a test of the rehydration suites cannot run under GXT, by suite name
 // (the test class's `suiteName`) and test name.
@@ -104,8 +105,6 @@ const GXT_UNSUPPORTED: Record<string, Record<string, string>> = {
     'Dynamic selected options': SELECTED_SERIALIZATION,
     'a selected option rehydrates over an older server\'s selected="true"': LEGACY_SELECTED,
     'Dynamic multi-select': SELECTED_SERIALIZATION,
-    'curly invocation of a classic Component: multiple invocations': STATS,
-    'curly invocation of a classic Component: mismatched multiple invocations': STATS,
     'curly invocation of a Glimmer component: multiple invocations': STATS,
     'curly invocation of a Glimmer component: mismatched multiple invocations': STATS,
     '{{component}} invocation: component invocations': STATS,
@@ -141,11 +140,16 @@ const GXT_UNSUPPORTED: Record<string, Record<string, string>> = {
     'can rehydrate from non starting blocks': PARTIAL,
     'can rehydrate multiple call sites': PARTIAL,
   },
+  // `main`'s copy of the classic Component tests of the `rehydration` suite.
+  'rehydration: classic Component': {
+    'curly invocation of a classic Component: multiple invocations': STATS,
+    'curly invocation of a classic Component: mismatched multiple invocations': STATS,
+  },
 };
 
 /** The reason `testName` of `suiteName` cannot run under GXT, if listed. */
 export function gxtUnsupportedReason(suiteName: string, testName: string): string | undefined {
-  const suite = GXT_UNSUPPORTED[suiteName];
+  const suite = GXT_UNSUPPORTED[suiteName.replace(COPY_PREFIX, '')];
   return suite && Object.prototype.hasOwnProperty.call(suite, testName)
     ? suite[testName]
     : undefined;

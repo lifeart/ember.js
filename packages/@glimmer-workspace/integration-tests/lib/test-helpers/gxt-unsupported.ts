@@ -35,7 +35,9 @@ const GXT_VM_ONLY: Record<string, Record<string, string>> = {
   },
 };
 
-const COPY_PREFIX = /^(?:non-strict-mode-templates|without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES): /;
+/** The prefix of the names of `main`'s copies of the suites. */
+export const COPY_PREFIX =
+  /^(?:non-strict-mode-templates|without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES): /;
 
 /** The reason `testName` of `suiteName` checks Glimmer VM internals, if listed. */
 export function gxtVmOnlyReason(suiteName: string, testName: string): string | undefined {
