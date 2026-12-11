@@ -10,7 +10,12 @@
  *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
-import { moduleFor, RenderingTestCase, runTask } from 'internal-test-helpers';
+import {
+  moduleFor,
+  RenderingTestCase,
+  runTask,
+  expectClassicComponentDeprecation,
+} from 'internal-test-helpers';
 import { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -108,6 +113,7 @@ moduleFor(
     }
 
     ['@test a classic invocation rendered after a re-render gets its own instance']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       this.registerClassicShowArg(instances);
 
@@ -131,6 +137,7 @@ moduleFor(
     }
 
     ['@test a classic invocation in the other branch of an {{#if}} gets its own instance']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       this.registerClassicShowArg(instances);
 
@@ -161,6 +168,7 @@ moduleFor(
     }
 
     ['@test a classic row added after a re-render gets its own instance']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       this.registerClassicShowArg(instances);
 
@@ -191,6 +199,7 @@ moduleFor(
     }
 
     ['@test a classic row of another {{#each}} over the same items gets its own instance']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       this.registerClassicShowArg(instances);
 
@@ -215,6 +224,7 @@ moduleFor(
     }
 
     ['@test a {{component}} invocation rendered after a re-render gets its own classic instance']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       this.registerClassicShowArg(instances);
 
@@ -238,6 +248,7 @@ moduleFor(
     }
 
     ['@test a {{component}} invocation in the other branch of an {{#if}} gets its own classic instance']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       this.registerClassicShowArg(instances);
 
@@ -261,6 +272,7 @@ moduleFor(
     }
 
     ['@test a {{component}} row of another {{#each}} over the same items gets its own classic instance']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       this.registerClassicShowArg(instances);
 
@@ -285,6 +297,7 @@ moduleFor(
     }
 
     ['@test a classic block invocation rendered after a re-render gets its own instance']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       this.registerClassicShowArg(instances);
 
@@ -309,6 +322,7 @@ moduleFor(
     }
 
     ['@test a curried classic component invoked with angle brackets after a re-render gets its own instance']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       this.registerClassicShowArg(instances);
 
@@ -332,6 +346,7 @@ moduleFor(
     }
 
     ['@test a classic block invocation rendered after a re-render renders its own arguments']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       this.registerClassicShowArg(instances);
       this.owner.register(
@@ -384,6 +399,7 @@ moduleFor(
     }
 
     ['@test a classic component rendered by {{x}} is updated when a curried argument changes']() {
+      expectClassicComponentDeprecation();
       let hooks: string[] = [];
       let instances: ClassicComponent[] = [];
       this.owner.register(
@@ -425,6 +441,7 @@ moduleFor(
     }
 
     ['@test a Glimmer component rendered by {{x}} is updated when a curried argument changes']() {
+      expectClassicComponentDeprecation();
       let instances: Component<{ value: string }>[] = [];
       this.owner.register(
         'component:show-arg',
@@ -504,6 +521,7 @@ moduleFor(
     }
 
     ['@test two regions rendered by updates get their own classic instances']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       let hooks: string[] = [];
       this.registerClassicShowArg(instances, hooks);
@@ -530,6 +548,7 @@ moduleFor(
     }
 
     ['@test a region destroys the classic component of the curried value it replaces']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       let hooks: string[] = [];
       this.registerClassicShowArg(instances, hooks);
@@ -588,6 +607,7 @@ moduleFor(
     }
 
     ['@test a region destroys a tagless classic component of another definition it replaces']() {
+      expectClassicComponentDeprecation();
       let hooks: string[] = [];
       for (let name of ['first', 'second']) {
         this.owner.register(
@@ -618,6 +638,7 @@ moduleFor(
     }
 
     ['@test a region destroys the component it replaces with text']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       let hooks: string[] = [];
       this.registerClassicShowArg(instances, hooks);
@@ -636,6 +657,7 @@ moduleFor(
     }
 
     ['@test the component a region renders after a change leaves with the region']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       let hooks: string[] = [];
       this.registerClassicShowArg(instances, hooks);
@@ -664,6 +686,7 @@ moduleFor(
     }
 
     ['@test a region in an element destroys the component of the curried value it replaces']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       let hooks: string[] = [];
       this.registerClassicShowArg(instances, hooks);
@@ -687,6 +710,7 @@ moduleFor(
     }
 
     ['@test a let-bound curried classic component in an element is updated when a curried argument changes']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       let hooks: string[] = [];
       this.registerClassicShowArg(instances, hooks);
@@ -706,6 +730,7 @@ moduleFor(
     }
 
     ['@test a let-bound curried classic component is updated when a curried argument changes']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       let hooks: string[] = [];
       this.registerClassicShowArg(instances, hooks);
@@ -724,6 +749,7 @@ moduleFor(
     }
 
     ['@test a curried classic component of a yielded (hash) is updated when a curried argument changes']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       let hooks: string[] = [];
       this.registerClassicShowArg(instances, hooks);
@@ -780,6 +806,7 @@ moduleFor(
     }
 
     ['@test a block renders the component of a yielded (if) curried value and replaces it']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       let hooks: string[] = [];
       this.registerClassicShowArg(instances, hooks);
@@ -809,6 +836,7 @@ moduleFor(
     }
 
     ['@test a block renders a yielded (if) value that changes from a curried component to text']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       let hooks: string[] = [];
       this.registerClassicShowArg(instances, hooks);
@@ -830,6 +858,7 @@ moduleFor(
     }
 
     ['@test a block renders the component of a yielded (component this.name) and follows the name']() {
+      expectClassicComponentDeprecation();
       let hooks: string[] = [];
       for (let name of ['first', 'second']) {
         this.owner.register(
@@ -868,6 +897,7 @@ moduleFor(
     }
 
     ['@test a block renders the component of a yielded (if) curried value in an element']() {
+      expectClassicComponentDeprecation();
       let instances: ClassicComponent[] = [];
       let hooks: string[] = [];
       this.registerClassicShowArg(instances, hooks);

@@ -1,5 +1,7 @@
 import { createRoot, setParentContext, $SLOTS_SYMBOL } from '@lifeart/gxt';
 import { getGxtRenderer, getAmbientOwner, setAmbientOwner, GXT_ARGS_SYMBOL } from './gxt-bridge';
+import { hasInternalComponentManager } from './manager';
+import { renderRouteComponent } from './outlet';
 
 /**
  * EmberMountElement - Custom HTML element for Ember's {{mount}} helper.
@@ -159,6 +161,10 @@ class EmberMountElement extends HTMLElement {
       try {
         if (typeof tpl?.render === 'function') {
           tpl.render(renderContext, this);
+          this._rendered = true;
+        } else if (hasInternalComponentManager(tpl)) {
+          // An engine whose application template is a component.
+          renderRouteComponent(tpl, engineInstance, controller?.model, controller, this);
           this._rendered = true;
         } else if (typeof tpl === 'function') {
           const resolved = tpl(engineInstance);

@@ -1777,6 +1777,63 @@ export interface GxtAssertFindings {
   // order (see `gxtInElementIds`). Not an assert: compile.ts gives the list to
   // `$_inElement` as the fallback ids of the template's renders.
   inElementIds: string[];
+  // The first repeated attribute, component argument or named argument (see
+  // `gxtDuplicateNamesAssert`): its message and the repeat's source span.
+  duplicateName?: { message: string; loc: unknown } | null;
+}
+
+/**
+ * A repeated attribute (`<div title="a" title="b">`), component argument
+ * (`<Foo @a={{1}} @a={{2}} />`) or named argument (`{{h a=1 a=2}}`, in a
+ * block, a sub-expression or a modifier too) is a syntax error, as Glimmer's
+ * normalization makes it: which occurrence would win depends on the runtime,
+ * not the template. Read-only visitor; records the first repeat into
+ * `findings`, and `precompileTemplate` throws the syntax error.
+ */
+function gxtDuplicateNamesAssert(findings: GxtAssertFindings) {
+  const record = (entries: { name: string; loc: unknown }[], message: (name: string) => string) => {
+    if (findings.duplicateName) return;
+    const seen = new Set<string>();
+    for (const { name, loc } of entries) {
+      if (seen.has(name)) {
+        findings.duplicateName = { message: message(name), loc };
+        return;
+      }
+      seen.add(name);
+    }
+  };
+  const argument = (name: string) =>
+    `Duplicate named argument \`${name}\`. A named argument can only be passed once`;
+  const hash = (node: any) =>
+    record(
+      (node.hash?.pairs ?? []).map((pair: any) => ({ name: pair.key, loc: pair.loc })),
+      argument
+    );
+  return function (_env: GxtAstEnv) {
+    return {
+      name: 'ember-gxt-assert-duplicate-names',
+      visitor: {
+        ElementNode(node: any): void {
+          const attributes = (node.attributes as any[])
+            .filter((attr) => attr.name !== '...attributes')
+            .map((attr) => ({ name: attr.name as string, loc: attr.loc }));
+          record(
+            attributes.filter(({ name }) => name[0] !== '@'),
+            (name) =>
+              `Duplicate attribute \`${name}\`. An element can only have one attribute with a given name`
+          );
+          record(
+            attributes.filter(({ name }) => name[0] === '@'),
+            argument
+          );
+        },
+        MustacheStatement: hash,
+        BlockStatement: hash,
+        SubExpression: hash,
+        ElementModifierStatement: hash,
+      },
+    };
+  };
 }
 
 /**
@@ -2151,6 +2208,7 @@ export function buildGxtDialectTransforms(
     inElementIds: [],
   };
   const transforms: GxtAstTransform[] = [
+    gxtDuplicateNamesAssert(findings) as unknown as GxtAstTransform,
     gxtDottedTagAssert(findings, scopeValueNames) as unknown as GxtAstTransform,
     gxtInElementIds(findings, scopeValueNames) as unknown as GxtAstTransform,
     gxtTextAreaTypoAssert(findings) as unknown as GxtAstTransform,

@@ -301,7 +301,7 @@ moduleFor(
             controller = this;
           }
 
-          url = 'javascript:alert(1)';
+          @tracked url = 'javascript:alert(1)';
         }
       );
 
@@ -310,10 +310,12 @@ moduleFor(
       let background = () => this.element.querySelector('a').getAttribute('background');
       assert.strictEqual(background(), 'unsafe:javascript:alert(1)');
 
-      runTask(() => set(controller, 'url', 'https://emberjs.com/'));
+      controller.url = 'https://emberjs.com/';
+      await settled();
       assert.strictEqual(background(), 'https://emberjs.com/');
 
-      runTask(() => set(controller, 'url', 'vbscript:alert(1)'));
+      controller.url = 'vbscript:alert(1)';
+      await settled();
       assert.strictEqual(background(), 'unsafe:vbscript:alert(1)');
     }
   }

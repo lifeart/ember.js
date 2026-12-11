@@ -27,6 +27,18 @@ export function routeWrapperTemplate(RouteWrapper: object) {
 }
 
 /**
+ * A route, or a mounted engine, whose template is a component: the component,
+ * invoked with the level's model and controller (the render's `this`), as
+ * Glimmer invokes it.
+ */
+export function routeComponentTemplate(RouteComponent: object) {
+  return <template><RouteComponent
+      @model={{this.model}}
+      @controller={{this.controller}}
+    /></template>;
+}
+
+/**
  * A component compiled at build time and resolved by name: its invoker
  * (manager.ts `_gxtBuildTimeInvoker`), handed the invocation's arguments and
  * attributes.

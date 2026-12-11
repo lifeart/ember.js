@@ -11,7 +11,12 @@
  *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
-import { moduleFor, RenderingTestCase, runTask } from 'internal-test-helpers';
+import {
+  moduleFor,
+  RenderingTestCase,
+  runTask,
+  expectClassicComponentDeprecation,
+} from 'internal-test-helpers';
 import { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { modifierCapabilities, setComponentTemplate, setModifierManager } from '@glimmer/manager';
@@ -86,6 +91,7 @@ moduleFor(
     }
 
     ['@test a classic component in an {{#if}}']() {
+      expectClassicComponentDeprecation();
       let installed: unknown[] = [];
       let destroyed: unknown[] = [];
       this.registerRecord(installed, destroyed);

@@ -12211,6 +12211,35 @@ interface GxtPrecompileOptions {
 type GxtTemplateMaker = (scopeValues: Record<string, unknown>) => Function;
 
 /**
+ * The syntax error Glimmer raises for `message` at `loc` (a node's source
+ * span: `start` and `end` lines, 1-based, and columns) of the template
+ * `source` (@glimmer/syntax `generateSyntaxError`): the message, the code at
+ * `loc`, and where it is.
+ */
+function _gxtSyntaxError(
+  message: string,
+  source: string,
+  moduleName: string | undefined,
+  loc: unknown
+): Error {
+  const { start, end } = loc as {
+    start: { line: number; column: number };
+    end: { line: number; column: number };
+  };
+  const lines = source.split('\n');
+  const offset = (position: { line: number; column: number }) =>
+    lines.slice(0, position.line - 1).reduce((total, line) => total + line.length + 1, 0) +
+    position.column;
+  const code = source.slice(offset(start), offset(end));
+  const quotedCode = code ? `\n\n|\n|  ${code.split('\n').join('\n|  ')}\n|\n\n` : '';
+  const error = new Error(
+    `${message}: ${quotedCode}(error occurred in '${moduleName ?? 'an unknown module'}' @ line ${start.line} : column ${start.column})`
+  );
+  error.name = 'SyntaxError';
+  return error;
+}
+
+/**
  * Runtime precompileTemplate implementation using GXT runtime compiler
  * Returns a template factory function that takes an owner and returns a template.
  *
@@ -12396,6 +12425,7 @@ export function precompileTemplate(
     dynamicScope: null,
     thisAttrs: [],
     inElementIds: [],
+    duplicateName: null,
   };
 
   // Compile using GXT runtime compiler (installed by the entry this template
@@ -12473,6 +12503,10 @@ export function precompileTemplate(
   // `<foo.bar>` with `foo` not in scope is Glimmer's syntax error in a
   // loose-mode template only: in a strict-mode template Glimmer reads such a
   // tag as an element (`classifyTag`).
+  if (_gxtDialectFindings.duplicateName) {
+    const { message, loc } = _gxtDialectFindings.duplicateName;
+    throw _gxtSyntaxError(message, templateString, options?.moduleName, loc);
+  }
   if (_gxtDialectFindings.dottedTag && !__strictModeFlag) {
     const { head, tail } = _gxtDialectFindings.dottedTag;
     throw new Error(`Error: You used ${head}.${tail} as a tag name, but ${head} is not in scope`);

@@ -14,7 +14,12 @@
  *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
-import { moduleFor, RenderingTestCase, runTask } from 'internal-test-helpers';
+import {
+  moduleFor,
+  RenderingTestCase,
+  runTask,
+  expectClassicComponentDeprecation,
+} from 'internal-test-helpers';
 import { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
@@ -135,6 +140,7 @@ moduleFor(
     }
 
     ['@test a tagless classic component is destroyed with its {{#if}} block']() {
+      expectClassicComponentDeprecation();
       let hooks: unknown[] = [];
       this.registerTaglessClassic('classic-item', '[{{this.label}}]', hooks);
 
@@ -164,6 +170,7 @@ moduleFor(
     }
 
     ['@test the tagless classic components in a component and in its block are destroyed with the {{#if}} block']() {
+      expectClassicComponentDeprecation();
       let hooks: unknown[] = [];
       this.registerTaglessClassic('classic-item', '[{{this.label}}]', hooks);
       this.registerTaglessClassic(
@@ -198,6 +205,7 @@ moduleFor(
     }
 
     ['@test the tagless classic components of removed {{#each}} rows are destroyed']() {
+      expectClassicComponentDeprecation();
       let hooks: unknown[] = [];
       this.registerTaglessClassic('classic-item', '[{{this.label}}]', hooks);
 
@@ -222,6 +230,7 @@ moduleFor(
     }
 
     ['@test a tagless classic component a {{component}} invocation renders is destroyed with its {{#if}} block']() {
+      expectClassicComponentDeprecation();
       let hooks: unknown[] = [];
       this.registerTaglessClassic('classic-item', '[{{this.label}}]', hooks);
 
@@ -243,6 +252,7 @@ moduleFor(
     }
 
     ['@test a tagless classic component is not destroyed while it stays rendered']() {
+      expectClassicComponentDeprecation();
       let destroyed: unknown[] = [];
       this.owner.register(
         'component:classic-item',

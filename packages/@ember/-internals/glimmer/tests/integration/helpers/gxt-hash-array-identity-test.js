@@ -1,4 +1,9 @@
-import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
+import {
+  RenderingTestCase,
+  moduleFor,
+  runTask,
+  expectClassicComponentDeprecation,
+} from 'internal-test-helpers';
 import { setComponentTemplate } from '@glimmer/manager';
 import { precompileTemplate } from '@ember/template-compilation';
 
@@ -39,6 +44,7 @@ moduleFor(
         assert.expect(0);
         return;
       }
+      expectClassicComponentDeprecation();
 
       let childInstance;
       let FooBarComponent = class extends Component {
@@ -91,6 +97,7 @@ moduleFor(
         assert.expect(0);
         return;
       }
+      expectClassicComponentDeprecation();
 
       let childInstance;
       let updateAttrsCount = 0;
@@ -196,6 +203,7 @@ moduleFor(
         assert.expect(0);
         return;
       }
+      expectClassicComponentDeprecation();
 
       let childInstance;
       let FooBarComponent = class extends Component {
@@ -234,6 +242,7 @@ moduleFor(
         assert.expect(0);
         return;
       }
+      expectClassicComponentDeprecation();
 
       let childInstance;
       let updateAttrsCount = 0;
@@ -299,6 +308,7 @@ moduleFor(
         assert.expect(0);
         return;
       }
+      expectClassicComponentDeprecation();
 
       let updateAttrsCount = 0;
       let FooBarComponent = class extends Component {

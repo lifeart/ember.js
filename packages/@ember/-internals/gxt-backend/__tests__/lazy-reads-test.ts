@@ -11,7 +11,13 @@
  *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
-import { ApplicationTestCase, moduleFor, RenderingTestCase, runTask } from 'internal-test-helpers';
+import {
+  ApplicationTestCase,
+  moduleFor,
+  RenderingTestCase,
+  runTask,
+  expectClassicComponentDeprecation,
+} from 'internal-test-helpers';
 import type Owner from '@ember/owner';
 import EmberObject, { computed, defineProperty, set } from '@ember/object';
 import Component from '@ember/component';
@@ -216,6 +222,7 @@ moduleFor(
     ['@test a computed property the template does not read is not computed'](
       assert: QUnit['assert']
     ) {
+      expectClassicComponentDeprecation();
       let reads: string[] = [];
       this.owner.register(
         'component:x-instance-cp',

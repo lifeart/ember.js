@@ -5,7 +5,12 @@
  */
 
 // Import test infrastructure
-import { moduleFor, RenderingTestCase, runTask } from 'internal-test-helpers';
+import {
+  moduleFor,
+  RenderingTestCase,
+  runTask,
+  expectClassicComponentDeprecation,
+} from 'internal-test-helpers';
 
 // GXT-only suites: skip registration entirely under the classic VM backend
 // (these verify gxt-backend rendering integration; the machinery is
@@ -56,6 +61,7 @@ gxtModuleFor(
   'GXT Integration - AngleBracket Invocation',
   class extends RegisterableRenderingTestCase {
     '@test it can resolve <XBlah /> to x-blah'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('x-blah', { template: 'hello' });
 
       this.render('<XBlah />');
@@ -68,6 +74,7 @@ gxtModuleFor(
     }
 
     '@test it can render a basic template only component'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', { template: 'hello' });
 
       this.render('<FooBar />');
@@ -80,6 +87,7 @@ gxtModuleFor(
     }
 
     '@test it can render a basic component with template and javascript'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', {
         template: 'FIZZ BAR {{this.local}}',
         ComponentClass: class extends Component {
@@ -93,6 +101,7 @@ gxtModuleFor(
     }
 
     '@test it can render a single word component name'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo', { template: 'hello' });
 
       this.render('<Foo />');
@@ -105,6 +114,7 @@ gxtModuleFor(
     }
 
     '@test it can have a custom id and it is not bound'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', { template: '[{{this.id}}] {{this.localId}}' });
 
       this.render('<FooBar @localId={{this.id}} id="bizz" />', { id: 'bar' });
@@ -135,6 +145,7 @@ gxtModuleFor(
     }
 
     '@test it can render a self-closing component'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', { template: 'hello' });
 
       this.render('<FooBar />');
@@ -143,6 +154,7 @@ gxtModuleFor(
     }
 
     '@test it can render a component with block content'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', { template: '{{yield}}' });
 
       this.render('<FooBar>block content</FooBar>');
@@ -155,6 +167,7 @@ gxtModuleFor(
     }
 
     '@test it can yield values from template'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', { template: '{{yield "hello"}}' });
 
       this.render('<FooBar as |value|>{{value}}</FooBar>');
@@ -163,6 +176,7 @@ gxtModuleFor(
     }
 
     '@test it can yield multiple values'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', { template: '{{yield "hello" "world"}}' });
 
       this.render('<FooBar as |greeting name|>{{greeting}} {{name}}</FooBar>');
@@ -171,6 +185,7 @@ gxtModuleFor(
     }
 
     '@test it renders named blocks'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', {
         template: '<header>{{yield to="header"}}</header><main>{{yield}}</main>',
       });
@@ -186,6 +201,7 @@ gxtModuleFor(
     }
 
     '@test the space between named blocks is not a default block'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', {
         template: '[{{yield to="header"}}][{{yield}}]',
       });
@@ -196,6 +212,7 @@ gxtModuleFor(
     }
 
     '@test it can use hasBlock'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', {
         template: '{{#if (has-block)}}has block{{else}}no block{{/if}}',
       });
@@ -207,6 +224,7 @@ gxtModuleFor(
     }
 
     '@test it can render curly component invocation in template'() {
+      expectClassicComponentDeprecation();
       // Test that {{foo-bar-baz}} curly syntax gets transformed to <foo-bar-baz />
       this.registerComponent('foo-bar', { template: 'outer {{foo-bar-baz}}' });
       this.registerComponent('foo-bar-baz', { template: 'inner' });
@@ -217,6 +235,7 @@ gxtModuleFor(
     }
 
     '@test it can render nested curly components'() {
+      expectClassicComponentDeprecation();
       // Test nested curly component invocations
       this.registerComponent('parent-comp', { template: 'parent: {{child-comp}}' });
       this.registerComponent('child-comp', { template: 'child: {{grandchild-comp}}' });
@@ -234,6 +253,7 @@ gxtModuleFor(
   'GXT Integration - Component Args',
   class extends RegisterableRenderingTestCase {
     '@test it can pass args to component'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', { template: '{{@greeting}} {{@name}}' });
 
       this.render('<FooBar @greeting="Hello" @name="World" />');
@@ -242,6 +262,7 @@ gxtModuleFor(
     }
 
     '@test args are reactive'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', { template: '{{@value}}' });
 
       this.render('<FooBar @value={{this.value}} />', { value: 'initial' });
@@ -254,6 +275,7 @@ gxtModuleFor(
     }
 
     '@test it supports splattributes'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('foo-bar', { template: '<div ...attributes>content</div>' });
 
       this.render('<FooBar class="custom" data-test="value" />');
@@ -270,6 +292,7 @@ gxtModuleFor(
   'GXT Integration - Nested Components',
   class extends RegisterableRenderingTestCase {
     '@test it can render nested components'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('outer', { template: '<div class="outer">{{yield}}</div>' });
       this.registerComponent('inner', { template: '<span class="inner">inner content</span>' });
 
@@ -279,6 +302,7 @@ gxtModuleFor(
     }
 
     '@test it can pass data through nested components'() {
+      expectClassicComponentDeprecation();
       this.registerComponent('outer', { template: '{{yield "from outer"}}' });
       this.registerComponent('inner', { template: '{{@message}}' });
 

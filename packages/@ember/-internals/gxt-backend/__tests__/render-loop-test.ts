@@ -13,7 +13,13 @@
  *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
-import { defineSimpleModifier, moduleFor, RenderingTestCase, runTask } from 'internal-test-helpers';
+import {
+  defineSimpleModifier,
+  moduleFor,
+  RenderingTestCase,
+  runTask,
+  expectClassicComponentDeprecation,
+} from 'internal-test-helpers';
 import { ENV } from '@ember/-internals/environment';
 import { set } from '@ember/object';
 import { precompileTemplate } from '@ember/template-compilation';
@@ -114,6 +120,7 @@ moduleFor(
     }
 
     ['@test a write in didUpdate is rendered in the same run loop, however many renders it takes']() {
+      expectClassicComponentDeprecation();
       let context: object | undefined;
       // Each update raises the value its parent passes, up to 8.
       class BumpValue extends EmberComponent {
@@ -136,6 +143,7 @@ moduleFor(
     }
 
     ['@test didUpdate writes that keep invalidating stop at the rerender limit']() {
+      expectClassicComponentDeprecation();
       let context: object | undefined;
       let armed = false;
       // Each update raises the value its parent passes, while armed.

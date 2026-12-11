@@ -40,7 +40,7 @@ import {
   setComponentManager,
   setComponentTemplate,
 } from './manager';
-import { OutletTemplate, routeWrapperTemplate } from './templates';
+import { OutletTemplate, routeComponentTemplate, routeWrapperTemplate } from './templates';
 import {
   getClassicRouteWrapper,
   getGxtRenderer,
@@ -227,6 +227,10 @@ const EmberOutletElement: any =
             } else if (typeof tpl?.render === 'function') {
               tpl.render(nestedContext, this);
               this._rendered = true;
+            } else if (hasInternalComponentManager(tpl)) {
+              const { model, controller } = nestedOutlet.render;
+              renderRouteComponent(tpl, nestedContext.owner, model, controller, this);
+              this._rendered = true;
             } else if (typeof tpl === 'function') {
               const resolved = tpl(nestedContext.owner);
               if (resolved && typeof resolved.render === 'function') {
@@ -386,6 +390,14 @@ export function createOutletTemplate(_owner: any) {
           outletState: nestedOutlet,
         });
         nestedTemplate.render(nestedCtx, parentElement);
+      } else if (nestedTemplate && hasInternalComponentManager(nestedTemplate)) {
+        renderRouteComponent(
+          nestedTemplate,
+          nestedOutlet?.render?.owner || context?.owner,
+          nestedOutlet?.render?.model,
+          nestedOutlet?.render?.controller,
+          parentElement
+        );
       } else if (nestedTemplate && typeof nestedTemplate === 'function') {
         const tpl = nestedTemplate(context?.owner);
         if (tpl && typeof tpl.render === 'function') {
@@ -882,6 +894,33 @@ function withOutletArg<T extends object>(args: T): T {
 function outletComponent(): object {
   outletComponentDefinition ??= setComponentTemplate(outletTemplate(), templateOnlyComponent());
   return outletComponentDefinition!;
+}
+
+/** route component → the template that invokes it (`renderRouteComponent`). */
+const ROUTE_COMPONENT_TEMPLATES = new WeakMap<object, object>();
+
+/**
+ * Render `component`, the template of a route or of a mounted engine that is a
+ * component, into `target`: invoked with `@model` and `@controller`, as
+ * Glimmer invokes it (the classic outlet's `RouteTemplate`, the mount
+ * manager's `ComponentApplicationTemplate`).
+ */
+export function renderRouteComponent(
+  component: object,
+  owner: InternalOwner,
+  model: unknown,
+  controller: unknown,
+  target: Element
+): void {
+  let factory = ROUTE_COMPONENT_TEMPLATES.get(component);
+  if (factory === undefined) {
+    factory = templateForFunction(routeComponentTemplate(component), 'gxt-route-component');
+    ROUTE_COMPONENT_TEMPLATES.set(component, factory);
+  }
+  let template = resolveTemplate(factory, owner) as {
+    render(context: object, target: Element): void;
+  };
+  template.render({ model, controller, owner }, target);
 }
 
 /** wrapper → the template that invokes it with a level's state. */

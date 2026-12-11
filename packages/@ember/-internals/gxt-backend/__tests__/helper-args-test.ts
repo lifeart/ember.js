@@ -45,6 +45,7 @@ import {
   RenderingTestCase,
   runTask,
   ignoreDeprecation,
+  expectClassicComponentDeprecation,
 } from 'internal-test-helpers';
 import ClassicComponent from '@ember/component';
 import templateOnly from '@ember/component/template-only';
@@ -524,6 +525,7 @@ moduleFor(
     ['@test a (fn) argument of a classic component is the same function while its inputs are unchanged'](
       assert: QUnit['assert']
     ) {
+      expectClassicComponentDeprecation();
       const seen: unknown[] = [];
       this.registerUserHelper('record-fn', ([fn]) => {
         seen.push(fn);

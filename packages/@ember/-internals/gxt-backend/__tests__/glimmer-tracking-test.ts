@@ -32,6 +32,7 @@ import {
   runTask,
   strip,
   ignoreDeprecation,
+  expectClassicComponentDeprecation,
 } from 'internal-test-helpers';
 import ClassicComponent from '@ember/component';
 import templateOnly from '@ember/component/template-only';
@@ -109,6 +110,7 @@ moduleFor(
     }
 
     '@test a classic component re-renders its own tracked property'() {
+      expectClassicComponentDeprecation();
       let instance: any;
       class Counter extends ClassicComponent {
         @tracked count = 0;

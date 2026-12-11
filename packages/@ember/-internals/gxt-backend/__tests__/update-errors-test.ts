@@ -14,6 +14,7 @@ import {
   moduleFor,
   RenderingTestCase,
   runTask,
+  expectClassicComponentDeprecation,
 } from 'internal-test-helpers';
 import EmberObject, { computed, get, set } from '@ember/object';
 import ObjectProxy from '@ember/object/proxy';
@@ -162,6 +163,7 @@ moduleFor(
     ['@test what a bound property throws after a change reaches the run loop'](
       assert: QUnit['assert']
     ) {
+      expectClassicComponentDeprecation();
       let instance: FooBar | undefined;
       class FooBar extends Component {
         _title = 'ok';
@@ -196,6 +198,7 @@ moduleFor(
     async ['@test what re-rendering the route template throws reaches the run loop'](
       assert: QUnit['assert']
     ) {
+      expectClassicComponentDeprecation();
       this.add(
         'component:foo-bar',
         class extends Component {
@@ -246,6 +249,7 @@ moduleFor(
     ["@test what an updated component's didReceiveAttrs throws reaches runTask"](
       assert: QUnit['assert']
     ) {
+      expectClassicComponentDeprecation();
       this.owner.register('component:foo-bar', ReceiveAttrsBoom);
       this.render('{{foo-bar value=this.value}}', { value: 'ok' });
 
@@ -257,6 +261,7 @@ moduleFor(
     ["@test what an updated component's didReceiveAttrs throws reaches a bare run loop"](
       assert: QUnit['assert']
     ) {
+      expectClassicComponentDeprecation();
       this.owner.register('component:foo-bar', ReceiveAttrsBoom);
       this.render('{{foo-bar value=this.value}}', { value: 'ok' });
 
@@ -289,6 +294,7 @@ moduleFor(
     ['@test the next update after an update error renders and throws nothing'](
       assert: QUnit['assert']
     ) {
+      expectClassicComponentDeprecation();
       this.owner.register('component:foo-bar', ReceiveAttrsBoom);
       this.render('[{{this.label}}]{{foo-bar value=this.value}}', { label: 'a', value: 'ok' });
 
@@ -311,6 +317,7 @@ moduleFor(
     async ["@test what an updated component's didReceiveAttrs throws reaches the change of the controller"](
       assert: QUnit['assert']
     ) {
+      expectClassicComponentDeprecation();
       this.add('component:foo-bar', ReceiveAttrsBoom);
       this.add(
         'route:application',
