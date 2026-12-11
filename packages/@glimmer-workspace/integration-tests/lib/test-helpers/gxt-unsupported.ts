@@ -35,7 +35,7 @@ const GXT_VM_ONLY: Record<string, Record<string, string>> = {
   },
 };
 
-const COPY_PREFIX = /^(?:non-strict-mode-templates|without EMBER_DROP_CLASSIC_FEATURES): /;
+const COPY_PREFIX = /^(?:non-strict-mode-templates|without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES): /;
 
 /** The reason `testName` of `suiteName` checks Glimmer VM internals, if listed. */
 export function gxtVmOnlyReason(suiteName: string, testName: string): string | undefined {
