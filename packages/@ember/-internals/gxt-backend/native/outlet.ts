@@ -1,5 +1,5 @@
 // gxt NATIVE layer — alias target for `@ember/-internals/glimmer/lib/views/outlet`
-// (registered as `view:-outlet`), plus the two outlet pieces classic Ember keeps
+// (the router's top-level view), plus the two outlet pieces classic Ember keeps
 // in `syntax/outlet.ts` / `component-managers/{outlet,route-template}.ts` /
 // `templates/outlet.ts`:
 //
