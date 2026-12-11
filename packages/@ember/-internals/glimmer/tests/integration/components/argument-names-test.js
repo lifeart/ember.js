@@ -13,12 +13,18 @@ import Component from '@glimmer/component';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@glimmer/manager';
 
+// The classic `Component` is deprecated, and with the
+// UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag it is not exported.
+const NO_CLASSIC_COMPONENT =
+  DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved ||
+  Boolean(import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES);
+
 // An argument may have any name: one that starts with `Symbol` reaches the
 // component as any other argument does.
 moduleFor(
   'Components test: argument names',
   class extends RenderingTestCase {
-    [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved)} a classic component gets an argument named SymbolTable`]() {
+    [`${testUnless(NO_CLASSIC_COMPONENT)} a classic component gets an argument named SymbolTable`]() {
       expectClassicComponentDeprecation();
 
       this.owner.register(
@@ -38,7 +44,7 @@ moduleFor(
       this.assertText('b|b');
     }
 
-    [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved)} a classic component invoked with curlies gets an argument named SymbolTable`]() {
+    [`${testUnless(NO_CLASSIC_COMPONENT)} a classic component invoked with curlies gets an argument named SymbolTable`]() {
       expectClassicComponentDeprecation();
 
       this.owner.register(

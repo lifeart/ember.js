@@ -22,6 +22,12 @@ import { precompileTemplate } from '@ember/template-compilation';
 
 import { PositionalComponent } from '../../utils/positional-component';
 
+// The classic `Component` is deprecated, and with the
+// UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag it is not exported.
+const NO_CLASSIC_COMPONENT =
+  DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved ||
+  Boolean(import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES);
+
 class CustomModifierManager {
   constructor(owner) {
     this.capabilities = modifierCapabilities('3.22');
@@ -1158,7 +1164,7 @@ moduleFor(
       this.assert.strictEqual(href(), 'unsafe:vbscript:alert(1)');
     }
 
-    [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved)} a bound URL attribute on a classic component element is sanitized, also on update`]() {
+    [`${testUnless(NO_CLASSIC_COMPONENT)} a bound URL attribute on a classic component element is sanitized, also on update`]() {
       expectClassicComponentDeprecation();
 
       this.owner.register(
@@ -1306,7 +1312,7 @@ moduleFor(
       });
     }
 
-    [`${testUnless(DEPRECATIONS.DEPRECATE_EMBER_COMPONENT.isRemoved)} a classic component does not see an attribute as a property`](
+    [`${testUnless(NO_CLASSIC_COMPONENT)} a classic component does not see an attribute as a property`](
       assert
     ) {
       expectClassicComponentDeprecation();

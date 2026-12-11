@@ -275,6 +275,7 @@ moduleFor(
     ['@test what the constructor of a component in a new {{#if}} branch throws reaches runTask'](
       assert: QUnit['assert']
     ) {
+      expectClassicComponentDeprecation();
       this.owner.register(
         'component:foo-bar',
         class extends Component {
