@@ -267,7 +267,7 @@ importers:
         version: 6.5.1(rollup@4.61.0)(typescript@5.9.3)
       rollup-plugin-visualizer:
         specifier: ^7.0.1
-        version: 7.1.1(rolldown@1.2.14)(rollup@4.61.0)
+        version: 7.1.1(rolldown@1.3.4)(rollup@4.61.0)
       router_js:
         specifier: workspace:*
         version: link:packages/router_js
@@ -3131,16 +3131,16 @@ importers:
         version: 0.0.90(typescript@5.9.3)
       decorator-transforms:
         specifier: ^2.3.1
-        version: 2.4.0(@babel/core@7.29.7)
+        version: 2.4.0(@babel/core@7.29.17)
       ember-source:
         specifier: workspace:*
         version: link:../..
       ember-strict-application-resolver:
         specifier: ^0.1.1
-        version: 0.1.1(@babel/core@7.29.7)
+        version: 0.1.1(@babel/core@7.29.17)
       vite:
         specifier: ^7.3.1
-        version: 7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.51.3)(yaml@2.9.0)
+        version: 7.3.7(@types/node@22.19.19)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.0)
 
   smoke-tests/v2-app-hello-world-template:
     devDependencies:
@@ -9332,10 +9332,12 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@15.0.0:
     resolution: {integrity: sha512-tiRK5MxAsWTadBLU7T3r2hanLM785BdqH9cfQ9wSTQNU+yULR5gTNiHjB1jpp88qIbX1U+rdrCUXhNv9A2G91g==}
@@ -10557,6 +10559,7 @@ packages:
   marked-terminal@7.3.0:
     resolution: {integrity: sha512-t4rBvPsHc57uE/2nJOLmMbZCQ4tgAccAED3ngXQqW6g+TxA488JzJ+FK3lQkzBQOI1mRV/r/Kq+1ZlJ4D0owQw==}
     engines: {node: '>=16.0.0'}
+    deprecated: Contains a bug, please upgrade to 7.3.1
     peerDependencies:
       marked: '>=1 <16'
 
@@ -11589,6 +11592,7 @@ packages:
     engines: {node: '>=0.6.0', teleport: '>=0.2.0'}
     deprecated: |-
       You or someone you depend on is using Q, the JavaScript Promise library that gave JavaScript developers strong feelings about promises. They can almost certainly migrate to the native JavaScript promise now. Thank you literally everyone for joining me in this bet against the odds. Be excellent to each other.
+
       (For a CapTP with native promises, see @endo/eventual-send and @endo/captp)
 
   qified@0.10.1:
@@ -14577,14 +14581,14 @@ snapshots:
       '@babel/core': 7.29.7
       '@babel/helper-plugin-utils': 7.29.7
 
+  '@babel/plugin-syntax-jsx@7.29.7(@babel/core@7.29.7)':
+    dependencies:
+      '@babel/core': 7.29.7
+      '@babel/helper-plugin-utils': 7.29.7
+
   '@babel/plugin-syntax-typescript@7.29.7(@babel/core@7.29.17)':
     dependencies:
       '@babel/core': 7.29.17
-      '@babel/helper-plugin-utils': 7.29.7
-
-  '@babel/plugin-syntax-jsx@7.29.7(@babel/core@7.29.7)':
-    dependencies:
-      '@babel/core': 7.29.7(supports-color@8.1.1)
       '@babel/helper-plugin-utils': 7.29.7
 
   '@babel/plugin-syntax-typescript@7.29.7(@babel/core@7.29.7)':
@@ -15909,11 +15913,11 @@ snapshots:
 
   '@babel/preset-typescript@7.29.7(@babel/core@7.29.7)':
     dependencies:
-      '@babel/core': 7.29.7(supports-color@8.1.1)
+      '@babel/core': 7.29.7
       '@babel/helper-plugin-utils': 7.29.7
       '@babel/helper-validator-option': 7.29.7
       '@babel/plugin-syntax-jsx': 7.29.7(@babel/core@7.29.7)
-      '@babel/plugin-transform-modules-commonjs': 7.29.7(@babel/core@7.29.7)(supports-color@8.1.1)
+      '@babel/plugin-transform-modules-commonjs': 7.29.7(@babel/core@7.29.7)
       '@babel/plugin-transform-typescript': 7.29.7(@babel/core@7.29.7)
     transitivePeerDependencies:
       - supports-color
@@ -17217,7 +17221,7 @@ snapshots:
 
   '@lifeart/gxt@0.0.90(typescript@5.9.3)':
     dependencies:
-      '@babel/core': 7.29.7(supports-color@8.1.1)
+      '@babel/core': 7.29.7
       '@babel/preset-typescript': 7.29.7(@babel/core@7.29.7)
       '@glimmer/syntax': 0.95.0
       content-tag: 4.1.0
@@ -20744,13 +20748,16 @@ snapshots:
     dependencies:
       mimic-response: 1.0.1
 
-  decorator-transforms@2.3.2(@babel/core@7.29.17):
-    dependencies:
-      '@babel/plugin-syntax-decorators': 7.29.7(@babel/core@7.29.17)
-
   decorator-transforms@2.0.0(@babel/core@7.29.7):
     dependencies:
       '@babel/plugin-syntax-decorators': 7.29.7(@babel/core@7.29.7)
+      babel-import-util: 3.0.1
+    transitivePeerDependencies:
+      - '@babel/core'
+
+  decorator-transforms@2.3.2(@babel/core@7.29.17):
+    dependencies:
+      '@babel/plugin-syntax-decorators': 7.29.7(@babel/core@7.29.17)
       babel-import-util: 3.0.1
     transitivePeerDependencies:
       - '@babel/core'
@@ -21741,6 +21748,14 @@ snapshots:
       '@babel/traverse': 7.29.7(supports-color@8.1.1)
       recast: 0.18.10
     transitivePeerDependencies:
+      - supports-color
+
+  ember-strict-application-resolver@0.1.1(@babel/core@7.29.17):
+    dependencies:
+      '@embroider/addon-shim': 1.10.2
+      decorator-transforms: 2.3.2(@babel/core@7.29.17)
+    transitivePeerDependencies:
+      - '@babel/core'
       - supports-color
 
   ember-strict-application-resolver@0.1.1(@babel/core@7.29.7):
@@ -25798,14 +25813,14 @@ snapshots:
     optionalDependencies:
       '@babel/code-frame': 8.0.6
 
-  rollup-plugin-visualizer@7.1.1(rolldown@1.2.14)(rollup@4.61.0):
+  rollup-plugin-visualizer@7.1.1(rolldown@1.3.4)(rollup@4.61.0):
     dependencies:
       open: 11.0.4
       picomatch: 4.0.7
       source-map: 0.8.0
       yargs: 18.2.0
     optionalDependencies:
-      rolldown: 1.2.14
+      rolldown: 1.3.4
       rollup: 4.61.0
 
   rollup@4.61.0:
