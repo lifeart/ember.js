@@ -1,0 +1,44 @@
+name: Lockfile regen (scratch)
+
+# SCRATCH ONLY - never lands. Resolves pnpm-lock.yaml for this tree with
+# `pnpm install --lockfile-only` and uploads it with its diff.
+
+on:
+  push:
+    branches:
+      - ci-scratch-lock11
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@91ab88e2619ed1f46221f0ba42d1492c02baf788 # v6.0.6
+        with:
+          cache: false
+          version: 10.33.2
+          run_install: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: "20"
+      - name: fix the lockfile
+        run: |
+          pnpm install --lockfile-only --fix-lockfile
+          git diff --stat pnpm-lock.yaml
+          git diff pnpm-lock.yaml > lock.diff || true
+          wc -l lock.diff
+      - name: install with the fixed lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts && echo INSTALL-OK
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lockfile
+          path: |
+            pnpm-lock.yaml
+            lock.diff
