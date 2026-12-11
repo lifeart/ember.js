@@ -41,6 +41,9 @@ module('Route - classic routes render when the transition settles', function (ho
 
   function record(...parts) {
     log.push(parts.join(':'));
+    if (parts[0] === 'render' && parts[2] !== parts[3]) {
+      log.push('STACK ' + new Error().stack.split('\n').slice(1, 40).map((l) => l.trim().replace(/http:\/\/localhost:5180/g, '').replace(/\?[^:)]*/g, '')).join(' <- '));
+    }
   }
 
   hooks.beforeEach(function () {
@@ -167,6 +170,7 @@ module('Route - classic routes render when the transition settles', function (ho
     await visiting;
 
     let renders = log.filter((entry) => entry.startsWith('render:'));
+    assert.ok(false, 'PROBE log ' + JSON.stringify(log));
     assert.deepEqual(
       renders.filter((entry) => {
         let [, , argModel, controllerModel] = entry.split(':');
