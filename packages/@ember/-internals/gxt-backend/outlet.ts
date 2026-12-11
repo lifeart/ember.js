@@ -1136,12 +1136,6 @@ function pinControllerMeta(controller: object): void {
 // sticky QP values. This matches the semantics upstream Glimmer VM
 // already achieves via its chain-tag machinery.
 function didTransition(router: object): void {
-  // The routes the transition set up render with the states their setup
-  // recorded before the sync below (the `_setOutlets` their setup scheduled is
-  // then a no-op), as Glimmer renders them after the transition, with their
-  // controllers: a sync before renders a route template with its new
-  // controller and its old `@model`. What it throws propagates.
-  (router as { _setOutlets?(): void })._setOutlets?.();
   try {
     const owner = getOwner(router);
     if (owner) {
