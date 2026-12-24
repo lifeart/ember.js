@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-24T20:24:39.760Z",
+    "capturedAt": "2026-12-24T21:18:10.788Z",
     "gxtVersion": "0.0.92",
-    "emberCommit": "0392efb",
-    "totalTests": 15522,
+    "emberCommit": "32cb881",
+    "totalTests": 15528,
     "totalModules": 1472,
     "quarantinedTests": 0,
-    "totalAssertions": 91499,
-    "totalAssertionsPassing": 91300
+    "totalAssertions": 91560,
+    "totalAssertionsPassing": 91361
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -2463,10 +2463,10 @@
       "failingTests": []
     },
     "GXT correctness: URL sanitization": {
-      "total": 2,
-      "passing": 2,
-      "assertionsTotal": 6,
-      "assertionsPassing": 6,
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
       "failingTests": []
     },
     "GXT correctness: compile pipeline errors": {
@@ -5476,10 +5476,10 @@
       ]
     },
     "[integration] jit :: Attributes": {
-      "total": 47,
-      "passing": 47,
-      "assertionsTotal": 508,
-      "assertionsPassing": 508,
+      "total": 48,
+      "passing": 48,
+      "assertionsTotal": 519,
+      "assertionsPassing": 519,
       "failingTests": []
     },
     "[integration] jit :: Components :: -with-dynamic-vars and -get-dynamic-var": {
@@ -6015,10 +6015,10 @@
       "failingTests": []
     },
     "[integration] jit :: [emberjs/ember.js#15675] Template <input type=\"range\" value={{this.value}} min={{this.min}} max={{this.max}} />": {
-      "total": 52,
-      "passing": 52,
-      "assertionsTotal": 523,
-      "assertionsPassing": 523,
+      "total": 53,
+      "passing": 53,
+      "assertionsTotal": 534,
+      "assertionsPassing": 534,
       "failingTests": []
     },
     "[integration] jit :: [owner]": {
@@ -6541,24 +6541,24 @@
       "failingTests": []
     },
     "[integration] jit :: integration - GlimmerComponent - [emberjs/ember.js#15675] ...attributes <input type=\"range\" value=\"%x\" min=\"-5\" max=\"50\" />": {
-      "total": 52,
-      "passing": 52,
-      "assertionsTotal": 523,
-      "assertionsPassing": 523,
+      "total": 53,
+      "passing": 53,
+      "assertionsTotal": 534,
+      "assertionsPassing": 534,
       "failingTests": []
     },
     "[integration] jit :: integration - GlimmerComponent - [emberjs/ember.js#15675] ...attributes first <input type=\"range\" value=\"%x\" min=\"-5\" max=\"50\" />": {
-      "total": 52,
-      "passing": 52,
-      "assertionsTotal": 523,
-      "assertionsPassing": 523,
+      "total": 53,
+      "passing": 53,
+      "assertionsTotal": 534,
+      "assertionsPassing": 534,
       "failingTests": []
     },
     "[integration] jit :: integration - GlimmerComponent - [emberjs/ember.js#15675] ...attributes last <input type=\"range\" value=\"%x\" min=\"-5\" max=\"50\" />": {
-      "total": 52,
-      "passing": 52,
-      "assertionsTotal": 523,
-      "assertionsPassing": 523,
+      "total": 53,
+      "passing": 53,
+      "assertionsTotal": 534,
+      "assertionsPassing": 534,
       "failingTests": []
     },
     "[integration] jit :: keyword helper: and": {
