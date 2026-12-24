@@ -11,7 +11,7 @@
 // manager reads an argument (a helper's cache, a modifier's install/update
 // frame, a binding formula) subscribes to exactly the arguments it reads.
 import { DEBUG } from '@glimmer/env';
-import { type Cache, createCache, getValue } from './validator';
+import { type Cache, createCache, getValue, isTracking } from './validator';
 
 const hasOwn = Object.prototype.hasOwnProperty;
 
@@ -116,11 +116,24 @@ class NamedArgsHandler implements ProxyHandler<object> {
 class PositionalArgsHandler implements ProxyHandler<unknown[]> {
   declare set?: (target: unknown[], prop: PropertyKey) => boolean;
   declare ownKeys?: (target: unknown[]) => string[];
-  constructor(private source: ArgsSource) {}
+  constructor(
+    private source: ArgsSource,
+    /**
+     * A component's positional arguments can be the source of an `{{#each}}`.
+     * gxt's list reads its source's `length` inside the list's tracking frame
+     * and the items outside it, where Glimmer's iterator reads the items in
+     * the frame: reading `length` in a frame reads every argument, so the list
+     * follows them.
+     */
+    private iterable: boolean
+  ) {}
 
   get(target: unknown[], prop: PropertyKey): unknown {
     const positional = this.source.positional;
-    if (prop === 'length') return positional.length;
+    if (prop === 'length') {
+      if (this.iterable && isTracking()) positional.forEach(unwrapArg);
+      return positional.length;
+    }
     const index = convertToInt(prop);
     if (index !== null) {
       return index >= 0 && index < positional.length ? unwrapArg(positional[index]) : undefined;
@@ -146,7 +159,7 @@ export function argsProxyFor(
   type: 'helper' | 'modifier' | 'component'
 ): Arguments {
   const namedHandler = new NamedArgsHandler(source);
-  const positionalHandler = new PositionalArgsHandler(source);
+  const positionalHandler = new PositionalArgsHandler(source, type === 'component');
   if (DEBUG) {
     namedHandler.set = setHandler;
     positionalHandler.set = setHandler;
