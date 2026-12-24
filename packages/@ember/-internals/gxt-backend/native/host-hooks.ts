@@ -57,18 +57,13 @@ export function renderTransaction<T>(fn: () => T): T {
   return debugTransaction(() => debug.runInTrackingTransaction!(fn, ROOT_LABEL));
 }
 
-// DEV: run `fn` as one render transaction.
+// DEV: run `fn` as one render transaction. A render that throws closes its
+// transaction (validator.ts `runInTrackingTransaction`), so the next render
+// does not inherit stale consumption, and leaves the transactions around it
+// open: a render inside a tracked computation (a helper, a cache) throws the
+// render's error through that computation's frame.
 function debugTransaction<T>(fn: () => T): T {
-  let didError = true;
-  try {
-    const value = debug.runInTrackingTransaction!(fn, RENDER_LABEL);
-    didError = false;
-    return value;
-  } finally {
-    // A throw leaves the transaction open (Glimmer keeps it for the error
-    // stack); close it so the next render does not inherit stale consumption.
-    if (didError) debug.resetTrackingTransaction!();
-  }
+  return debug.runInTrackingTransaction!(fn, RENDER_LABEL);
 }
 
 // ---------------------------------------------------------------- scheduling

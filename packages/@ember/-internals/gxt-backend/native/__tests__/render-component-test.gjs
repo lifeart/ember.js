@@ -6,6 +6,9 @@
 // instead.
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
+import { createCache, getValue } from '@glimmer/tracking/primitives/cache';
+import { isTracking } from '@glimmer/validator';
+import { helper } from '@ember/component/helper';
 import { trackedObject } from '@ember/reactive/collections';
 import { destroy, registerDestructor } from '@ember/destroyable';
 import { renderComponent } from '@ember/renderer';
@@ -284,5 +287,38 @@ module('gxt-native | renderComponent', function (hooks) {
     run(() => second.destroy());
     assert.strictEqual(textOf(this.element), '');
     assert.deepEqual(destroyed, [1, 2]);
+  });
+
+  // A render inside a tracked computation: the computation's tracking frame
+  // is still open when the render throws, and closes after it.
+  test('a render that throws inside a cache gives the caller the error of the component', function (assert) {
+    class Boom extends Component {
+      constructor(owner, args) {
+        super(owner, args);
+        throw new Error('boom');
+      }
+      <template>never</template>
+    }
+    let cache = createCache(() => renderComponent(Boom, { into: this.element }));
+    assert.throws(() => getValue(cache), /boom/);
+    assert.false(isTracking(), 'the cache closed its tracking frame');
+  });
+
+  test('a render that throws inside a helper gives the outer render the error of the component', function (assert) {
+    class Boom extends Component {
+      constructor(owner, args) {
+        super(owner, args);
+        throw new Error('boom');
+      }
+      <template>never</template>
+    }
+    let element = document.createElement('div');
+    let renderBoom = helper(() => {
+      renderComponent(Boom, { into: element });
+    });
+    assert.throws(() => this.render(<template>{{renderBoom}}</template>), /boom/);
+    assert.false(isTracking(), 'the helper closed its tracking frame');
+    this.render(<template>next</template>);
+    assert.strictEqual(textOf(this.element), 'next', 'the next render is not affected');
   });
 });

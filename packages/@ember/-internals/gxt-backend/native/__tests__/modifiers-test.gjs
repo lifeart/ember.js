@@ -8,6 +8,8 @@
 // call logs) — the modifier provably RUNS.
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
+import { createCache, getValue } from '@glimmer/tracking/primitives/cache';
+import { isTracking } from '@glimmer/validator';
 import { destroy } from '@ember/destroyable';
 import { capabilities, setModifierManager } from '@ember/modifier';
 import { renderComponent } from '@ember/renderer';
@@ -420,5 +422,15 @@ module('gxt-native | modifiers', function (hooks) {
     assert.strictEqual(textOf(this.element), 'kept', 'the root rendered before its commit threw');
     run(() => destroy(this.owner));
     assert.strictEqual(textOf(this.element), '', 'destroying the owner tears the root down');
+  });
+
+  test('a modifier whose install throws in a render inside a cache gives the caller its error', function (assert) {
+    let boom = functionModifier(() => {
+      throw new Error('install failed');
+    });
+    let Root = <template><p {{boom}}>kept</p></template>;
+    let cache = createCache(() => renderComponent(Root, { owner: this.owner, into: this.element }));
+    assert.throws(() => getValue(cache), /install failed/);
+    assert.false(isTracking(), 'the cache closed its tracking frame');
   });
 });

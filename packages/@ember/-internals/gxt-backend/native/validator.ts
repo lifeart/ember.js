@@ -625,7 +625,14 @@ if (DEBUG) {
     return stack;
   };
 
+  // A throw closes the transaction too, with the transactions `fn` opened and
+  // left open, and none of the ones around it: the frames that opened those
+  // close them (a render that throws inside a cache leaves the cache's
+  // transaction to the cache's `endTrackFrame`, so the caller gets the
+  // render's error). Glimmer leaves the transaction open on a throw and its VM
+  // then resets every frame, the outer ones included (`resetTracking`).
   debug.runInTrackingTransaction = <T>(fn: () => T, debugLabel?: string | false): T => {
+    const depth = TRANSACTION_STACK.length;
     debug.beginTrackingTransaction!(debugLabel);
     let didError = true;
     try {
@@ -633,7 +640,12 @@ if (DEBUG) {
       didError = false;
       return value;
     } finally {
-      if (!didError) debug.endTrackingTransaction!();
+      if (didError) {
+        TRANSACTION_STACK.length = depth;
+        if (depth === 0) CONSUMED_TAGS = null;
+      } else {
+        debug.endTrackingTransaction!();
+      }
     }
   };
 

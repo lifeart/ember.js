@@ -224,16 +224,12 @@ function runInTransaction(instance: ModifierInstance): void {
     run(instance);
     return;
   }
-  let failed = true;
-  try {
-    debug.runInTrackingTransaction!(
-      () => debug.runInTrackingTransaction!(() => run(instance), MODIFIER_LABEL),
-      '- While rendering:'
-    );
-    failed = false;
-  } finally {
-    if (failed) debug.resetTrackingTransaction!();
-  }
+  // An install / update that throws closes both transactions and no other
+  // (validator.ts `runInTrackingTransaction`).
+  debug.runInTrackingTransaction!(
+    () => debug.runInTrackingTransaction!(() => run(instance), MODIFIER_LABEL),
+    '- While rendering:'
+  );
 }
 
 const MODIFIER_LABEL = '(modifier)';
