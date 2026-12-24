@@ -212,6 +212,34 @@ moduleFor(
       runTask(() => set(this.context, 'url', 'javascript:bar()'));
       assert.strictEqual(url(), 'unsafe:javascript:bar()');
     }
+
+    ['@test a URL attribute that is a property of its element is removed for false, also on update'](
+      assert: any
+    ) {
+      this.render('<form action={{this.url}}></form><button formAction={{this.url}}></button>', {
+        url: false,
+      });
+      const urls = () => [
+        this.element!.querySelector('form')!.getAttribute('action'),
+        this.element!.querySelector('button')!.getAttribute('formaction'),
+      ];
+      assert.deepEqual(urls(), [null, null]);
+
+      runTask(() => set(this.context, 'url', '/a'));
+      assert.deepEqual(urls(), ['/a', '/a']);
+
+      runTask(() => set(this.context, 'url', 'javascript:foo()'));
+      assert.deepEqual(urls(), ['unsafe:javascript:foo()', 'unsafe:javascript:foo()']);
+
+      runTask(() => set(this.context, 'url', false));
+      assert.deepEqual(urls(), [null, null]);
+
+      runTask(() => set(this.context, 'url', '/b'));
+      assert.deepEqual(urls(), ['/b', '/b']);
+
+      runTask(() => set(this.context, 'url', null));
+      assert.deepEqual(urls(), [null, null]);
+    }
   }
 );
 
