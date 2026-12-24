@@ -26,7 +26,6 @@ import {
   sanitizedAttrValue,
   trustedStyleValue,
   calleeLabel,
-  urlPropsAsAttributes,
   keyEachInEntries,
   tagMayNameComponent,
   isTemplateOnlySelf,
@@ -12207,10 +12206,6 @@ if (g.$_tag && !g.$_tag.__compileWrapped) {
     // An attribute whose value is null or undefined is not written: gxt skips
     // a static one, and the `normalizeAttrValue` host hook removes a bound one
     // on the first write and on every update.
-
-    if (typeof resolvedTag === 'string' && tagProps && tagProps !== g.$_edp) {
-      tagProps = urlPropsAsAttributes(resolvedTag, tagProps);
-    }
 
     const result = originalTag(tag, tagProps, ctx, _gxtContentChildren(children, ctx, resolvedTag));
 

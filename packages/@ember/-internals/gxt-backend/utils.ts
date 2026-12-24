@@ -60,33 +60,6 @@ export function sanitizedAttrValue(
 }
 
 /**
- * `tagProps` with the names Glimmer sanitizes as a URL (`action` of a form,
- * `formAction` of a button, `background` of a body) among the attributes
- * instead of the properties, where gxt's compiler already puts `href` and
- * `src`. Glimmer removes such an attribute when its value is null, undefined
- * or false, and a property write cannot remove an attribute: `form.action = ''`
- * leaves `action=""`. Returns `tagProps` itself when it has no such property.
- */
-export function urlPropsAsAttributes(tag: string, tagProps: any): any {
-  const props = tagProps[0];
-  if (!Array.isArray(props) || props.length === 0) return tagProps;
-  let tagName: string | undefined;
-  let moved: unknown[] | undefined;
-  for (const entry of props) {
-    const key = Array.isArray(entry) ? entry[0] : undefined;
-    if (typeof key !== 'string' || key === '') continue;
-    tagName ??= tag.toUpperCase();
-    if (requiresSanitization(tagName, key)) (moved ??= []).push(entry);
-  }
-  if (moved === undefined) return tagProps;
-  const urlEntries = moved;
-  const next = tagProps.slice();
-  next[0] = props.filter((entry: unknown) => !urlEntries.includes(entry));
-  next[1] = Array.isArray(tagProps[1]) ? [...tagProps[1], ...urlEntries] : urlEntries;
-  return next;
-}
-
-/**
  * Whether a dynamic attribute value removes the attribute. This is the removal
  * half of Glimmer's `normalizeValue` (`@glimmer/runtime/lib/vm/attributes/
  * dynamic.ts`): `false`, `null`, `undefined`, a function and a value without a
