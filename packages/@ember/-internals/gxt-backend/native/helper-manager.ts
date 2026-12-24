@@ -131,8 +131,18 @@ function functionHelperCache(helper: (...args: unknown[]) => unknown, source: Ar
       }
       return helper(...args);
     },
-    DEBUG && (helper.name ? `(helper function ${helper.name})` : '(anonymous helper function)')
+    DEBUG &&
+      resultLabel(helper.name ? `(helper function ${helper.name})` : '(anonymous helper function)')
   );
+}
+
+// DEV: the debugging label of the cache that computes a helper's value — the
+// line the backtracking assertion's render stack shows for a tracked value
+// the helper read ("first used"), as Glimmer labels a helper's reference.
+// `name` is the helper manager's debug name for the definition; a manager
+// without `getDebugName` gets no line.
+function resultLabel(name: string | undefined): string | undefined {
+  return name === undefined ? undefined : `(result of a \`${name}\` helper)`;
 }
 
 function describe(value: unknown): string {
@@ -234,7 +244,10 @@ function createInstance(
     const args = argsProxyFor(instance, 'helper');
     const bucket = delegate.createHelper(definition, args);
     instance.cache = delegate.capabilities.hasValue
-      ? createCache(() => delegate.getValue!(bucket), DEBUG && delegate.getDebugName?.(definition))
+      ? createCache(
+          () => delegate.getValue!(bucket),
+          DEBUG && resultLabel(delegate.getDebugName?.(definition))
+        )
       : createCache(() => undefined);
     instance.destroyable = delegate.capabilities.hasDestroyable
       ? (delegate.getDestroyable!(bucket) ?? null)

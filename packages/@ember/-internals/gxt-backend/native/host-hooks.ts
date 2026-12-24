@@ -39,11 +39,26 @@ import { debug } from './validator';
 export { toBool };
 
 const RENDER_LABEL = '- While rendering:';
+// The root component of a render root, as Glimmer names it in the render stack.
+const ROOT_LABEL = '{ROOT}';
 
 // ---------------------------------------------------------------- transactions
-/** Run `fn` as one render transaction (DEV backtracking assertion scope). */
+/**
+ * Run `fn`, the render of a root's component (native/renderer.ts `renderRoot`),
+ * as one render transaction (DEV backtracking assertion scope). DEV: the root
+ * component is a line of the transaction's render stack, so the assertion
+ * shows a tracked value read while the root renders as first used under
+ * `{ROOT}`. The components below the root have no line: gxt renders them
+ * itself, and resolves a template's top-level bindings after the template
+ * function returns, so nothing here runs around the render of one component.
+ */
 export function renderTransaction<T>(fn: () => T): T {
   if (!DEBUG) return fn();
+  return debugTransaction(() => debug.runInTrackingTransaction!(fn, ROOT_LABEL));
+}
+
+// DEV: run `fn` as one render transaction.
+function debugTransaction<T>(fn: () => T): T {
   let didError = true;
   try {
     const value = debug.runInTrackingTransaction!(fn, RENDER_LABEL);
@@ -80,7 +95,10 @@ function renderPass(): void {
     passesThisLoop = 0;
     throw new Error('infinite rendering invalidation detected');
   }
-  renderTransaction(renderPassBody);
+  // DEV: a pass re-renders what is stale under any root, so its transaction's
+  // render stack has no root line.
+  if (DEBUG) debugTransaction(renderPassBody);
+  else renderTransaction(renderPassBody);
   // Glimmer's environment commit: install / update the modifiers the pass
   // created or invalidated, now that the pass's DOM is in place (outside the
   // render transaction — a modifier writing tracked state schedules a new pass,

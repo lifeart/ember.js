@@ -461,7 +461,12 @@ export function getValue<T>(cache: Cache<T>): T | undefined {
   let tag = cache[TAG];
   const snapshot = cache[SNAPSHOT];
   if (tag === undefined || !validateTag(tag, snapshot)) {
-    beginTrackFrame();
+    // DEV: the frame carries the cache's debugging label, so a tracked value
+    // the cache's function reads is "first used" under that line of the
+    // backtracking assertion's render stack (a helper's result, a labelled
+    // reference: Glimmer labels the frame of a reference the same way).
+    if (DEBUG) beginTrackFrame(cache[DEBUG_LABEL]);
+    else beginTrackFrame();
     try {
       cache[LAST_VALUE] = fn();
     } finally {
