@@ -890,8 +890,12 @@ function createEmberMaybeHelper(original: Function) {
         true ||
         hasModifierManager(nameOrFn))
     ) {
+      // Glimmer names the path a value that is not a helper was read from.
+      const callee = labels?.callee;
       const err = new Error(
-        `Attempted to load a helper, but there wasn't a helper manager associated with the definition. The definition was: ${_dynamicDebugValueLabel(nameOrFn)}`
+        callee !== undefined
+          ? `Expected a dynamic helper definition, but received an object or function that did not have a helper manager associated with it. The dynamic invocation was \`{{${callee}}}\` or \`(${callee})\`, and the incorrect definition is the value at the path \`${callee}\`, which was: ${_dynamicDebugValueLabel(nameOrFn)}`
+          : `Attempted to load a helper, but there wasn't a helper manager associated with the definition. The definition was: ${_dynamicDebugValueLabel(nameOrFn)}`
       );
       getGxtRenderer()?.compilePipeline.captureRenderError(err);
       throw err;

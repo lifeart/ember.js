@@ -744,6 +744,17 @@ export function isTemplateOnlySelf(context: unknown): boolean {
 export interface GxtArgLabels {
   readonly positional?: readonly (string | null)[];
   readonly named?: Readonly<Record<string, string>>;
+  /**
+   * The path the helper / modifier itself is read from (`this.foo`, `@foo`,
+   * a block param), when the template reads it from one.
+   */
+  readonly callee?: string;
+}
+
+/** The path a call site reads its helper / modifier from, when it has one. */
+export function calleeLabel(labels: unknown): string | undefined {
+  const callee = (labels as GxtArgLabels | undefined)?.callee;
+  return typeof callee === 'string' ? callee : undefined;
 }
 
 /** The debug label of a modifier's i-th positional argument reference. */

@@ -25,6 +25,7 @@ import {
   createContentPlace,
   sanitizedAttrValue,
   trustedStyleValue,
+  calleeLabel,
   urlPropsAsAttributes,
   keyEachInEntries,
   tagMayNameComponent,
@@ -8662,8 +8663,16 @@ function _gxtClearTagHelperCache(): void {
         try {
           getInternalModifierManager(modifier);
         } catch (error) {
-          getGxtRenderer()!.compilePipeline.captureRenderError(error);
-          throw error;
+          // Glimmer names the path a value that is not a modifier was read from.
+          const callee = calleeLabel(labels);
+          const thrown =
+            callee !== undefined
+              ? new Error(
+                  `Expected a dynamic modifier definition, but received an object or function that did not have a modifier manager associated with it. The dynamic invocation was \`{{${callee}}}\`, and the incorrect definition is the value at the path \`${callee}\`, which was: ${String(modifier)}`
+                )
+              : error;
+          getGxtRenderer()!.compilePipeline.captureRenderError(thrown);
+          throw thrown;
         }
       }
       // Fall back to GXT's original
