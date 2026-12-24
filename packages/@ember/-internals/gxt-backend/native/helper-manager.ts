@@ -21,6 +21,9 @@
 //   - a curried component (`{{comp 1 2}}` where `comp` is a block param or an
 //     argument): not a helper — the call site's value is the component with
 //     the arguments curried on top;
+//   - a component definition (`{{Foo 1 2}}`, `{{this.Foo a=1}}` where the
+//     value is a component class, a `<template>` or `templateOnly()`): the
+//     same, decided once per call site instance;
 //   - a public custom manager (`setHelperManager`, capabilities 3.23; the
 //     classic `Helper` class and `helper()` wrapper use it): delegate per owner,
 //     `createHelper(definition, args)`, `getValue`, `getDestroyable` destroyed
@@ -62,6 +65,7 @@ import { _hasDestroyableChildren, destroy, isDestroying } from './destroyable';
 import {
   DEFAULT_HELPER_MANAGER,
   getInternalHelperManager,
+  hasInternalComponentManager,
   CustomHelperManager,
   type HelperDelegate,
 } from './manager-api';
@@ -209,6 +213,25 @@ function createInstance(
     destroyable: null,
   };
 
+  // A component definition invoked with arguments in content position
+  // (`{{Foo 1 2}}`, `{{this.Foo a=1}}`; without arguments gxt renders the value
+  // itself) is not a helper: Glimmer's append decides by the value, and a
+  // component manager comes first. The call site's value is the component
+  // with the arguments curried on top, as for a curried component (`handle`),
+  // made once per instance: the arguments are the call site's thunks, read
+  // when the component renders. Only a value without a helper manager of its
+  // own is asked, and not one a curried helper or a helper name stands for:
+  // a plain function pays one component-manager lookup when its call site is
+  // created, and nothing when it is evaluated.
+  if (
+    (manager === DEFAULT_HELPER_MANAGER || manager === undefined) &&
+    curried === null &&
+    typeof key !== 'string' &&
+    hasInternalComponentManager(definition)
+  ) {
+    instance.value = $_componentHelper([() => definition, ...positional], named, ctx);
+    return instance;
+  }
   if (manager === DEFAULT_HELPER_MANAGER) {
     instance.cache = functionHelperCache(definition as (...args: unknown[]) => unknown, instance);
     return instance;
@@ -328,7 +351,13 @@ function canHandle(value: unknown): boolean {
   if (value === null || value === undefined) return false;
   const type = typeof value;
   if (type === 'function' || type === 'string') return true;
-  return type === 'object' && getInternalHelperManager(value as object) !== undefined;
+  // An object is a helper with a manager, or a component definition
+  // (`templateOnly()`) invoked with arguments (createInstance).
+  return (
+    type === 'object' &&
+    (getInternalHelperManager(value as object) !== undefined ||
+      hasInternalComponentManager(value as object))
+  );
 }
 
 function handle(
