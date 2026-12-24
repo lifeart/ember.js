@@ -18,6 +18,9 @@
 // Definitions:
 //   - a curried helper (`(helper X 1)`): resolved with Glimmer's rules —
 //     curried positional first, later named arguments win;
+//   - a curried component (`{{comp 1 2}}` where `comp` is a block param or an
+//     argument): not a helper — the call site's value is the component with
+//     the arguments curried on top;
 //   - a public custom manager (`setHelperManager`, capabilities 3.23; the
 //     classic `Helper` class and `helper()` wrapper use it): delegate per owner,
 //     `createHelper(definition, args)`, `getValue`, `getDestroyable` destroyed
@@ -41,6 +44,8 @@
 //     Glimmer's "nothing was found" error.
 import { DEBUG } from '@glimmer/env';
 import {
+  $_componentHelper,
+  CURRIED_COMPONENT,
   getCurried,
   registerDestructor as gxtRegisterDestructor,
   resolveCurried,
@@ -327,7 +332,15 @@ function handle(
   let positional = args;
   let namedArgs = namedSource(named);
 
-  if (getCurried(value) !== undefined) {
+  const state = getCurried(value);
+  if (state !== undefined) {
+    // `{{comp 1 2}}`, `{{@comp 1 2}}`: a curried COMPONENT invoked with
+    // arguments in content position (Glimmer's dynamic append decides by the
+    // value) is that component with the arguments curried on top, which the
+    // content binding renders.
+    if (state.kind === CURRIED_COMPONENT) {
+      return $_componentHelper([() => value, ...args], namedArgs, ctx);
+    }
     curried = value as object;
     const resolved = resolveCurried(value);
     definition = resolved.definition;
