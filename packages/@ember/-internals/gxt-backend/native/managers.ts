@@ -184,6 +184,18 @@ export function instanceOfNode(node: object): object | null {
   if (component !== undefined) return component;
   return isTemplateFn((node as { constructor?: unknown }).constructor) ? null : node;
 }
+
+/**
+ * Whether `node` is the render node of a component — the `this` of its
+ * template: a node this layer created for a definition with a manager, or the
+ * instance of a gxt template function. A block's context is neither.
+ */
+export function isComponentNode(node: object): boolean {
+  return (
+    DEFINITION_OF_NODE.has(node) || isTemplateFn((node as { constructor?: unknown }).constructor)
+  );
+}
+
 const DEFINITION_OF_TEMPLATE = new WeakMap<object, object>();
 // Per rendered NODE (wins over the definition's name): the route name of a
 // route template rendered by an outlet (one template function can serve several

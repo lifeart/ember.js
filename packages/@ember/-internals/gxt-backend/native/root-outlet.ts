@@ -37,14 +37,21 @@ import { getOwner, type InternalOwner } from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
 import { DEBUG } from '@glimmer/env';
 import { hasInternalComponentManager } from './manager-api';
-import OutletView, { outletTemplateFactory, type BootEnvironment } from './outlet';
+import OutletView, {
+  markNonClassicLevel,
+  outletTemplateFactory,
+  type BootEnvironment,
+} from './outlet';
 import { CLASSIC_OUTLET } from './stubs/outlet-component';
 import { templateFor } from './template-factory';
 
 /** What native reads of upstream's `OutletState` (route-managers/outlet-state.ts). */
 interface UpstreamOutletState {
   readonly name: string;
-  readonly manager: { getRouteWrapper(): object };
+  readonly manager: {
+    readonly capabilities: { readonly classicInterop?: boolean };
+    getRouteWrapper(): object;
+  };
   readonly bucket: object;
   readonly context: unknown;
   readonly invokable: object | undefined;
@@ -139,6 +146,10 @@ function legacyLevel(state: UpstreamOutletState, rootOwner: InternalOwner): Lega
   }
 
   let wrapper = wrapperOf(state);
+
+  // DEV: `{{outlet}}` in a component below a level whose route manager has no
+  // classic interop (router_js `hasClassicInterop`) asserts (native/outlet.ts).
+  if (DEBUG && state.manager.capabilities.classicInterop !== true) markNonClassicLevel(bucket);
 
   return {
     render: {

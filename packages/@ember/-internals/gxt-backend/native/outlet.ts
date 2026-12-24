@@ -43,6 +43,7 @@
 // a swap inserts the incoming route where the outgoing one was. Only an EMPTY
 // level (no route, or a route that rendered no DOM) holds a placeholder
 // comment, as Glimmer leaves `<!---->`.
+import { DEBUG } from '@glimmer/env';
 import { type InternalOwner, getOwner } from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
 import { _instrumentStart } from '@ember/instrumentation';
@@ -56,10 +57,12 @@ import {
   $_GET_ARGS,
   $_outlet,
   $_tpl,
+  $args,
   cell,
   destroyElementSync,
   effect,
   getContext,
+  getParentContext,
   getTracker,
   initDOM,
   provideContext,
@@ -70,7 +73,7 @@ import {
   type Cell,
 } from '@lifeart/gxt';
 import { hasInternalComponentManager } from './manager-api';
-import { nameNode, OWNER } from './managers';
+import { isComponentNode, nameNode, OWNER } from './managers';
 import type { NativeRenderRoot, Renderer } from './renderer';
 import {
   factoryForTemplate,
@@ -201,6 +204,42 @@ function untracked<T>(fn: () => T): T {
 
 type GxtNode = Record<PropertyKey, unknown> & object;
 
+// ---------------------------------------------------------------- component {{outlet}}
+// DEV: upstream's `{{outlet}}` in a template without `@outlet` — a component's
+// — renders the outlet of the classic level it is below, and asserts below a
+// level of a route manager without classic interop (`outletHelper`,
+// routing/route-managers/root-outlet.ts). Native's `{{outlet}}` renders the
+// next level down wherever it is, so only the assertion is raised here.
+
+// The route buckets of the levels whose route manager has no classic interop.
+const NON_CLASSIC_LEVELS: WeakSet<object> | undefined = DEBUG ? new WeakSet() : undefined;
+
+/** DEV: note that the level of `bucket` has a route manager without classic interop. */
+export function markNonClassicLevel(bucket: object): void {
+  NON_CLASSIC_LEVELS!.add(bucket);
+}
+
+// `scope` is the context an `{{outlet}}` renders in and `level` the outlet
+// state of the level it is below. Checked: an `{{outlet}}` directly in a
+// component's template, whose context is the component's render node, with
+// the component's arguments. Not checked: an `{{outlet}}` in a block of the
+// template (its context is the block's, which does not tell whose template it
+// is in), and the `{{outlet}}` of the `@outlet` a level provides (`<@outlet />`).
+function assertOutletInComponent(scope: unknown, level: OutletRef | null): void {
+  if (typeof scope !== 'object' || scope === null) return;
+  if (!isComponentNode(scope) || scope.constructor === OutletTemplate) return;
+  // Untracked: the level's state and `@outlet` are read for the check only.
+  untracked(() => {
+    const bucket = level?.state?.render?.bucket;
+    const args = (scope as GxtNode)[$args] as Record<string, unknown> | undefined;
+    assert(
+      '{{outlet}} in a component works only under a classic route. ' +
+        'Render {{outlet}} in the route template, or pass @outlet={{@outlet}} to the component.',
+      bucket === undefined || !NON_CLASSIC_LEVELS!.has(bucket) || args?.['outlet'] !== undefined
+    );
+  });
+}
+
 /**
  * The `{{outlet}}` component (gxt `outletComponent` host hook). Constructed by
  * gxt (`new Outlet(args)`) as a render-tree child of the context the
@@ -213,6 +252,8 @@ export function Outlet(this: GxtNode): unknown {
   nameNode(outlet, 'main');
 
   const parent = getContext<OutletRef>(outlet as never, OUTLET_STATE, false);
+  // gxt renders the outlet inside the context `{{outlet}}` is in (`$_outlet`).
+  if (DEBUG) assertOutletInComponent(getParentContext(), parent);
   const ref: OutletRef = {
     get state() {
       return parent?.state?.outlets.main;
