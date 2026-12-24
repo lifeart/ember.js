@@ -44,6 +44,7 @@ import {
   $_GET_ARGS,
   $_GET_FW,
   $_GET_SLOTS,
+  $_componentHelper,
   $_fin,
   $_slot,
   $_tag,
@@ -257,6 +258,13 @@ export function resolveComponentName(node: object): string | undefined {
 // the curried layers' named arguments (inner → outer, later wins) under the
 // invocation's own arguments (which win); the invocation's blocks and
 // forwarded attributes. Values stay lazy (literal-or-thunk / gxt arg getters).
+//
+// The compiler passes the positional arguments of a curly invocation of a
+// value (`{{comp.x a b}}`, `{{component this.x a b}}`) among the named ones,
+// as `__pos0__`, `__pos1__`, … and their count as `__posCount__`
+// (handleInvocation): the merged named arguments leave these out.
+const POSITIONAL_COUNT = '__posCount__';
+
 function mergeCurriedArgs(
   layers: ReadonlyArray<Readonly<Record<string, unknown>>>,
   args: Record<PropertyKey, unknown>
@@ -277,7 +285,9 @@ function mergeCurriedArgs(
       });
     }
   }
+  const hasPositional = POSITIONAL_COUNT in args;
   for (const key of Object.keys(args)) {
+    if (hasPositional && key.startsWith('__pos')) continue;
     Object.defineProperty(merged, key, {
       get: () => args[key],
       enumerable: true,
@@ -587,8 +597,30 @@ function wrappedComponent(
   };
 }
 
+// ---------------------------------------------------------------- positional
+// An invocation with positional arguments (POSITIONAL_COUNT) renders the
+// definition with these arguments curried on top, so they follow the
+// positional arguments the value already carries.
+function handleInvocation(
+  definition: object | string,
+  args: Record<string, unknown>,
+  fw: unknown,
+  ctx: object
+): unknown {
+  const count = args[POSITIONAL_COUNT];
+  if (typeof count !== 'number') return handle(definition, args, fw, ctx);
+  const params: unknown[] = [() => definition];
+  for (let i = 0; i < count; i++) params.push(() => args[`__pos${i}__`]);
+  return handleCurried($_componentHelper(params, {}, ctx) as object, args, fw, ctx);
+}
+
 /** The `$_MANAGERS.component` slot (registered by native/install.ts). */
 export const componentManager = {
   canHandle,
-  handle: handle as (definition: unknown, args: unknown, fw: unknown, ctx: unknown) => never,
+  handle: handleInvocation as (
+    definition: unknown,
+    args: unknown,
+    fw: unknown,
+    ctx: unknown
+  ) => never,
 };
