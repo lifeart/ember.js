@@ -1,5 +1,6 @@
 // gxt NATIVE layer — the argument objects handed to helper and modifier
-// managers (Glimmer `argsProxyFor`, `@glimmer/manager/lib/util/args-proxy`).
+// managers (Glimmer `argsProxyFor`, `@glimmer/manager/lib/util/args-proxy`),
+// and the named arguments of a component (`cachedNamedArgs`, at the end).
 //
 // Under NATIVE_FLAGS.EMBER_NATIVE the gxt compiler emits every helper /
 // modifier / curry argument as a primitive LITERAL or a zero-arg THUNK (gxt
@@ -10,6 +11,7 @@
 // manager reads an argument (a helper's cache, a modifier's install/update
 // frame, a binding formula) subscribes to exactly the arguments it reads.
 import { DEBUG } from '@glimmer/env';
+import { type Cache, createCache, getValue } from './validator';
 
 const hasOwn = Object.prototype.hasOwnProperty;
 
@@ -158,4 +160,31 @@ export function argsProxyFor(
     named: new Proxy(Object.create(null) as object, namedHandler) as Record<string, unknown>,
     positional: new Proxy([] as unknown[], positionalHandler),
   };
+}
+
+// ---------------------------------------------------------------- component
+class CachedArgsHandler implements ProxyHandler<Record<PropertyKey, unknown>> {
+  private caches: Map<string, Cache> | undefined;
+
+  get(source: Record<PropertyKey, unknown>, prop: PropertyKey): unknown {
+    // gxt's own keys (slots, forwarded attributes) and absent arguments.
+    if (typeof prop !== 'string' || !(prop in source)) return source[prop];
+    const caches = (this.caches ??= new Map());
+    let cache = caches.get(prop);
+    if (cache === undefined) caches.set(prop, (cache = createCache(() => source[prop])));
+    return getValue(cache);
+  }
+}
+
+/**
+ * The named arguments of one component invocation as its manager and its
+ * template read them, over gxt's args object `source` (whose keys, `in` and
+ * slot / forwarded-attribute symbols it keeps): each argument is read through
+ * a cache, as Glimmer captures a component's arguments as references. gxt's
+ * args object evaluates the caller's expression on every read; here it runs
+ * once per change of the tags it consumed, however often the component reads
+ * `args.x`, and each reader subscribes to those tags.
+ */
+export function cachedNamedArgs(source: object): object {
+  return new Proxy(source as Record<PropertyKey, unknown>, new CachedArgsHandler());
 }

@@ -18,13 +18,15 @@
 //     template-only components): gxt renders those natively, fewest hops.
 //   - handle (custom manager, e.g. @glimmer/component): a factory that, per
 //     INVOCATION, creates the component through the per-owner manager delegate
-//     (`createComponent(Def, {named: args, positional: []})` — `args` is gxt's
-//     lazy, autotracked args object, so `this.args.x` subscribes the reading
-//     formula), gives the template context a gxt tree id, sets its template
-//     (own registration > class-body `<template>` > inherited registration >
-//     Glimmer's default `{{yield}}`), and registers a gxt destructor that calls `destroyComponent`
-//     (Glimmer manager: willDestroy + Ember `destroy()` + isDestroying /
-//     isDestroyed on the runloop) when gxt removes the node.
+//     (`createComponent(Def, {named, positional: []})` — `named` reads gxt's
+//     lazy, autotracked args object through one cache per argument
+//     (`cachedNamedArgs`), so `this.args.x` subscribes the reading formula and
+//     runs the caller's expression once per change), gives the template
+//     context a gxt tree id, sets its template (own registration > class-body
+//     `<template>` > inherited registration > Glimmer's default `{{yield}}`),
+//     and registers a gxt destructor that calls `destroyComponent` (Glimmer
+//     manager: willDestroy + Ember `destroy()` + isDestroying / isDestroyed on
+//     the runloop) when gxt removes the node.
 //   - handle (templateOnly definition): its registered template function, else
 //     Glimmer's default `{{yield}}`.
 //   - handle (Ember INTERNAL component manager — LinkTo's InternalComponent):
@@ -58,7 +60,7 @@ import {
   resolveCurried,
 } from '@lifeart/gxt';
 import { nearestTemplateKind } from '../utils';
-import { argsProxyFor, unwrapArg } from './args';
+import { argsProxyFor, cachedNamedArgs, unwrapArg } from './args';
 import { trackComponent, type LifecycleDelegate } from './component-lifecycle';
 import { destroy } from './destroyable';
 import {
@@ -419,8 +421,9 @@ function handle(
   // gxt constructs this per INVOCATION (`new NativeComponent(args, fw)`): every
   // invocation creates its own component through the manager.
   return function NativeComponent(): object {
+    const named = cachedNamedArgs(args);
     const captured = {
-      named: args,
+      named,
       positional:
         positional.length === 0
           ? EMPTY_POSITIONAL
@@ -438,10 +441,10 @@ function handle(
     const hasContext =
       context !== null && (typeof context === 'object' || typeof context === 'function');
     let node: ComponentNode;
-    if (hasContext && (context as { args?: unknown }).args === args) {
+    if (hasContext && (context as { args?: unknown }).args === named) {
       node = context as ComponentNode;
     } else {
-      node = { args } as ComponentNode;
+      node = { args: named } as ComponentNode;
       if (hasContext) node[$SELF] = context;
     }
     INSTANCE_OF_NODE.set(node, component);
