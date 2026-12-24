@@ -19,6 +19,7 @@ import { tracked } from '@glimmer/tracking';
 import Component from '@glimmer/component';
 import { DEBUG } from '@glimmer/env';
 import { RenderingTestCase, moduleFor, runTask } from 'internal-test-helpers';
+import { PositionalComponent } from '../../../glimmer/tests/utils/positional-component';
 
 function names(nodes, out = []) {
   for (let node of nodes) {
@@ -42,6 +43,21 @@ function simpleModifier(fn) {
       destroyModifier() {},
     }),
     class SimpleModifier {}
+  );
+}
+
+// `x-show`: its positional arguments, then the names of its named ones.
+function registerShow(owner) {
+  owner.register(
+    'component:x-show',
+    setComponentTemplate(
+      precompileTemplate('{{#each this.positional as |p|}}[{{p}}]{{/each}}({{this.named}})'),
+      class extends PositionalComponent {
+        get named() {
+          return Object.keys(this.args.named).join(',');
+        }
+      }
+    )
   );
 }
 
@@ -93,6 +109,34 @@ moduleFor(
       );
       this.assertText('[1x][2][3][4]');
       this.assertStableRerender();
+    }
+
+    ['@test a curly invocation of a value passes its positional arguments, apart from the named ones']() {
+      registerShow(this.owner);
+
+      this.render(
+        '{{#let (hash show=(component "x-show" "curried" a=1)) as |c|}}{{c.show this.first "last" b=2}}{{/let}}|{{component this.name this.first}}',
+        { first: 'one', name: 'x-show' }
+      );
+      this.assertText('[curried][one][last](a,b)|[one]()');
+      this.assertStableRerender();
+
+      runTask(() => set(this.context, 'first', 'two'));
+      this.assertText('[curried][two][last](a,b)|[two]()');
+    }
+
+    ['@test a curried component invoked with arguments in content position renders with them']() {
+      registerShow(this.owner);
+
+      this.render(
+        '{{#let (component "x-show" "curried" a=1) as |show|}}{{show this.first b=2}}{{/let}}',
+        { first: 'one' }
+      );
+      this.assertText('[curried][one](a,b)');
+      this.assertStableRerender();
+
+      runTask(() => set(this.context, 'first', 'two'));
+      this.assertText('[curried][two](a,b)');
     }
 
     ['@test a content {{name}} is a component, else a helper, else nothing']() {
