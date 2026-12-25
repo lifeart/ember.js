@@ -118,10 +118,12 @@ jobs:
   # commands, run as they are written, build the tarball, create the starter
   # app outside the checkout, install it with npm (@lifeart/gxt from the
   # registry), build it, serve the build and the dev server, and run its
-  # tests; then the same with pnpm. The app is checked in headless Chromium:
-  # it renders, a click updates tracked state, navigation to the second route
-  # works. The guide's file listings must equal the starter's files, and what
-  # it says is refused must fail with the message it quotes.
+  # tests (a rendering test and an application test written with
+  # @ember/test-helpers and ember-qunit); then the same with pnpm. The app is
+  # checked in headless Chromium: it renders, a click updates tracked state,
+  # navigation to the second route works. The guide's file listings must
+  # equal the starter's files, and what it says is refused must fail with the
+  # message it quotes.
   package-guide:
     name: gxt-native package guide (tarball + starter app, as written)
     runs-on: ubuntu-latest

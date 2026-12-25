@@ -16,7 +16,9 @@
 //      tracked state on a click and navigates to its second route — from the
 //      production build and from the dev server, with npm; with pnpm, the
 //      guide's commands create, install, build and test it, and its
-//      production build passes the same browser check;
+//      production build passes the same browser check. Its tests are written
+//      with @ember/test-helpers and ember-qunit: a rendering test and an
+//      application test, both of which must have run and passed;
 //   4. what the guide says is refused is refused, with the quoted message.
 //
 //   node smoke-tests/gxt-native-package/guide-check.mjs [--static] [--clean]
@@ -63,7 +65,11 @@ const MESSAGE_SOURCES = [
   join(TEMPLATES, 'addon-main.cjs'),
   join(ROOT, 'scripts/build-gxt-native-package.mjs'),
   join(ROOT, 'packages/@ember/-internals/gxt-backend/native/not-implemented.ts'),
+  join(ROOT, 'packages/@ember/-internals/gxt-backend/native/setup-registry.ts'),
 ];
+// The modules of the starter's rendering test (tests/counter-test.gjs) and
+// application test (tests/navigation-test.js).
+const TEST_MODULES = ['Counter', 'Navigation'];
 
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(name);
@@ -369,9 +375,11 @@ async function checkApp(label, url, { scriptsFrom = null, testPage = null } = {}
       const run = await (
         await page.waitForFunction(() => window.testRun, null, { timeout: 60_000 })
       ).jsonValue();
+      const passed = (module) =>
+        run.tests.some((t) => t.name.startsWith(`${module} > `) && t.status === 'passed');
       record(
-        `the tests pass at /${testPage}`,
-        run.status === 'passed' && run.counts.total > 0 && errors.length === 0,
+        `the rendering test and the application test pass at /${testPage}`,
+        run.status === 'passed' && TEST_MODULES.every(passed) && errors.length === 0,
         JSON.stringify(run)
       );
     }
@@ -605,6 +613,19 @@ runBlock('test', APP_DIR);
       `// The name of @embroider/vite's resolver() plugin.\n` +
       `export default { ...base, plugins: [...base.plugins, { name: 'embroider-resolver' }] };\n`,
     "remove @embroider/vite's ember() / templateTag() / hbs() / resolver()"
+  );
+  refusedBuild(
+    'refused: `@ember/-internals/glimmer` imported by the app (only @ember/test-helpers gets a module for it)',
+    `import base from './vite.config.mjs';\n` +
+      `const imports = {\n` +
+      `  name: 'guide-check-import',\n` +
+      `  enforce: 'pre',\n` +
+      `  transform(code, id) {\n` +
+      `    if (id.endsWith('/app/main.js')) return \`import '@ember/-internals/glimmer';\\n\${code}\`;\n` +
+      `  },\n` +
+      `};\n` +
+      `export default { ...base, plugins: [...base.plugins, imports] };\n`,
+    '`@ember/-internals/glimmer` is not shipped'
   );
   refusedBuild(
     'refused: a production build that `esbuild: false` would leave unminified fails',

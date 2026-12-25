@@ -137,7 +137,10 @@ Yarn is not exercised.
   "devDependencies": {
     "@babel/core": "^7.24.4",
     "@babel/plugin-transform-typescript": "^7.26.8",
+    "@ember/test-helpers": "^5.8.1",
+    "@embroider/macros": "^1.20.2",
     "@rollup/plugin-babel": "^6.0.4",
+    "ember-qunit": "^9.3.0",
     "playwright": "^1.59.1",
     "qunit": "^2.19.4",
     "terser": "^5.42.0",
@@ -161,7 +164,9 @@ Yarn is not exercised.
 - `vite` `^7.0.0` is the peer range of the package. npm refuses to install
   the package next to Vite 8.
 - `terser` minifies the production build (see `vite.config.mjs`).
-- `qunit` and `playwright` are used by the tests only.
+- `@ember/test-helpers`, `ember-qunit`, `qunit` and `playwright` are used by
+  the tests only, and `@embroider/macros` by the build of the first two (see
+  [Tests](#tests)).
 
 `vite.config.mjs`:
 
@@ -170,7 +175,12 @@ Yarn is not exercised.
 ```js
 import { defineConfig } from 'vite';
 import { babel } from '@rollup/plugin-babel';
-import { emberGxtNative } from 'ember-source/vite';
+import { buildMacros } from '@embroider/macros/babel';
+import { appEmberSatisfiesMacro, emberGxtNative } from 'ember-source/vite';
+
+// The addons the tests use. Their code calls the build-time macros of
+// @embroider/macros, which the second babel block below evaluates.
+const TEST_ADDONS = ['@ember/test-helpers', '@ember/test-waiters', 'ember-qunit'];
 
 export default defineConfig({
   // Babel (below) compiles the app's .js and .ts files, as in an Embroider
@@ -178,6 +188,9 @@ export default defineConfig({
   esbuild: false,
   // esbuild is also Vite's default minifier: without it, name another one.
   build: { minify: 'terser' },
+  // The dev server serves these file by file, through the plugins below: its
+  // dependency pre-bundling would skip them.
+  optimizeDeps: { exclude: TEST_ADDONS },
   plugins: [
     // Resolves Ember into the package and compiles .gjs / .gts files.
     emberGxtNative(),
@@ -195,6 +208,19 @@ export default defineConfig({
         ],
         ['module:decorator-transforms', { runtime: { import: 'decorator-transforms/runtime' } }],
       ],
+    }),
+    // The macros in the test addons, and in the runtime of @embroider/macros.
+    babel({
+      babelHelpers: 'bundled',
+      include: [...TEST_ADDONS, '@embroider/macros'].map(
+        (name) => new RegExp(`/node_modules/${name}/`)
+      ),
+      configFile: false,
+      babelrc: false,
+      // `appEmberSatisfiesMacro` first: it answers the macro that asks for the
+      // app's Ember version, which @embroider/macros cannot read from a
+      // package that is not named `ember-source`.
+      plugins: [appEmberSatisfiesMacro, ...buildMacros().babelMacros],
     }),
   ],
 });
@@ -216,6 +242,9 @@ It takes two options. `mode: 'development' | 'production'` picks the dist and
 the compile mode instead of Vite's mode. `disableHMR: true` leaves gxt's
 hot-reload code out of a development compile; hot reload is not exercised by
 the package checks.
+
+`optimizeDeps.exclude`, the second babel block and `appEmberSatisfiesMacro`
+are there for the addons the tests use; see [Tests](#tests).
 
 `app/app.js`:
 
@@ -282,8 +311,8 @@ builds), `.hbs` files or classic components cannot move as it is; see
 Of these steps, CI exercises the result (the starter app) and the refusals of
 step 2. The migration of a real Embroider app is not exercised. Neither are
 imports of the app by its package name (the starter imports by relative path),
-initializers, `ember-resolver`, and v2 addons that ship components or use
-`@embroider/macros` (see [Not supported](#not-supported)).
+initializers, `ember-resolver`, and v2 addons other than the starter's (see
+[Not supported](#not-supported)).
 
 ## TypeScript
 
@@ -302,57 +331,100 @@ initializers, `ember-resolver`, and v2 addons that ship components or use
 
 ## Tests
 
-The starter tests a component in the browser with QUnit and `renderComponent`
-from `@ember/renderer`. `tests/counter-test.gjs`:
+The starter's tests use `@ember/test-helpers` and `ember-qunit`. A rendering
+test, `tests/counter-test.gjs`:
 
 <!-- guide:file starter/tests/counter-test.gjs -->
 
 ```gjs
 import { module, test } from 'qunit';
-import { renderComponent, renderSettled } from '@ember/renderer';
-import App from '../app/app.js';
+import { setupRenderingTest } from 'ember-qunit';
+import { click, render } from '@ember/test-helpers';
 import Counter from '../app/components/counter.gjs';
 
 module('Counter', function (hooks) {
-  // An owner for the component: an instance of the app that does not start
-  // routing, so `@service` injections resolve as they do in the running app.
-  hooks.beforeEach(async function () {
-    this.app = App.create({ autoboot: false, rootElement: '#qunit-fixture' });
-    await this.app.boot();
-    this.owner = this.app.buildInstance();
-    await this.owner.boot();
-  });
-
-  hooks.afterEach(function () {
-    this.app.destroy();
-  });
+  setupRenderingTest(hooks);
 
   test('a click updates the count and the clicks service', async function (assert) {
-    const into = document.querySelector('#qunit-fixture');
-    renderComponent(Counter, { into, owner: this.owner });
-    assert.strictEqual(into.querySelector('[data-test-count]').textContent, 'Count: 0');
+    await render(<template><Counter /></template>);
+    assert.strictEqual(this.element.querySelector('[data-test-count]').textContent, 'Count: 0');
 
-    into.querySelector('[data-test-increment]').click();
-    await renderSettled();
+    await click('[data-test-increment]');
 
-    assert.strictEqual(into.querySelector('[data-test-count]').textContent, 'Count: 1');
+    assert.strictEqual(this.element.querySelector('[data-test-count]').textContent, 'Count: 1');
     assert.strictEqual(this.owner.lookup('service:clicks').total, 1);
-  });
-
-  test('a template written in the test renders', async function (assert) {
-    const into = document.querySelector('#qunit-fixture');
-    const Pair = <template><Counter /><Counter /></template>;
-    renderComponent(Pair, { into, owner: this.owner });
-
-    assert.strictEqual(into.querySelectorAll('[data-test-increment]').length, 2);
   });
 });
 ```
 
-`tests/index.html` is the QUnit page and `tests/index.js` lists the test
-modules. While `npm run dev` runs, the page is served at `/tests/index.html`.
-`npm test` runs `tests/run.mjs`, which starts Vite, opens that page in headless
-Chromium (Playwright) and exits 1 when a test fails. In `my-app`:
+An application test, `tests/navigation-test.js`:
+
+<!-- guide:file starter/tests/navigation-test.js -->
+
+```js
+import { module, test } from 'qunit';
+import { setupApplicationTest } from 'ember-qunit';
+import { click, currentURL, visit } from '@ember/test-helpers';
+
+module('Navigation', function (hooks) {
+  setupApplicationTest(hooks);
+
+  test('the about route shows the clicks counted on the index route', async function (assert) {
+    await visit('/');
+    assert.strictEqual(currentURL(), '/');
+
+    await click('[data-test-increment]');
+    await click('[data-test-link-about]');
+
+    assert.strictEqual(currentURL(), '/about');
+    assert.strictEqual(
+      this.element.querySelector('[data-test-about]').textContent,
+      'Clicks so far: 1'
+    );
+  });
+});
+```
+
+`tests/index.js` does what the `tests/test-helper.js` of an Ember app does:
+
+<!-- guide:file starter/tests/index.js -->
+
+```js
+import QUnit from 'qunit';
+import { setApplication } from '@ember/test-helpers';
+import { start } from 'ember-qunit';
+import App from '../app/app.js';
+import config from '../app/config/environment.js';
+import './counter-test.gjs';
+import './navigation-test.js';
+
+// What the `test` environment of an Ember app sets: the router keeps the URL
+// to itself, and each test starts its own instance of the app in the test
+// container of tests/index.html.
+config.locationType = 'none';
+setApplication(App.create({ ...config.APP, autoboot: false, rootElement: '#ember-testing' }));
+
+// The result `npm test` (tests/run.mjs) waits for and prints.
+const tests = [];
+QUnit.on('testEnd', (test) => {
+  tests.push({
+    name: test.fullName.join(' > '),
+    status: test.status,
+    errors: test.errors.map((error) => error.message),
+  });
+});
+QUnit.on('runEnd', (run) => {
+  window.testRun = { status: run.status, counts: run.testCounts, tests };
+});
+
+start();
+```
+
+`tests/index.html` is the QUnit page, with the `#ember-testing` element the
+tests render into. While `npm run dev` runs, the page is served at
+`/tests/index.html`. `npm test` runs `tests/run.mjs`, which starts Vite, opens
+that page in headless Chromium (Playwright), prints every test and exits 1
+when a test fails. In `my-app`:
 
 <!-- guide:run test cwd=../gxt-native/my-app -->
 
@@ -361,11 +433,34 @@ npx playwright install chromium
 npm test
 ```
 
-`@ember/test-helpers` and `ember-qunit` are not usable with this package yet.
-In a trial with `@ember/test-helpers` 5.8, `ember-qunit` 9.3 and the Babel
-plugin of `@embroider/macros`, the test page did not load: `@ember/test-helpers`
-imports `@ember/-internals/glimmer`, which the package does not ship. The
-package does ship `ember-testing` and `@ember/test`.
+What the two addons need from the build, in `vite.config.mjs`:
+
+- They are v2 addons, and their code calls the build-time macros of
+  `@embroider/macros`. The second babel block runs that package's Babel
+  plugins (`buildMacros()`) over them, and `optimizeDeps.exclude` keeps the
+  dev server from pre-bundling them, which would skip that block.
+- `appEmberSatisfiesMacro`, from `ember-source/vite`, comes before those
+  plugins. `@ember/test-helpers` asks `appEmberSatisfies('>=6.12.1')` to
+  choose between `renderComponent` and the `view:-outlet` API of older Ember
+  versions. `@embroider/macros` answers from the app's dependency whose own
+  name is `ember-source`; this package is installed under that name but is
+  named `{{name}}`, so the answer would be no. The plugin answers with the
+  Ember version of this package, `{{version}}`.
+
+And what the preset does for them: a module of `@ember/test-helpers` that
+imports `@ember/-internals/glimmer` gets a module with the one export it reads
+from there, `renderSettled`; one that imports `@ember/template-compilation`
+gets a `precompileTemplate` that compiles the template strings of
+`@ember/test-helpers`, which reach the browser as strings, with the package's
+runtime compiler (`@ember/template-compiler/runtime`). So a test page loads
+the runtime compiler; the app's build does not.
+
+The package checks run these two tests, with npm and with pnpm, on
+`@ember/test-helpers` 5.8, `ember-qunit` 9.3 and `@embroider/macros` 1.21.
+Not exercised: `render()` of a `precompileTemplate()` / `hbs` template with
+the test as `this`, `pauseTest`, `setupOnerror`, test waiters, `ember-qunit`'s
+test isolation validation, other test addons (`qunit-dom`, …), and tests
+against a production build.
 
 ## Supported
 
@@ -404,8 +499,10 @@ No native implementation: engines / `{{mount}}`, FastBoot / SSR, `.hbs`
 template files.
 
 Not exercised by the package checks: v2 addons that ship components (their
-templates are `precompileTemplate()` calls in `node_modules`) or that use
-`@embroider/macros`; Vite 8 (outside the package's peer range); Yarn.
+templates are `precompileTemplate()` calls in `node_modules`); v2 addons that
+use `@embroider/macros`, other than `@ember/test-helpers`,
+`@ember/test-waiters` and `ember-qunit`; Vite 8 (outside the package's peer
+range); Yarn.
 
 ## Troubleshooting
 
@@ -432,7 +529,8 @@ The app or an addon imports a Glimmer VM package (`@glimmer/vm`,
 The import is one of the entries the package leaves out
 (`ember-template-compiler`, `@ember/template-compiler/lib/…`,
 `@ember/-internals/glimmer`); the message gives the reason and, where there is
-one, the module to use instead.
+one, the module to use instead. Only `@ember/test-helpers` gets a module for
+`@ember/-internals/glimmer` (see [Tests](#tests)).
 
 > … publishes (its dist has no such entry).
 
@@ -453,6 +551,13 @@ An alias or another plugin redirects `@lifeart/gxt`. Remove it.
 
 The Vite config has `esbuild: false` and leaves `build.minify` at its default.
 Add `build: { minify: 'terser' }`, as in the starter's `vite.config.mjs`.
+
+> The private OutletView API has been removed. Use `renderComponent` from `@ember/renderer` instead.
+
+Thrown in the browser when a rendering test starts. `@ember/test-helpers` was
+compiled without `appEmberSatisfiesMacro`, or with it after the plugins of
+`buildMacros()`, and renders as it does on Ember versions before 6.12. Use
+the second babel block of the starter's `vite.config.mjs`.
 
 > … is not supported by the gxt-native build (documented legacy drop). …
 

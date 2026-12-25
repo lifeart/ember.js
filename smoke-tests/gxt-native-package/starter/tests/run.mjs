@@ -11,9 +11,18 @@ let run;
 try {
   const page = await browser.newPage();
   const pageErrors = [];
+  const consoleErrors = [];
   page.on('pageerror', (error) => pageErrors.push(error));
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
   await page.goto(url);
-  const done = await page.waitForFunction(() => window.testRun, null, { timeout: 60_000 });
+  const done = await page
+    .waitForFunction(() => window.testRun, null, { timeout: 60_000 })
+    .catch((error) => {
+      // The run did not finish: report what the page said meanwhile.
+      throw new Error([error.message, ...pageErrors, ...consoleErrors].join('\n'));
+    });
   run = await done.jsonValue();
   if (pageErrors.length > 0) throw pageErrors[0];
 } finally {
@@ -21,8 +30,9 @@ try {
   await server.close();
 }
 
-for (const { name, errors } of run.failures) {
-  console.error(`not ok: ${name}\n  ${errors.join('\n  ')}`);
+for (const { name, status, errors } of run.tests) {
+  if (status === 'failed') console.error(`not ok: ${name}\n  ${errors.join('\n  ')}`);
+  else console.log(`${status === 'passed' ? 'ok' : status}: ${name}`);
 }
 const { passed, failed, total } = run.counts;
 console.log(`${url}: ${passed} passed, ${failed} failed, ${total} total`);
