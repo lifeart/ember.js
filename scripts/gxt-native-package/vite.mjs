@@ -26,8 +26,12 @@
 //      predates the native hooks), a second gxt copy, @embroider/vite's
 //      template / resolver plugins in the same build, an import of a Glimmer VM
 //      package or of a module this package does not ship, a production build
-//      that Vite would leave unminified because esbuild is turned off.
+//      that Vite would leave unminified because esbuild is turned off;
+//   4. gives `@ember/test-helpers` the two modules it needs in another form
+//      (TEST_HELPERS_MODULES below), and exports `appEmberSatisfiesMacro`, the
+//      Babel plugin an app lists before the plugins of @embroider/macros.
 import { readFileSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseAst } from 'vite';
@@ -157,6 +161,111 @@ function verifyGxt() {
 
 const isGxtSpecifier = (source) => source === '@lifeart/gxt' || source.startsWith('@lifeart/gxt/');
 
+// What a module of `@ember/test-helpers` gets for two of its imports (any
+// other importer gets what every module gets: a refusal for the first, the
+// package's entry for the second).
+const TEST_HELPERS_MODULES = new Map([
+  [
+    // The classic renderer's private barrel, which the package does not ship.
+    // test-helpers reads `renderSettled` from it: its
+    // `dependencySatisfies('ember-source', …)` guard for the public
+    // `@ember/renderer` is false in every app, because @embroider/macros
+    // answers false for a package the caller lists in neither `dependencies`
+    // nor `peerDependencies`. The module has that one export.
+    '@ember/-internals/glimmer',
+    "export { renderSettled } from '@ember/renderer';\n",
+  ],
+  [
+    // test-helpers calls `precompileTemplate` with template strings at module
+    // scope (the empty template every rendering test starts from, among
+    // them). On the dev server the gxt compiler does not compile that file,
+    // so the strings reach the browser, where the package's
+    // `precompileTemplate` has no compiler. This one compiles a string with
+    // the package's runtime compiler, as ember.js does on its own native test
+    // pages (native/test-support/test-helpers-template-compilation.ts).
+    '@ember/template-compilation',
+    [
+      "import compile from '@ember/template-compiler/runtime';",
+      "import { precompileTemplate as compiled } from '@ember/template-compilation';",
+      "export * from '@ember/template-compilation';",
+      'export function precompileTemplate(template, options) {',
+      "  if (typeof template !== 'string') return compiled(template, options);",
+      '  const { strictMode, moduleName, scope } = options ?? {};',
+      '  return compile(template, { strictMode, moduleName }, scope?.() ?? {});',
+      '}',
+      '',
+    ].join('\n'),
+  ],
+]);
+const TEST_HELPERS_ID = '\0ember-gxt-native:test-helpers:';
+const isTestHelpersModule = (id) =>
+  typeof id === 'string' && id.split('?')[0].includes('/@ember/test-helpers/');
+
+// @lifeart/gxt's runtime compiler parses templates with the npm package
+// `@glimmer/syntax`, which reads an opcode table from its own dependency
+// `@glimmer/wire-format`: for that importer the specifier resolves as
+// installed, not as the Glimmer VM package the preset refuses.
+const isGlimmerSyntaxModule = (id) =>
+  typeof id === 'string' && id.split('?')[0].includes('/node_modules/@glimmer/syntax/');
+
+/**
+ * Babel plugin: answers the `appEmberSatisfies(range)` macro of
+ * @embroider/macros with the Ember version of this package. An app lists it
+ * before the plugins of `buildMacros()`.
+ *
+ * The macro reads the version of the package named `ember-source` among the
+ * app's dependencies. This package is installed as `ember-source` under
+ * another name of its own, so the macro finds none and answers false for
+ * every range: `@ember/test-helpers` would then render through the
+ * `view:-outlet` API, which this Ember version does not have. (ember.js
+ * answers the macro in the same way for its own test suite:
+ * broccoli/app-ember-satisfies-plugin.cjs.)
+ *
+ * The range is matched by the `semver` that the app's @embroider/macros
+ * depends on, with prereleases included, as the macro matches it.
+ */
+export function appEmberSatisfiesMacro({ types: t }, _options, dirname) {
+  let semver = null;
+  return {
+    name: 'ember-gxt-native:app-ember-satisfies',
+    visitor: {
+      Program(program) {
+        program.traverse({
+          CallExpression(call) {
+            if (!call.get('callee').referencesImport('@embroider/macros', 'appEmberSatisfies')) {
+              return;
+            }
+            const [range] = call.node.arguments;
+            if (call.node.arguments.length !== 1 || range.type !== 'StringLiteral') {
+              throw call.buildCodeFrameError(
+                `[${LABEL}] appEmberSatisfies() takes one string literal, a semver range`
+              );
+            }
+            semver ??= semverOfMacros(dirname);
+            call.replaceWith(
+              t.booleanLiteral(
+                semver.satisfies(PKG.version, range.value, { includePrerelease: true })
+              )
+            );
+          },
+        });
+      },
+    },
+  };
+}
+
+function semverOfMacros(appDir) {
+  let macros;
+  try {
+    macros = createRequire(join(appDir, 'package.json')).resolve('@embroider/macros/babel');
+  } catch (error) {
+    fail(
+      `appEmberSatisfiesMacro cannot resolve \`@embroider/macros/babel\` from ${appDir} (${error.message}). It answers a macro of @embroider/macros: list that package in the app's devDependencies.`
+    );
+  }
+  return createRequire(macros)('semver');
+}
+
 /**
  * @param {{ mode?: 'development' | 'production', disableHMR?: boolean }} [options]
  * @returns {import('vite').Plugin[]}
@@ -250,6 +359,10 @@ export function emberGxtNative(options = {}) {
           }
           return resolved;
         }
+        if (TEST_HELPERS_MODULES.has(source) && isTestHelpersModule(importer)) {
+          return TEST_HELPERS_ID + source;
+        }
+        if (source === '@glimmer/wire-format' && isGlimmerSyntaxModule(importer)) return null;
         const file =
           source === '@glimmer/component'
             ? glimmerComponentFile(distMode)
@@ -265,6 +378,10 @@ export function emberGxtNative(options = {}) {
         // import of the same file gets the same id — otherwise the browser
         // instantiates the module twice (two Router classes, …).
         return (await this.resolve(file, importer, { skipSelf: true })) ?? file;
+      },
+      load(id) {
+        if (!id.startsWith(TEST_HELPERS_ID)) return null;
+        return TEST_HELPERS_MODULES.get(id.slice(TEST_HELPERS_ID.length));
       },
     },
     {

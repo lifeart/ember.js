@@ -637,6 +637,28 @@ for (const [mode, dir] of [
     }
     if (!threw) fail(`preset (${mode}) did not refuse ${refused}`);
   }
+  // A module of @ember/test-helpers gets the preset's own modules for these
+  // two (the first is refused for any other importer, above).
+  const testHelpers = join(OUT, 'node_modules', '@ember', 'test-helpers', 'dist', 'index.js');
+  for (const specifier of ['@ember/-internals/glimmer', '@ember/template-compilation']) {
+    const id = await resolver.resolveId(specifier, testHelpers);
+    if (typeof id !== 'string' || typeof resolver.load(id) !== 'string') {
+      fail(`preset (${mode}) has no module for ${specifier} imported by @ember/test-helpers`);
+    }
+  }
+  // The template parser of gxt's runtime compiler gets its own dependency;
+  // every other importer is refused.
+  const glimmerSyntax = join(OUT, 'node_modules', '@glimmer', 'syntax', 'dist', 'index.js');
+  if ((await resolver.resolveId('@glimmer/wire-format', glimmerSyntax)) !== null) {
+    fail(`preset (${mode}) does not leave @glimmer/wire-format of @glimmer/syntax to the resolver`);
+  }
+  let refusedWireFormat = false;
+  try {
+    await resolver.resolveId('@glimmer/wire-format', testHelpers);
+  } catch (error) {
+    refusedWireFormat = error.message.includes('Glimmer VM package');
+  }
+  if (!refusedWireFormat) fail(`preset (${mode}) did not refuse @glimmer/wire-format`);
 }
 log(
   '  ok: the preset loads, takes the native flags and resolves / refuses as specified (dev + prod)'

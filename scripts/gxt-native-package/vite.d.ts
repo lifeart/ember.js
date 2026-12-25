@@ -16,3 +16,14 @@ export interface EmberGxtNativeOptions {
  */
 export function emberGxtNative(options?: EmberGxtNativeOptions): Plugin[];
 export default emberGxtNative;
+
+/**
+ * Babel plugin: answers the `appEmberSatisfies(range)` macro of
+ * `@embroider/macros` with the Ember version of this package. List it before
+ * the plugins of `buildMacros()`.
+ */
+export function appEmberSatisfiesMacro(
+  babel: { types: unknown },
+  options: unknown,
+  dirname: string
+): { name: string; visitor: Record<string, unknown> };
