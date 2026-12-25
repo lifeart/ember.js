@@ -15,9 +15,9 @@ import {
   type Revision,
   type Tag,
   CONSTANT_TAG,
-  beginTrackFrame,
+  beginCacheFrame,
   consumeTag,
-  endTrackFrame,
+  endCacheFrame,
   isTracking,
   validateTag,
   valueForTag,
@@ -226,25 +226,24 @@ function grow(entries: unknown[]): unknown[] {
   return next.fill(undefined, length);
 }
 
-// Run the caller's expression of the argument at `at` in a tracking frame of
-// its own and keep what it gave, as `getValue` does for a cache: the frame's
-// tag and its revision are kept when the expression throws too, and the
-// reader consumes the tag either way.
+// Run the caller's expression of the argument at `at` in a frame (validator.ts
+// `beginCacheFrame`: one of its own, or the reader's) and keep what it gave,
+// as `getValue` does for a cache: the frame's tag and its revision are kept
+// when the expression throws too, and the reader consumes the tag either way.
 function evaluate(target: ComponentArgs, at: number, name: string): unknown {
   const previous = target.entries![at + TAG] as Tag | undefined;
   let value: unknown;
-  beginTrackFrame();
+  const reader = beginCacheFrame();
   try {
     value = target.source[name];
     // `target.entries` is read again from here on: an expression that reads
     // another argument of this invocation for the first time can grow it.
     target.entries![at + VALUE] = value;
   } finally {
-    const tag = endTrackFrame(previous);
+    const tag = endCacheFrame(reader, previous);
     const entries = target.entries!;
     entries[at + TAG] = tag;
     entries[at + SNAPSHOT] = valueForTag(tag);
-    consumeTag(tag);
   }
   return value;
 }

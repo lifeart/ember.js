@@ -359,6 +359,66 @@ export function endTrackFrame(previous?: Tag): Tag {
   return current === null ? CONSTANT_TAG : frameTag(current, previous);
 }
 
+// `addLeaves` for a tag whose own leaves `tracker` already holds: the leaves
+// of their subtags.
+function addSubtagLeaves(tracker: Tracker, tag: Tag): void {
+  if (tag instanceof NativeTag) {
+    if (tag instanceof Combinator) {
+      for (const member of tag.tags) addSubtagLeaves(tracker, member);
+    }
+    return;
+  }
+  const sub = SUBTAGS.get(tag);
+  if (sub !== undefined && sub.subtag !== null) addLeaves(tracker, sub.subtag);
+}
+
+/**
+ * Open the frame of a computation whose value and tag its caller keeps (a
+ * component argument, native/args.ts), to be closed by `endCacheFrame` with
+ * what this returns.
+ *
+ * A computation gets a frame of its own, and the frame around it consumes the
+ * computation's tag when it is over. When the frame around it has consumed
+ * nothing so far, the computation runs in that frame instead (returned here):
+ * what the frame holds afterwards is what the computation consumed, so there
+ * is no frame to make and nothing to hand over. The first read of a binding
+ * is this case.
+ */
+export function beginCacheFrame(): Tracker | null {
+  const tracker = getTracker();
+  if (tracker === null || tracker.size !== 0) {
+    beginTrackFrame();
+    return null;
+  }
+  if (DEBUG) debug.beginTrackingTransaction!();
+  return tracker;
+}
+
+/**
+ * Close the frame `beginCacheFrame` opened (`reader` is what it returned):
+ * the tag of what the computation consumed, which the frame around it has
+ * consumed. `previous` is the tag the same computation ended with last time
+ * (`frameTag`).
+ */
+export function endCacheFrame(reader: Tracker | null, previous: Tag | undefined): Tag {
+  if (reader === null) {
+    const tag = endTrackFrame(previous);
+    consumeTag(tag);
+    return tag;
+  }
+  if (DEBUG) debug.endTrackingTransaction!();
+  const tag = frameTag(reader, previous);
+  // What `consumeTag(tag)` does for a frame that does not hold the tag's
+  // leaves yet.
+  if (DEBUG) debug.markTagAsConsumed!(tag);
+  addSubtagLeaves(reader, tag);
+  if (OPEN_TRACK_FRAMES.length > 0 && tag instanceof Combinator) {
+    LAST_COMBINATOR = tag;
+    LAST_COMBINATOR_TRACKER = reader;
+  }
+  return tag;
+}
+
 export function beginUntrackFrame(): void {
   OPEN_TRACK_FRAMES.push(getTracker());
   setTracker(null);
