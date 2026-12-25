@@ -3,9 +3,10 @@ name: GXT native
 # The gxt-native build (EMBER_RENDER_BACKEND=gxt-native: Ember on @lifeart/gxt,
 # no Glimmer VM). Its rollup dist is built, size-checked and asserted VM-free in
 # the `gxt-native` leg of gxt-dual-build.yml; this workflow boots apps on it,
-# packages it, and runs its test suite. The modern-app job also boots the same
-# app on the compat build (EMBER_RENDER_BACKEND=gxt). Everything resolves the
-# @lifeart/gxt pinned in package.json devDependencies (one copy in the install).
+# packages it, follows the package's guide, and runs its test suite. The
+# modern-app job also boots the same app on the compat build
+# (EMBER_RENDER_BACKEND=gxt). Everything resolves the @lifeart/gxt pinned in
+# package.json devDependencies (one copy in the install).
 
 on:
   push:
@@ -110,6 +111,52 @@ jobs:
             ${{ runner.temp }}/consumer-app/*.json
             ${{ runner.temp }}/consumer-app/*.log
             ${{ runner.temp }}/consumer-app/installed-packages.txt
+          if-no-files-found: ignore
+
+  # The package's guide (scripts/gxt-native-package/README.md, shipped in the
+  # tarball), followed from a fresh checkout as a reader follows it: its
+  # commands, run as they are written, build the tarball, create the starter
+  # app outside the checkout, install it with npm (@lifeart/gxt from the
+  # registry), build it, serve the build and the dev server, and run its
+  # tests; then the same with pnpm. The app is checked in headless Chromium:
+  # it renders, a click updates tracked state, navigation to the second route
+  # works. The guide's file listings must equal the starter's files, and what
+  # it says is refused must fail with the message it quotes.
+  package-guide:
+    name: gxt-native package guide (tarball + starter app, as written)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          install-playwright: 'true'
+      - name: Follow the guide (build the tarball; new app with npm and with pnpm; build, preview, dev, test)
+        run: |
+          node smoke-tests/gxt-native-package/guide-check.mjs \
+            --json "$RUNNER_TEMP/guide-check.json"
+      # The tarball the guide's build command packed (into ../gxt-native): the
+      # guide names this artifact as the second way to get the package.
+      - name: Collect the package tarball
+        run: |
+          mkdir "$RUNNER_TEMP/package-tarball"
+          cp ../gxt-native/ember-source-gxt-native-*.tgz "$RUNNER_TEMP/package-tarball/"
+          ls -l "$RUNNER_TEMP/package-tarball"
+          sha256sum "$RUNNER_TEMP"/package-tarball/*.tgz
+      - name: Upload the package tarball
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ember-source-gxt-native
+          path: ${{ runner.temp }}/package-tarball/*.tgz
+          if-no-files-found: error
+      - name: Upload run artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gxt-native-package-guide
+          path: ${{ runner.temp }}/guide-check.json
           if-no-files-found: ignore
 
   # The suite runs in 4 shards in parallel (runner.mjs --shard i/4: every 4th

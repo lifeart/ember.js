@@ -30,8 +30,9 @@
 //      compiler code (explicit list, with the reason the preset reports)
 //   5. contract: the NATIVE_FLAGS, the gxt exports the dist imports, the entry
 //      list — read by the preset, so app compile and dist cannot drift
-//   6. package files: package.json, vite preset, throwing addon-main, README,
-//      types, build metadata
+//   6. package files: package.json, vite preset, throwing addon-main, README
+//      (the guide), the starter app the guide begins with, types, build
+//      metadata
 //   7. self-verify: assert-native-dist on the package, bare-specifier audit,
 //      the preset loads and resolves, package.json + dist/ untouched
 //   8. optional npm pack
@@ -62,6 +63,10 @@ import {
 const require = createRequire(import.meta.url);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATES = join(ROOT, 'scripts', 'gxt-native-package');
+// The app the package's guide (README.md) starts from; shipped as `starter/`.
+const STARTER = join(ROOT, 'smoke-tests', 'gxt-native-package', 'starter');
+// What installing, building or packing in the starter directory leaves there.
+const STARTER_LEFTOVERS = /^(node_modules|dist|package-lock\.json|.*\.tgz)$/;
 
 const argv = process.argv.slice(2);
 const opt = (name, dflt) => {
@@ -492,6 +497,13 @@ writeFileSync(
     .replaceAll('{{version}}', rootPkg.version)
     .replaceAll('{{gxtVersion}}', gxtVersion)
 );
+const starterLeftovers = readdirSync(STARTER).filter((entry) => STARTER_LEFTOVERS.test(entry));
+if (starterLeftovers.length > 0) {
+  fail(
+    `${relative(ROOT, STARTER)} holds ${starterLeftovers.join(', ')}: the starter app ships as it is in the repository; use a copy of it to install or build`
+  );
+}
+copyDir(STARTER, join(OUT, 'starter'));
 const typesDir = join(ROOT, 'types', 'stable');
 if (existsSync(join(typesDir, 'index.d.ts'))) {
   copyDir(typesDir, join(OUT, 'types', 'stable'));
@@ -534,7 +546,7 @@ const pkg = {
   bugs: rootPkg.bugs,
   license: rootPkg.license,
   main: 'lib/index.cjs',
-  files: ['build-metadata.json', 'dist', 'lib', 'types/stable', 'vite'],
+  files: ['build-metadata.json', 'dist', 'lib', 'starter', 'types/stable', 'vite'],
   // ember-source's own `sideEffects` (same `./dist/<mode>/packages/…` layout);
   // the bundled @glimmer/component declares none, so all of it counts.
   sideEffects: Array.isArray(rootPkg.sideEffects)
