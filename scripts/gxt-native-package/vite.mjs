@@ -25,7 +25,8 @@
 //      lacks an export the dist imports (e.g. the published 0.0.81, which
 //      predates the native hooks), a second gxt copy, @embroider/vite's
 //      template / resolver plugins in the same build, an import of a Glimmer VM
-//      package or of a module this package does not ship.
+//      package or of a module this package does not ship, a production build
+//      that Vite would leave unminified because esbuild is turned off.
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -212,6 +213,19 @@ export function emberGxtNative(options = {}) {
       },
       configResolved(config) {
         serving = config.command === 'serve';
+        // An app whose .ts files go through babel sets `esbuild: false`, as an
+        // Embroider app does. esbuild is also Vite's default minifier, and
+        // Vite then skips minification without a word.
+        if (
+          !serving &&
+          distMode === 'prod' &&
+          config.esbuild === false &&
+          config.build.minify === 'esbuild'
+        ) {
+          fail(
+            "`esbuild: false` turns off Vite's default minifier, so this production build would not be minified. Set `build.minify` to 'terser' (and install `terser`), or to false to build without minification."
+          );
+        }
         for (const plugin of config.plugins) {
           const owner = CONFLICTING_PLUGINS.get(plugin.name);
           if (owner) {
