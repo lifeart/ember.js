@@ -61,7 +61,7 @@ import {
   resolveCurried,
 } from '@lifeart/gxt';
 import { nearestTemplateKind } from '../utils';
-import { argsProxyFor, cachedNamedArgs, unwrapArg } from './args';
+import { argsProxyFor, cachedNamedArgs, thunkOf, unwrapArg } from './args';
 import { trackComponent, type LifecycleDelegate } from './component-lifecycle';
 import { destroy } from './destroyable';
 import {
@@ -613,6 +613,9 @@ function wrappedComponent(
 // An invocation with positional arguments (POSITIONAL_COUNT) renders the
 // definition with these arguments curried on top, so they follow the
 // positional arguments the value already carries.
+const positionalArgument = (args: Record<string, unknown>, index: number): unknown =>
+  args[`__pos${index}__`];
+
 function handleInvocation(
   definition: object | string,
   args: Record<string, unknown>,
@@ -621,8 +624,10 @@ function handleInvocation(
 ): unknown {
   const count = args[POSITIONAL_COUNT];
   if (typeof count !== 'number') return handle(definition, args, fw, ctx);
-  const params: unknown[] = [() => definition];
-  for (let i = 0; i < count; i++) params.push(() => args[`__pos${i}__`]);
+  // Bound thunks, as `thunkOf`: this function is called for every component
+  // invocation, with or without positional arguments.
+  const params: unknown[] = [thunkOf(definition)];
+  for (let i = 0; i < count; i++) params.push(positionalArgument.bind(null, args, i));
   return handleCurried($_componentHelper(params, {}, ctx) as object, args, fw, ctx);
 }
 

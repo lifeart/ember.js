@@ -85,6 +85,20 @@ export function unwrapArg(value: unknown): unknown {
   return typeof value === 'function' ? (value as () => unknown)() : value;
 }
 
+const same = <T>(value: T): T => value;
+
+/**
+ * `value` as a thunk argument (what `unwrapArg` reads): a bound function, not
+ * `() => value`. A function that contains a closure over one of its own
+ * variables allocates a scope object for them every time it is called,
+ * whether or not that call creates the closure, and what the call creates
+ * keeps the scope. A manager's `handle` is called for every evaluation of a
+ * call site and for every component invocation.
+ */
+export function thunkOf(value: unknown): () => unknown {
+  return same.bind(null, value) as () => unknown;
+}
+
 function convertToInt(prop: PropertyKey): number | null {
   if (typeof prop === 'symbol') return null;
   const num = Number(prop);

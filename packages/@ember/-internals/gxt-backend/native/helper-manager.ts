@@ -57,6 +57,7 @@ import {
   argsProxyFor,
   namedSource,
   shiftLabels,
+  thunkOf,
   unwrapArg,
   type ArgLabels,
   type ArgsSource,
@@ -229,7 +230,7 @@ function createInstance(
     typeof key !== 'string' &&
     hasInternalComponentManager(definition)
   ) {
-    instance.value = $_componentHelper([() => definition, ...positional], named, ctx);
+    instance.value = $_componentHelper([thunkOf(definition), ...positional], named, ctx);
     return instance;
   }
   if (manager === DEFAULT_HELPER_MANAGER) {
@@ -381,7 +382,7 @@ function handle(
     // value) is that component with the arguments curried on top, which the
     // content binding renders.
     if (state.kind === CURRIED_COMPONENT) {
-      return $_componentHelper([() => value, ...args], namedArgs, ctx);
+      return $_componentHelper([thunkOf(value), ...args], namedArgs, ctx);
     }
     curried = value as object;
     const resolved = resolveCurried(value);
