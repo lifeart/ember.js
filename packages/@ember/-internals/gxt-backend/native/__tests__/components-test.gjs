@@ -154,6 +154,125 @@ module('gxt-native | components', function (hooks) {
     assert.strictEqual(childArgsSeen.filter((v) => v === 21).length, 1);
   });
 
+  test("args: an argument's expression runs once per change, however often it is read", function (assert) {
+    let parent;
+    let child;
+    let evaluations = 0;
+    class Child extends Component {
+      @tracked own = 0;
+      constructor(owner, args) {
+        super(owner, args);
+        child = this;
+      }
+      get sum() {
+        return this.args.value + this.args.value + this.own;
+      }
+      <template><i>{{@value}}</i>|<b>{{@value}}</b>|<u>{{this.sum}}</u></template>
+    }
+    class Parent extends Component {
+      @tracked value = 1;
+      constructor(owner, args) {
+        super(owner, args);
+        parent = this;
+      }
+      get counted() {
+        evaluations++;
+        return this.value;
+      }
+      <template><Child @value={{this.counted}} /></template>
+    }
+    this.render(Parent);
+    assert.strictEqual(htmlOf(this.element), '<i>1</i>|<b>1</b>|<u>2</u>');
+    assert.strictEqual(evaluations, 1, 'one evaluation for the first render');
+    run(() => (child.own = 10));
+    assert.strictEqual(htmlOf(this.element), '<i>1</i>|<b>1</b>|<u>12</u>');
+    assert.strictEqual(evaluations, 1, "none for the component's own state");
+    run(() => (parent.value = 2));
+    assert.strictEqual(htmlOf(this.element), '<i>2</i>|<b>2</b>|<u>14</u>');
+    assert.strictEqual(evaluations, 2, 'one for the change');
+  });
+
+  test('args: each of many arguments keeps its own value and follows its own state', function (assert) {
+    let parent;
+    let evaluations = 0;
+    class Child extends Component {
+      get joined() {
+        let { a, b, c, d, e, f, g, h, i } = this.args;
+        return [a, b, c, d, e, f, g, h, i].join('');
+      }
+      <template><i>{{this.joined}}</i>|<u>{{@i}}{{@a}}{{@e}}</u></template>
+    }
+    class Parent extends Component {
+      @tracked c = 'c';
+      @tracked e = 'e';
+      b = 'b';
+      constructor(owner, args) {
+        super(owner, args);
+        parent = this;
+      }
+      get counted() {
+        evaluations++;
+        return 'i';
+      }
+      <template>
+        <Child
+          @a="a"
+          @b={{this.b}}
+          @c={{this.c}}
+          @d="d"
+          @e={{this.e}}
+          @f="f"
+          @g="g"
+          @h="h"
+          @i={{this.counted}}
+        />
+      </template>
+    }
+    this.render(Parent);
+    assert.strictEqual(htmlOf(this.element), '<i>abcdefghi</i>|<u>iae</u>');
+    run(() => (parent.e = 'E'));
+    assert.strictEqual(htmlOf(this.element), '<i>abcdEfghi</i>|<u>iaE</u>');
+    run(() => (parent.c = 'C'));
+    assert.strictEqual(htmlOf(this.element), '<i>abCdEfghi</i>|<u>iaE</u>');
+    assert.strictEqual(evaluations, 1, 'an unchanged argument is not evaluated again');
+  });
+
+  test('args: `in`, own keys and copies are those of the invocation; the object is read-only', function (assert) {
+    let seen;
+    let probe;
+    class Probe extends Component {
+      constructor(owner, args) {
+        super(owner, args);
+        probe = this;
+        seen = {
+          a: args.a,
+          has: ['a' in args, 'b' in args, 'missing' in args],
+          keys: Object.keys(args),
+          copy: { ...args },
+          missing: args.missing,
+          enumerable: Object.getOwnPropertyDescriptor(args, 'b').enumerable,
+          missingDescriptor: Object.getOwnPropertyDescriptor(args, 'missing'),
+        };
+      }
+      <template><i>{{@a}}{{@b}}</i></template>
+    }
+    let Root = <template><Probe @a="1" @b={{2}} /></template>;
+    this.render(Root);
+    assert.strictEqual(seen.a, '1');
+    assert.deepEqual(seen.has, [true, true, false]);
+    assert.deepEqual(seen.keys, ['a', 'b']);
+    assert.deepEqual([seen.copy.a, seen.copy.b], ['1', 2]);
+    assert.strictEqual(seen.missing, undefined);
+    assert.true(seen.enumerable);
+    assert.strictEqual(seen.missingDescriptor, undefined);
+    assert.throws(() => {
+      probe.args.a = '3';
+    }, 'an argument cannot be set');
+    assert.throws(() => Object.freeze(probe.args), 'the arguments cannot be frozen');
+    assert.strictEqual(probe.args.a, '1');
+    assert.strictEqual(htmlOf(this.element), '<i>12</i>');
+  });
+
   test('renderComponent args object (trackedObject-style @tracked holder) is reactive', function (assert) {
     class Args {
       @tracked name = 'one';

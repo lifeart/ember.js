@@ -11,7 +11,17 @@
 // manager reads an argument (a helper's cache, a modifier's install/update
 // frame, a binding formula) subscribes to exactly the arguments it reads.
 import { DEBUG } from '@glimmer/env';
-import { type Cache, createCache, getValue, isTracking } from './validator';
+import {
+  type Revision,
+  type Tag,
+  CONSTANT_TAG,
+  beginTrackFrame,
+  consumeTag,
+  endTrackFrame,
+  isTracking,
+  validateTag,
+  valueForTag,
+} from './validator';
 
 const hasOwn = Object.prototype.hasOwnProperty;
 
@@ -176,28 +186,139 @@ export function argsProxyFor(
 }
 
 // ---------------------------------------------------------------- component
-class CachedArgsHandler implements ProxyHandler<Record<PropertyKey, unknown>> {
-  private caches: Map<string, Cache> | undefined;
-
-  get(source: Record<PropertyKey, unknown>, prop: PropertyKey): unknown {
-    // gxt's own keys (slots, forwarded attributes) and absent arguments.
-    if (typeof prop !== 'string' || !(prop in source)) return source[prop];
-    const caches = (this.caches ??= new Map());
-    let cache = caches.get(prop);
-    if (cache === undefined) caches.set(prop, (cache = createCache(() => source[prop])));
-    return getValue(cache);
-  }
+// What one component invocation keeps of its named arguments: gxt's args
+// object and, once the component reads an argument, what a cache holds for
+// each argument read (validator.ts `getValue`) — the value the caller's
+// expression gave, the tag of what the expression consumed and that tag's
+// revision then. `entries` holds them flat, four slots per argument in the
+// order of the first reads (`name, value, tag, snapshot`), so an argument
+// costs four array slots: no cache object, no function and no map entry of
+// its own. A free entry's name is `undefined`.
+interface ComponentArgs {
+  readonly source: Record<PropertyKey, unknown>;
+  entries: unknown[] | undefined;
 }
+
+const VALUE = 1;
+const TAG = 2;
+const SNAPSHOT = 3;
+const ENTRY = 4;
+
+// `entries` with twice the room, the entries read so far in their places.
+function grow(entries: unknown[]): unknown[] {
+  const length = entries.length;
+  const next = new Array<unknown>(length * 2);
+  for (let i = 0; i < length; i++) next[i] = entries[i];
+  return next.fill(undefined, length);
+}
+
+// Run the caller's expression of the argument at `at` in a tracking frame of
+// its own and keep what it gave, as `getValue` does for a cache: the frame's
+// tag and its revision are kept when the expression throws too, and the
+// reader consumes the tag either way.
+function evaluate(target: ComponentArgs, at: number, name: string): unknown {
+  const previous = target.entries![at + TAG] as Tag | undefined;
+  let value: unknown;
+  beginTrackFrame();
+  try {
+    value = target.source[name];
+    // `target.entries` is read again from here on: an expression that reads
+    // another argument of this invocation for the first time can grow it.
+    target.entries![at + VALUE] = value;
+  } finally {
+    const tag = endTrackFrame(previous);
+    const entries = target.entries!;
+    entries[at + TAG] = tag;
+    entries[at + SNAPSHOT] = valueForTag(tag);
+    consumeTag(tag);
+  }
+  return value;
+}
+
+// One handler for every invocation: the state is the proxy's target, so an
+// invocation has no handler of its own. The target is that plain object and
+// not gxt's args object, which is a Proxy itself in a production build: the
+// engine checks every value a `get` trap returns against the target. The
+// traps answer `in`, own keys and descriptors from gxt's object.
+const COMPONENT_ARGS_HANDLER: ProxyHandler<ComponentArgs> = {
+  get(target: ComponentArgs, prop: PropertyKey): unknown {
+    const source = target.source;
+    // gxt's own keys (slots, forwarded attributes)
+    if (typeof prop !== 'string') return source[prop];
+    let entries = target.entries;
+    let at = 0;
+    if (entries !== undefined) {
+      for (const length = entries.length; at < length; at += ENTRY) {
+        const name = entries[at];
+        if (name === prop) {
+          const tag = entries[at + TAG] as Tag | undefined;
+          // An expression that consumed nothing never runs again, and a
+          // reader has nothing to follow.
+          if (tag === CONSTANT_TAG) return entries[at + VALUE];
+          if (tag !== undefined && validateTag(tag, entries[at + SNAPSHOT] as Revision)) {
+            consumeTag(tag);
+            return entries[at + VALUE];
+          }
+          return evaluate(target, at, prop);
+        }
+        if (name === undefined) break;
+      }
+    }
+    // The first read of `prop`. An absent argument gets no entry.
+    if (!(prop in source)) return source[prop];
+    if (entries === undefined) {
+      // room for two arguments
+      target.entries = [prop, undefined, undefined, 0, undefined, undefined, undefined, undefined];
+    } else {
+      if (at === entries.length) target.entries = entries = grow(entries);
+      entries[at] = prop;
+    }
+    return evaluate(target, at, prop);
+  },
+
+  set(target: ComponentArgs, prop: PropertyKey, value: unknown): boolean {
+    // gxt's args object refuses the write, as it does for a template-only
+    // component.
+    return Reflect.set(target.source, prop, value);
+  },
+
+  has(target: ComponentArgs, prop: PropertyKey): boolean {
+    return prop in target.source;
+  },
+
+  ownKeys(target: ComponentArgs): (string | symbol)[] {
+    return Reflect.ownKeys(target.source);
+  },
+
+  getOwnPropertyDescriptor(
+    target: ComponentArgs,
+    prop: PropertyKey
+  ): PropertyDescriptor | undefined {
+    const descriptor = Reflect.getOwnPropertyDescriptor(target.source, prop);
+    // A proxy may report a property its target does not have only as
+    // configurable.
+    if (descriptor !== undefined) descriptor.configurable = true;
+    return descriptor;
+  },
+
+  // The target is the state above: frozen, it could keep no argument.
+  preventExtensions(): boolean {
+    return false;
+  },
+};
 
 /**
  * The named arguments of one component invocation as its manager and its
  * template read them, over gxt's args object `source` (whose keys, `in` and
- * slot / forwarded-attribute symbols it keeps): each argument is read through
- * a cache, as Glimmer captures a component's arguments as references. gxt's
- * args object evaluates the caller's expression on every read; here it runs
- * once per change of the tags it consumed, however often the component reads
- * `args.x`, and each reader subscribes to those tags.
+ * slot / forwarded-attribute symbols it keeps): each argument is read as
+ * through a cache, as Glimmer captures a component's arguments as references.
+ * gxt's args object evaluates the caller's expression on every read; here it
+ * runs once per change of the tags it consumed, however often the component
+ * reads `args.x`, and each reader subscribes to those tags.
  */
 export function cachedNamedArgs(source: object): object {
-  return new Proxy(source as Record<PropertyKey, unknown>, new CachedArgsHandler());
+  return new Proxy<ComponentArgs>(
+    { source: source as Record<PropertyKey, unknown>, entries: undefined },
+    COMPONENT_ARGS_HANDLER
+  );
 }

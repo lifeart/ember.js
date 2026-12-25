@@ -8,6 +8,7 @@ import {
   dirtyTag,
   updateTag,
 } from '@glimmer/validator';
+import Component from '@glimmer/component';
 import { run } from '@ember/runloop';
 import { setupNativeRendering, textOf } from './-helpers';
 
@@ -34,5 +35,61 @@ module('gxt-native | tags', function (hooks) {
     run(() => updateTag(tag, second));
     run(() => dirtyTag(second));
     assert.strictEqual(textOf(this.element), '2', 'dirtying the new subtag re-renders');
+  });
+
+  // A component reads an argument through a cache of the caller's expression
+  // (native/args.ts), which validates the tag the expression consumed as
+  // Glimmer does: with the subtag the tag has now.
+  test('a component argument follows an updatable tag whose subtag changed after it rendered', function (assert) {
+    let tag = createUpdatableTag();
+    let first = createTag();
+    let second = createTag();
+    updateTag(tag, first);
+    let reads = 0;
+    let source = {
+      get value() {
+        consumeTag(tag);
+        return ++reads;
+      },
+    };
+    class Show extends Component {
+      get again() {
+        return this.args.value;
+      }
+      <template><i>{{@value}}</i>|<b>{{this.again}}</b></template>
+    }
+    let Root = <template><Show @value={{source.value}} /></template>;
+    this.render(Root);
+    assert.strictEqual(textOf(this.element), '1|1');
+    run(() => updateTag(tag, second));
+    assert.strictEqual(textOf(this.element), '1|1', 'a new subtag alone changes nothing');
+    run(() => dirtyTag(second));
+    assert.strictEqual(textOf(this.element), '2|2', 'dirtying the new subtag re-renders');
+    run(() => dirtyTag(first));
+    assert.strictEqual(textOf(this.element), '2|2', 'the old subtag is not followed');
+  });
+
+  test('a component argument follows a tag that got its first subtag after it rendered', function (assert) {
+    let tag = createUpdatableTag();
+    let later = createTag();
+    let reads = 0;
+    let source = {
+      get value() {
+        consumeTag(tag);
+        return ++reads;
+      },
+    };
+    class Show extends Component {
+      get again() {
+        return this.args.value;
+      }
+      <template><i>{{@value}}</i>|<b>{{this.again}}</b></template>
+    }
+    let Root = <template><Show @value={{source.value}} /></template>;
+    this.render(Root);
+    assert.strictEqual(textOf(this.element), '1|1');
+    run(() => updateTag(tag, later));
+    run(() => dirtyTag(later));
+    assert.strictEqual(textOf(this.element), '2|2', 'dirtying the subtag re-renders');
   });
 });

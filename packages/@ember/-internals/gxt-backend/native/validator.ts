@@ -320,10 +320,10 @@ let LAST_COMBINATOR_TRACKER: Tracker | null = null;
 /**
  * The tag of a frame that ends with the leaves of `tracker`.
  *
- * `previous` is the tag the frame's cache got on its last run (`getValue`):
- * a cache that consumed the same tags again, in the same order, keeps its tag
- * (and its memoized revision), as Glimmer's `combineForCache` does. Every
- * other frame has no previous tag.
+ * `previous` is the tag the frame's cache got on its last run (`getValue`, a
+ * component argument of native/args.ts): a cache that consumed the same tags
+ * again, in the same order, keeps its tag (and its memoized revision), as
+ * Glimmer's `combineForCache` does. Every other frame has no previous tag.
  */
 function frameTag(tracker: Tracker, previous: Tag | undefined): Tag {
   const candidate = LAST_COMBINATOR_TRACKER === tracker ? LAST_COMBINATOR : null;
@@ -342,13 +342,12 @@ export function beginTrackFrame(debuggingContext?: string | false): void {
   if (DEBUG) debug.beginTrackingTransaction!(debuggingContext);
 }
 
-export function endTrackFrame(): Tag {
-  return endFrame(undefined);
-}
-
-// `endTrackFrame`, for a cache's frame with the cache's `previous` tag
-// (`frameTag`).
-function endFrame(previous: Tag | undefined): Tag {
+/**
+ * End the frame `beginTrackFrame` opened; its tag is what the frame consumed.
+ * A frame that computed a cached value passes `previous`, the tag the same
+ * computation's last frame ended with (`frameTag`).
+ */
+export function endTrackFrame(previous?: Tag): Tag {
   const current = getTracker();
   if (DEBUG) {
     if (OPEN_TRACK_FRAMES.length === 0) {
@@ -470,7 +469,7 @@ export function getValue<T>(cache: Cache<T>): T | undefined {
     try {
       cache[LAST_VALUE] = fn();
     } finally {
-      tag = endFrame(tag);
+      tag = endTrackFrame(tag);
       cache[TAG] = tag;
       cache[SNAPSHOT] = valueForTag(tag);
       consumeTag(tag);
