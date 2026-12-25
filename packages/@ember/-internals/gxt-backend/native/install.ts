@@ -4,6 +4,7 @@
 // VM global context). Registers once; named imports only, so nothing else of
 // gxt is retained.
 import { DEBUG } from '@glimmer/env';
+import { _getProp } from '@ember/-internals/metal/lib/property_get';
 import { registerHostHooks, registerHostManagers } from '@lifeart/gxt';
 import {
   installRenderLoop,
@@ -18,7 +19,7 @@ import { modifierManager } from './modifier-manager';
 import { Outlet } from './outlet';
 import { assertLooseBuiltins, resolveComponentOrHelper } from './resolver';
 import { getDebuggerCallback } from './runtime-helpers';
-import { classifyContent, consumeEachSource, eachInEntries, getProp, hostAssert } from './content';
+import { classifyContent, consumeEachSource, eachInEntries, hostAssert } from './content';
 
 let installed = false;
 
@@ -54,8 +55,8 @@ export function install(): void {
     // NATIVE_FLAGS.EMBER_PROPERTY_TAGS): Glimmer's global-context getProp —
     // consumes tagFor(obj, key) (+ the `[]` tag of an array value) and honours
     // `unknownProperty`, so `set()` / `notifyPropertyChange()` on untracked
-    // properties re-render; plus an ArrayProxy's iteration tag (content.ts).
-    getProp,
+    // properties re-render.
+    getProp: _getProp,
     // Loose-mode ambiguous append (a content-position `{{name …}}` in a
     // loose template compiles to `$_looseAppend` under
     // NATIVE_FLAGS.EMBER_LOOSE_COMPONENTS): component, else helper.
