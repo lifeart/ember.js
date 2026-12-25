@@ -1,29 +1,35 @@
 #!/usr/bin/env node
 // Acceptance check of the PACKED gxt-native Ember package from a fresh consumer
 // app OUTSIDE the ember repo (so nothing can resolve through the repo's
-// node_modules): install the tarballs, build in production, boot it, measure
-// it, prove one @glimmer/component copy, and (with --dev) boot the vite dev
-// server.
+// node_modules): install the tarball, build in production, compare the bundle
+// byte for byte with the one the from-dist harness measured, boot it, prove
+// one @glimmer/component copy, and (with --dev) boot the vite dev server.
+// (The app a user starts from, and the guide's own commands, are checked by
+// guide-check.mjs in this directory.)
 //
 //   node scripts/build-gxt-native-package.mjs --pack <tarballs>
-//   (cd <glimmer-next> && npm pack --ignore-scripts --pack-destination <tarballs>)
 //   node smoke-tests/gxt-native-package/run.mjs --app <dir outside the repo> \
 //     --package <tarballs>/ember-source-gxt-native-<v>.tgz \
-//     --gxt <tarballs>/lifeart-gxt-<v>.tgz [--dev] [--no-install]
+//     [--gxt <tarballs>/lifeart-gxt-<v>.tgz] [--dev] [--no-install]
 //     [--no-typescript]
 //     [--compare-bundle smoke-tests/modern-app/dist/gxt-native-dist]
 //
-// --no-typescript: the consumer does not list `typescript` (a gxt whose
-// compiler declares it as an optional peer and loads it lazily needs no
-// typescript in the app); the install checks then also require that no
-// typescript was installed.
+// --gxt: the package was built against a @lifeart/gxt that is not the npm
+// release of its version (a local gxt build, `npm pack`ed): the app lists that
+// tarball and an `overrides` entry pins every @lifeart/gxt to it. Without it
+// the app does not list gxt at all: npm installs the exact version the package
+// depends on.
+//
+// --no-typescript: the consumer does not list `typescript` (the gxt compiler
+// declares it as an optional peer and loads it lazily); the install checks
+// then also require that no typescript was installed.
 //
 // The app is the modern reference app (smoke-tests/modern-app/app, strict
 // .gjs) with this directory's consumer/ files (vite.config.mjs = the package's
 // preset + the user's babel). `ember-source` is installed from the package
-// tarball under the `ember-source` name (as an `npm:` alias would), and an
-// `overrides` entry pins every @lifeart/gxt to the gxt tarball (the gxt the
-// package needs is not on npm yet). Exit 0 = every check passed.
+// tarball under the `ember-source` name (as an `npm:` alias would). The
+// toolchain versions are the ember repo's own, so the bundle bytes compare.
+// Exit 0 = every check passed.
 import { spawn, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -148,10 +154,10 @@ for (const f of readdirSync(join(HERE, 'consumer'))) {
 }
 
 if (INSTALL) {
-  if (!PACKAGE_TGZ || !GXT_TGZ) die('--package <tgz> and --gxt <tgz> are required to install');
+  if (!PACKAGE_TGZ) die('--package <tgz> is required to install');
   mkdirSync(join(APP, 'vendor'), { recursive: true });
   copyFileSync(PACKAGE_TGZ, join(APP, 'vendor', basename(PACKAGE_TGZ)));
-  copyFileSync(GXT_TGZ, join(APP, 'vendor', basename(GXT_TGZ)));
+  if (GXT_TGZ) copyFileSync(GXT_TGZ, join(APP, 'vendor', basename(GXT_TGZ)));
   const addonOut = run('npm', ['pack', '--json', '--pack-destination', join(APP, 'vendor')], {
     cwd: join(HERE, 'local-glimmer-addon'),
     logName: 'pack-local-addon',
@@ -169,7 +175,7 @@ if (INSTALL) {
     scripts: { build: 'vite build', dev: 'vite' },
     dependencies: {
       'ember-source': `file:vendor/${basename(PACKAGE_TGZ)}`,
-      '@lifeart/gxt': `file:vendor/${basename(GXT_TGZ)}`,
+      ...(GXT_TGZ ? { '@lifeart/gxt': `file:vendor/${basename(GXT_TGZ)}` } : {}),
       'decorator-transforms': repoVersion('decorator-transforms'),
       'ember-strict-application-resolver': repoVersion(
         'ember-strict-application-resolver',
@@ -184,16 +190,13 @@ if (INSTALL) {
       '@glimmer/component': '2.1.1',
       '@rollup/plugin-babel': repoVersion('@rollup/plugin-babel'),
       terser: repoVersion('terser'),
-      // @lifeart/gxt <= 0.0.81 (incl. the published 0.0.81) statically imports
-      // `typescript` from @lifeart/gxt/compiler without declaring it — with
-      // such a gxt the app must provide it. --no-typescript leaves it out.
+      // Not needed to build: --no-typescript leaves it out.
       ...(WITH_TYPESCRIPT ? { typescript: repoVersion('typescript') } : {}),
       vite: repoVersion('vite'),
     },
     overrides: {
-      // The gxt the package needs is not released yet: every @lifeart/gxt in
-      // the tree comes from the gxt tarball.
-      '@lifeart/gxt': '$@lifeart/gxt',
+      // --gxt: every @lifeart/gxt in the tree comes from the gxt tarball.
+      ...(GXT_TGZ ? { '@lifeart/gxt': '$@lifeart/gxt' } : {}),
       rollup: repoVersion('rollup', 'node_modules/vite'),
     },
   };
@@ -212,10 +215,15 @@ check(
   `${installed.name}@${installed.version} (gxt pin ${installed.dependencies['@lifeart/gxt']})`
 );
 const gxtCopies = findPackages(nm, '@lifeart/gxt');
+const gxtVersions = gxtCopies.map(
+  (d) => JSON.parse(readFileSync(join(d, 'package.json'), 'utf8')).version
+);
 check(
-  'install: one @lifeart/gxt in node_modules, from the gxt tarball',
-  gxtCopies.length === 1 && existsSync(join(gxtCopies[0], 'dist', 'gxt.index.es.js')),
-  gxtCopies.map((d) => relative(APP, d)).join(', ')
+  `install: one @lifeart/gxt in node_modules, the version the package pins (${GXT_TGZ ? 'from the --gxt tarball' : 'from npm, not listed by the app'})`,
+  gxtCopies.length === 1 &&
+    gxtVersions[0] === installed.dependencies['@lifeart/gxt'] &&
+    existsSync(join(gxtCopies[0], 'dist', 'gxt.index.es.js')),
+  gxtCopies.map((d, i) => `${relative(APP, d)}@${gxtVersions[i]}`).join(', ')
 );
 const glimmerComponentCopies = findPackages(nm, '@glimmer/component').map((d) => {
   const { version } = JSON.parse(readFileSync(join(d, 'package.json'), 'utf8'));

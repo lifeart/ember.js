@@ -84,17 +84,15 @@ jobs:
           node scripts/build-gxt-native-package.mjs \
             --compare smoke-tests/modern-app/dist/ember-dist/gxt-native \
             --pack "$RUNNER_TEMP/tarballs"
-      - name: Pack the pinned @lifeart/gxt from npm
-        run: |
-          gxt_version="$(node -p "require('./package.json').devDependencies['@lifeart/gxt']")"
-          echo "@lifeart/gxt pinned in package.json devDependencies: $gxt_version"
-          npm pack "@lifeart/gxt@$gxt_version" --pack-destination "$RUNNER_TEMP/tarballs"
-      - name: Consumer app acceptance (npm install of both tarballs, prod + dev boot)
+      # The modern reference app as a consumer of the tarball, with the
+      # repo's own toolchain versions: its bundle is byte-identical to the one
+      # measured above. @lifeart/gxt comes from npm, as the package's
+      # dependency.
+      - name: Consumer app acceptance (npm install of the tarball, byte comparison, prod + dev boot)
         run: |
           node smoke-tests/gxt-native-package/run.mjs \
             --app "$RUNNER_TEMP/consumer-app" \
             --package "$(ls "$RUNNER_TEMP"/tarballs/ember-source-gxt-native-*.tgz)" \
-            --gxt "$(ls "$RUNNER_TEMP"/tarballs/lifeart-gxt-*.tgz)" \
             --dev --no-typescript
       - name: Upload run artifacts
         if: always()
