@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-24T22:31:12.470Z",
-    "gxtVersion": "0.0.92",
-    "emberCommit": "2b2239b",
+    "capturedAt": "2026-12-25T05:54:11.641Z",
+    "gxtVersion": "0.0.93",
+    "emberCommit": "1daab19",
     "totalTests": 15528,
     "totalModules": 1472,
     "quarantinedTests": 0,
     "totalAssertions": 91560,
-    "totalAssertionsPassing": 91361
+    "totalAssertionsPassing": 91363
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -7056,19 +7056,10 @@
     },
     "[integration] jit :: strict mode: dynamic template values": {
       "total": 45,
-      "passing": 43,
+      "passing": 45,
       "assertionsTotal": 300,
-      "assertionsPassing": 298,
-      "failingTests": [
-        {
-          "name": "Throws an error if a non-modifier is used as a modifier",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "Throws an error if a non-helper is used as a helper",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 300,
+      "failingTests": []
     },
     "[integration] jit :: strict mode: general properties": {
       "total": 17,
@@ -11353,6 +11344,6 @@
     }
   },
   "categories": {
-    "gxt:triage": 188
+    "gxt:triage": 186
   }
 }

@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-24T22:30:59.989Z",
-    "gxtVersion": "0.0.92",
-    "emberCommit": "2b2239b",
+    "capturedAt": "2026-12-25T05:54:03.346Z",
+    "gxtVersion": "0.0.93",
+    "emberCommit": "1daab19",
     "totalTests": 8050,
     "totalModules": 735,
     "quarantinedTests": 0,
     "totalAssertions": 40613,
-    "totalAssertionsPassing": 40607
+    "totalAssertionsPassing": 40613
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -1063,15 +1063,10 @@
     },
     "Components test: contextual components": {
       "total": 43,
-      "passing": 42,
+      "passing": 43,
       "assertionsTotal": 196,
-      "assertionsPassing": 191,
-      "failingTests": [
-        {
-          "name": " bound outer named parameters get updated in the right scope",
-          "category": "gxt:triage"
-        }
-      ],
+      "assertionsPassing": 196,
+      "failingTests": [],
       "skippedTests": [
         " adding parameters to a contextual component's instance does not add it to other instances",
         " it can invoke input component",
@@ -1671,15 +1666,10 @@
     },
     "Helpers test: argument-less helper invocation in named arguments position": {
       "total": 6,
-      "passing": 5,
+      "passing": 6,
       "assertionsTotal": 33,
-      "assertionsPassing": 32,
-      "failingTests": [
-        {
-          "name": " invoking an argument-less helper without parens in named argument position throws",
-          "category": "gxt:triage"
-        }
-      ],
+      "assertionsPassing": 33,
+      "failingTests": [],
       "skippedTests": [
         " invoking a helper with quotes in named argument position"
       ]
@@ -5401,7 +5391,5 @@
       "failingTests": []
     }
   },
-  "categories": {
-    "gxt:triage": 2
-  }
+  "categories": {}
 }
