@@ -110,8 +110,8 @@ importers:
         specifier: workspace:*
         version: link:packages/@glimmer/component
       '@lifeart/gxt':
-        specifier: 0.0.93
-        version: 0.0.93(typescript@5.9.3)
+        specifier: 0.0.94
+        version: 0.0.94(typescript@5.9.3)
       '@nullvoxpopuli/release-plan':
         specifier: ^0.22.0
         version: 0.22.0
@@ -3127,8 +3127,8 @@ importers:
         specifier: workspace:^
         version: link:../../packages/@glimmer/component
       '@lifeart/gxt':
-        specifier: 0.0.93
-        version: 0.0.93(typescript@5.9.3)
+        specifier: 0.0.94
+        version: 0.0.94(typescript@5.9.3)
       decorator-transforms:
         specifier: ^2.3.1
         version: 2.4.0(@babel/core@7.29.17)
@@ -4949,8 +4949,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@lifeart/gxt@0.0.93':
-    resolution: {integrity: sha512-5QZ6K3bjckdEnj4dt5hvgiKV/dnNmz0G4QWopvL0ZmgN6fc0jMkIZUnL5JoGwav5ATpfDC8UMADC6mgJRpUdqA==}
+  '@lifeart/gxt@0.0.94':
+    resolution: {integrity: sha512-Sn58LNjJvkSCPm1wjG/x57xQpJ1myw+o06WcFowW9hJPMK6jlzGniAu53DS9ZjFWnPqMhy5LQf/DC4l+hOsUIw==}
     peerDependencies:
       '@glint/template': ^1.3.0
       typescript: '>=5.0.0'
@@ -17073,7 +17073,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@lifeart/gxt@0.0.93(typescript@5.9.3)':
+  '@lifeart/gxt@0.0.94(typescript@5.9.3)':
     dependencies:
       '@babel/core': 7.29.7
       '@babel/preset-typescript': 7.29.7(@babel/core@7.29.7)
