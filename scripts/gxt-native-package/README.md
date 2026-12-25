@@ -495,14 +495,15 @@ Refused loudly:
 - A production build with `esbuild: false` and no other minifier: the preset
   fails it instead of letting Vite write an unminified bundle.
 
-No native implementation: engines / `{{mount}}`, FastBoot / SSR, `.hbs`
-template files.
+No native implementation: `{{mount}}` (routeless engines), FastBoot / SSR,
+`.hbs` template files.
 
-Not exercised by the package checks: v2 addons that ship components (their
-templates are `precompileTemplate()` calls in `node_modules`); v2 addons that
-use `@embroider/macros`, other than `@ember/test-helpers`,
-`@ember/test-waiters` and `ember-qunit`; Vite 8 (outside the package's peer
-range); Yarn.
+Not exercised by the package checks: routable engines (`this.mount()` in the
+router map; Ember's own test suite covers them on this build); v2 addons that
+ship components (their templates are `precompileTemplate()` calls in
+`node_modules`); v2 addons that use `@embroider/macros`, other than
+`@ember/test-helpers`, `@ember/test-waiters` and `ember-qunit`; Vite 8
+(outside the package's peer range); Yarn.
 
 ## Troubleshooting
 
