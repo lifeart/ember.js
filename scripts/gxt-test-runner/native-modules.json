@@ -283,6 +283,13 @@
     "packages/router_js/tests/transition_intent_test.ts",
     "packages/router_js/tests/transition_state_test.ts",
     "packages/router_js/tests/unrecognized-url-error_test.ts",
-    "packages/router_js/tests/utils_test.ts"
+    "packages/router_js/tests/utils_test.ts",
+    "packages/@ember/-internals/glimmer/tests/integration/application/engine-test.js",
+    "packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/application/engine-test.js",
+    "packages/ember/tests/non-strict-mode-templates/@ember/-internals/glimmer/integration/application/engine-test.js",
+    "packages/ember/tests/routing/nested_engine_test.gjs",
+    "packages/@ember/application/tests/visit_test.js",
+    "packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/application/visit_test.js",
+    "packages/ember/tests/non-strict-mode-templates/@ember/application/visit_test.js"
   ]
 }
