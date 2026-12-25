@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-25T21:36:21.518Z",
+    "capturedAt": "2026-12-25T21:56:32.726Z",
     "gxtVersion": "0.0.94",
-    "emberCommit": "b1d9fab",
-    "totalTests": 8050,
+    "emberCommit": "96321e1",
+    "totalTests": 8056,
     "totalModules": 735,
     "quarantinedTests": 0,
-    "totalAssertions": 40633,
-    "totalAssertionsPassing": 40633
+    "totalAssertions": 40664,
+    "totalAssertionsPassing": 40664
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -4152,10 +4152,10 @@
       "failingTests": []
     },
     "gxt-native | components": {
-      "total": 24,
-      "passing": 24,
-      "assertionsTotal": 53,
-      "assertionsPassing": 53,
+      "total": 27,
+      "passing": 27,
+      "assertionsTotal": 74,
+      "assertionsPassing": 74,
       "failingTests": []
     },
     "gxt-native | content": {
@@ -4250,10 +4250,10 @@
       "failingTests": []
     },
     "gxt-native | tags": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 2,
-      "assertionsPassing": 2,
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
       "failingTests": []
     },
     "gxt-native | template order: a mustache before a component": {
