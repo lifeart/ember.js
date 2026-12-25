@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-24T21:17:59.511Z",
+    "capturedAt": "2026-12-24T22:30:59.989Z",
     "gxtVersion": "0.0.92",
-    "emberCommit": "32cb881",
-    "totalTests": 8045,
+    "emberCommit": "2b2239b",
+    "totalTests": 8050,
     "totalModules": 735,
     "quarantinedTests": 0,
-    "totalAssertions": 40585,
-    "totalAssertionsPassing": 40579
+    "totalAssertions": 40613,
+    "totalAssertionsPassing": 40607
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -620,15 +620,9 @@
     "Application, autobooting multiple apps": {
       "total": 5,
       "passing": 5,
-      "assertionsTotal": 1,
-      "assertionsPassing": 1,
-      "failingTests": [],
-      "skippedTests": [
-        " you cannot make a new application that is a parent of an existing application",
-        " you cannot make a new application that is a descendant of an existing application",
-        " you cannot make a new application that is a duplicate of an existing application",
-        " you cannot make two default applications without a rootElement error"
-      ]
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
     },
     "ApplicationInstance": {
       "total": 8,
@@ -4181,10 +4175,10 @@
       "failingTests": []
     },
     "gxt-native | content": {
-      "total": 6,
-      "passing": 6,
-      "assertionsTotal": 17,
-      "assertionsPassing": 17,
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 34,
+      "assertionsPassing": 34,
       "failingTests": []
     },
     "gxt-native | curried components": {
@@ -4223,10 +4217,10 @@
       "failingTests": []
     },
     "gxt-native | modifiers": {
-      "total": 13,
-      "passing": 13,
-      "assertionsTotal": 41,
-      "assertionsPassing": 41,
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 43,
+      "assertionsPassing": 43,
       "failingTests": []
     },
     "gxt-native | outlet": {
@@ -4244,10 +4238,10 @@
       "failingTests": []
     },
     "gxt-native | renderComponent": {
-      "total": 14,
-      "passing": 14,
-      "assertionsTotal": 38,
-      "assertionsPassing": 38,
+      "total": 16,
+      "passing": 16,
+      "assertionsTotal": 43,
+      "assertionsPassing": 43,
       "failingTests": []
     },
     "gxt-native | renderSettled": {
