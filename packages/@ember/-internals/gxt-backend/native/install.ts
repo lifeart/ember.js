@@ -18,7 +18,7 @@ import { modifierManager } from './modifier-manager';
 import { Outlet } from './outlet';
 import { assertLooseBuiltins, resolveComponentOrHelper } from './resolver';
 import { getDebuggerCallback } from './runtime-helpers';
-import { classifyContent, eachInEntries, getProp, hostAssert } from './content';
+import { classifyContent, consumeEachSource, eachInEntries, getProp, hostAssert } from './content';
 
 let installed = false;
 
@@ -68,6 +68,9 @@ export function install(): void {
     classifyContent,
     // `{{#each-in}}` entries: Glimmer's toEachInIterator + tags.
     eachInEntries,
+    // `{{#each}}` sources: the `[]` tag classic's `(-track-array)` consumes
+    // (an ArrayProxy's own), whatever expression the source is.
+    consumeEachSource,
     // gxt's Glimmer-parity runtime assertions (in-element) via @ember/debug.
     assert: hostAssert,
     // `{{debugger}}`: Glimmer's debugger callback (`setDebuggerCallback`),

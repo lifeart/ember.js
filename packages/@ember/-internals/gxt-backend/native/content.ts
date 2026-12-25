@@ -18,6 +18,8 @@
 //                    insertBefore) through `@ember/debug`.
 //   getProp          template property reads: Glimmer's global-context getProp
 //                    plus the iteration tag of an Ember array value (below).
+//   consumeEachSource  the `[]` tag of an `{{#each}}` source, as classic's
+//                    `(-track-array)` consumes it (below).
 import { assert } from '@ember/debug';
 import { _getProp, get, tagForObject, tagForProperty } from '@ember/-internals/metal';
 import { isEmberArray } from '@ember/array/-internals';
@@ -110,6 +112,20 @@ export function getProp(obj: object, key: string): unknown {
     consumeTag(tagForProperty(value, '[]'));
   }
   return value;
+}
+
+// `{{#each}}` sources. Classic wraps the source of every `{{#each}}` in
+// `(-track-array source)`, which consumes `tagForProperty(source, '[]')` in the
+// iterator reference's frame, whatever expression produced the source. gxt
+// calls this hook in the list's frame, where it has consumed the plain `[]`
+// tag of the source itself: that is the whole `[]` tag of a native array. Any
+// other object is asked for its `[]` tag here: an ArrayProxy has one of its
+// own (CUSTOM_TAG_FOR) that follows its `content` / `arrangedContent`, and
+// asking for it sets the proxy up (`_revalidate`). So a proxy that is a block
+// param, a helper result or a `{{#let}}` binding re-renders its rows like one
+// read from a property.
+export function consumeEachSource(source: object): void {
+  if (!Array.isArray(source)) consumeTag(tagForProperty(source, '[]'));
 }
 
 export function hostAssert(message: string): void {
