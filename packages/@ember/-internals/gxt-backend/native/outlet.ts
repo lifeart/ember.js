@@ -25,7 +25,10 @@
 //     only `@model` follows the state;
 //   - once a definition has been replaced, its `@model` stays frozen (the
 //     outgoing route never sees the incoming route's model);
-//   - the route renders with the outlet state's owner (`render.owner`).
+//   - the route renders with the outlet state's owner (`render.owner`): the
+//     routes of a routable engine (`this.mount('blog')` in the router map) have
+//     the engine instance as their owner, so the components, helpers and
+//     modifiers their templates name resolve in the engine.
 //
 // Route templates are COMPONENTS (`hasInternalComponentManager`: a strict
 // `.gjs`/`.gts` template (gxt template function), a component class, a

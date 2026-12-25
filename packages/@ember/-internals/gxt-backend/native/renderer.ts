@@ -51,7 +51,7 @@ import {
   resetRenderLoop,
   scheduleRevalidate,
 } from './host-hooks';
-import { instanceOfNode, nameNode, OWNER, resolveComponentName } from './managers';
+import { instanceOfNode, nameNode, OWNER, ownerOfContext, resolveComponentName } from './managers';
 import { ENV } from '@ember/-internals/environment';
 import {
   commitModifiers,
@@ -282,7 +282,9 @@ function captureRootsOf(owner: object): CapturedRenderNode[] {
     .map((r) => r.root);
   // Each gxt Root is a container node; its children are the rendered components.
   const seen = new Set<string>();
-  return captureRenderTree(roots as never).flatMap((node) => emberNodes(node.children, seen));
+  return captureRenderTree(roots as never).flatMap((node) =>
+    emberNodes(node.children, seen, owner)
+  );
 }
 
 // Glimmer's render tree lists components, outlets and route templates only:
@@ -292,7 +294,12 @@ function captureRootsOf(owner: object): CapturedRenderNode[] {
 // the component rendering the element): those of the elements a gxt node
 // rendered join that node's children — a transparent node's join its named
 // ancestor's. `seen` lists each modifier once (gxt may reach a block twice).
-function emberNodes(nodes: CapturedRenderNode[], seen: Set<string>): CapturedRenderNode[] {
+// `owner` is the owner of the template the nodes are in.
+function emberNodes(
+  nodes: CapturedRenderNode[],
+  seen: Set<string>,
+  owner: object
+): CapturedRenderNode[] {
   const out: CapturedRenderNode[] = [];
   for (const node of nodes) {
     const instance = node.instance;
@@ -300,8 +307,8 @@ function emberNodes(nodes: CapturedRenderNode[], seen: Set<string>): CapturedRen
       instance !== null &&
       typeof instance === 'object' &&
       (outletNodeKind(instance) !== undefined || resolveComponentName(instance) !== undefined);
-    if (named) out.push(withOutletKinds(node, seen));
-    else out.push(...modifierNodes(node, seen), ...emberNodes(node.children, seen));
+    if (named) out.push(withOutletKinds(node, seen, owner));
+    else out.push(...modifierNodes(node, seen), ...emberNodes(node.children, seen, owner));
   }
   return out;
 }
@@ -318,20 +325,48 @@ function modifierNodes(node: CapturedRenderNode, seen: Set<string>): CapturedRen
   });
 }
 
+// The `engine` node around `top`, the node rendered at the top of an engine.
+function engineNode(top: CapturedRenderNode, name: string, engine: object): CapturedRenderNode {
+  return {
+    ...top,
+    id: `${top.id}-engine`,
+    type: 'engine',
+    name,
+    args: { positional: [], named: {} },
+    instance: engine,
+    children: [top],
+  };
+}
+
 // gxt captures every node as `type: 'component'`; the outlet layer knows which
 // nodes are outlets and route templates (classic shapes: an outlet node has no
-// args / instance; a route-template node's instance is its controller).
-function withOutletKinds(node: CapturedRenderNode, seen: Set<string>): CapturedRenderNode {
-  const children = [...modifierNodes(node, seen), ...emberNodes(node.children, seen)];
-  switch (outletNodeKind(node.instance)) {
-    case 'outlet':
+// args / instance; a route-template node's instance is its controller). An
+// outlet whose level has another owner than the template the outlet is in
+// renders the application route of a routable engine: classic shows that
+// route inside an `engine` node (name = the mount point, instance = the engine
+// instance, the route's bounds).
+function withOutletKinds(
+  node: CapturedRenderNode,
+  seen: Set<string>,
+  owner: object
+): CapturedRenderNode {
+  const kind = outletNodeKind(node.instance);
+  // An outlet provides the owner of the level it renders.
+  const level = kind === 'outlet' ? (ownerOfContext(node.instance) ?? owner) : owner;
+  const children = [...modifierNodes(node, seen), ...emberNodes(node.children, seen, level)];
+  switch (kind) {
+    case 'outlet': {
+      const mountPoint = level !== owner && (level as { mountPoint?: string }).mountPoint;
       return {
         ...node,
         type: 'outlet',
         args: { positional: [], named: {} },
         instance: undefined,
-        children,
+        children: mountPoint
+          ? children.map((route) => engineNode(route, mountPoint, level))
+          : children,
       };
+    }
     case 'route-template':
       return { ...node, type: 'route-template', instance: node.args.named['controller'], children };
     default: {

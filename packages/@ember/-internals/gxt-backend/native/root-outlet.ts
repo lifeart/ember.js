@@ -13,7 +13,10 @@
 // upstream `OutletState`:
 //
 //   render.owner       the route's owner (an engine instance below a mount)
-//   render.name        the route name
+//   render.name        the route name: a classic route's own `routeName`,
+//                      which for a route of a routable engine is its name in
+//                      the engine (`application`, `index`), as upstream names
+//                      a classic route's template
 //   render.controller  a classic route's controller (`bucket.controller`)
 //   render.model       the state's tracked `context` (reading it subscribes)
 //   render.template    a classic route's template, looked up once per route
@@ -154,7 +157,7 @@ function legacyLevel(state: UpstreamOutletState, rootOwner: InternalOwner): Lega
   return {
     render: {
       owner,
-      name: state.name,
+      name: route === undefined ? state.name : route.routeName,
       wrapper,
       bucket,
       get controller() {
