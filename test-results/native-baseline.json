@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-25T05:54:03.346Z",
-    "gxtVersion": "0.0.93",
-    "emberCommit": "1daab19",
+    "capturedAt": "2026-12-25T21:36:21.518Z",
+    "gxtVersion": "0.0.94",
+    "emberCommit": "b1d9fab",
     "totalTests": 8050,
     "totalModules": 735,
     "quarantinedTests": 0,
-    "totalAssertions": 40613,
-    "totalAssertionsPassing": 40613
+    "totalAssertions": 40633,
+    "totalAssertionsPassing": 40633
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -3410,22 +3410,16 @@
     "Syntax test: {{#each}} with array proxies, content is updated after init": {
       "total": 23,
       "passing": 23,
-      "assertionsTotal": 194,
-      "assertionsPassing": 194,
-      "failingTests": [],
-      "skippedTests": [
-        " it should support {{#each this.name as |foo|}}, then {{#each foo as |bar|}}"
-      ]
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
     },
     "Syntax test: {{#each}} with array proxies, modifying itself": {
       "total": 23,
       "passing": 23,
-      "assertionsTotal": 194,
-      "assertionsPassing": 194,
-      "failingTests": [],
-      "skippedTests": [
-        " it should support {{#each this.name as |foo|}}, then {{#each foo as |bar|}}"
-      ]
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
     },
     "Syntax test: {{#each}} with array proxies, replacing its content": {
       "total": 23,
@@ -5038,32 +5032,23 @@
     "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, arrangedContent depends on external content": {
       "total": 23,
       "passing": 23,
-      "assertionsTotal": 194,
-      "assertionsPassing": 194,
-      "failingTests": [],
-      "skippedTests": [
-        " it should support {{#each this.name as |foo|}}, then {{#each foo as |bar|}}"
-      ]
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
     },
     "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, content is updated after init": {
       "total": 23,
       "passing": 23,
-      "assertionsTotal": 194,
-      "assertionsPassing": 194,
-      "failingTests": [],
-      "skippedTests": [
-        " it should support {{#each this.name as |foo|}}, then {{#each foo as |bar|}}"
-      ]
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
     },
     "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, modifying itself": {
       "total": 23,
       "passing": 23,
-      "assertionsTotal": 194,
-      "assertionsPassing": 194,
-      "failingTests": [],
-      "skippedTests": [
-        " it should support {{#each this.name as |foo|}}, then {{#each foo as |bar|}}"
-      ]
+      "assertionsTotal": 198,
+      "assertionsPassing": 198,
+      "failingTests": []
     },
     "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Syntax test: {{#each}} with array proxies, replacing its content": {
       "total": 23,
