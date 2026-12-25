@@ -6,6 +6,7 @@ import {
   createTag,
   createUpdatableTag,
   dirtyTag,
+  track,
   updateTag,
 } from '@glimmer/validator';
 import Component from '@glimmer/component';
@@ -91,5 +92,39 @@ module('gxt-native | tags', function (hooks) {
     run(() => updateTag(tag, later));
     run(() => dirtyTag(later));
     assert.strictEqual(textOf(this.element), '2|2', 'dirtying the subtag re-renders');
+  });
+
+  // The rows of a list read the same properties of what renders them: their
+  // caches hold one tag for the same tags consumed in the same order.
+  test('frames that consume the same tags in one render end with the same tag', function (assert) {
+    let a = createTag();
+    let b = createTag();
+    let c = createTag();
+    let rendered = [];
+    let both = () => {
+      rendered.push(
+        track(() => {
+          consumeTag(a);
+          consumeTag(b);
+        })
+      );
+    };
+    let other = () => {
+      rendered.push(
+        track(() => {
+          consumeTag(b);
+          consumeTag(c);
+        })
+      );
+    };
+    let Root = <template>{{(both)}}{{(other)}}{{(both)}}</template>;
+    this.render(Root);
+    assert.strictEqual(rendered.length, 3);
+    assert.strictEqual(rendered[0], rendered[2], 'the same tags: one tag');
+    assert.notStrictEqual(rendered[0], rendered[1], 'other tags: another tag');
+    rendered = [];
+    both();
+    both();
+    assert.notStrictEqual(rendered[0], rendered[1], 'outside a render nothing is shared');
   });
 });

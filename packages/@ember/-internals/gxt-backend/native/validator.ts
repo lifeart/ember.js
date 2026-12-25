@@ -288,7 +288,51 @@ function combineTracker(tracker: Tracker): Tag {
     case 1:
       return tracker.values().next().value as Leaf;
     default:
-      return new Combinator(Array.from(tracker));
+      return combinatorOf(Array.from(tracker));
+  }
+}
+
+// The combinators the frames of the running render ended with, the most
+// recent ones: a frame that consumed the same tags in the same order as one
+// of them ends with that combinator. The rows of a list read the same
+// properties of what renders them, so their caches hold one combinator (and
+// validate it once per revision) and not one each. Kept only while a render
+// runs (`sharingFrameTags`), so nothing is held once it is over.
+const SHARED_FRAME_TAGS = 8;
+let RECENT_FRAME_TAGS: Combinator[] | null = null;
+let RECENT_FRAME_TAG = 0;
+
+function sameTags(tags: Tag[], members: Leaf[]): boolean {
+  if (tags.length !== members.length) return false;
+  for (let i = 0; i < members.length; i++) if (tags[i] !== members[i]) return false;
+  return true;
+}
+
+function combinatorOf(members: Leaf[]): Combinator {
+  const recent = RECENT_FRAME_TAGS;
+  if (recent === null) return new Combinator(members);
+  for (let i = 0; i < recent.length; i++) {
+    const shared = recent[i] as Combinator;
+    if (sameTags(shared.tags, members)) return shared;
+  }
+  const tag = new Combinator(members);
+  recent[RECENT_FRAME_TAG] = tag;
+  RECENT_FRAME_TAG = (RECENT_FRAME_TAG + 1) % SHARED_FRAME_TAGS;
+  return tag;
+}
+
+/**
+ * Run `render`, one render (a root's first render, a render pass): the frames
+ * that end in it with the same tags share one combinator (`combinatorOf`).
+ */
+export function sharingFrameTags<T>(render: () => T): T {
+  if (RECENT_FRAME_TAGS !== null) return render();
+  RECENT_FRAME_TAGS = [];
+  RECENT_FRAME_TAG = 0;
+  try {
+    return render();
+  } finally {
+    RECENT_FRAME_TAGS = null;
   }
 }
 

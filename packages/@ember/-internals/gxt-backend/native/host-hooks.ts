@@ -34,7 +34,7 @@ import { flushRevalidation } from '@lifeart/gxt';
 import { attributeText, sanitizedAttrValue } from '../utils';
 import { commitModifiers, destroyPendingModifiers } from './modifier-manager';
 import { commitComponents, updateComponents } from './component-lifecycle';
-import { debug } from './validator';
+import { debug, sharingFrameTags } from './validator';
 
 export { toBool };
 
@@ -53,7 +53,7 @@ const ROOT_LABEL = '{ROOT}';
  * function returns, so nothing here runs around the render of one component.
  */
 export function renderTransaction<T>(fn: () => T): T {
-  if (!DEBUG) return fn();
+  if (!DEBUG) return sharingFrameTags(fn);
   return debugTransaction(() => debug.runInTrackingTransaction!(fn, ROOT_LABEL));
 }
 
@@ -63,7 +63,7 @@ export function renderTransaction<T>(fn: () => T): T {
 // open: a render inside a tracked computation (a helper, a cache) throws the
 // render's error through that computation's frame.
 function debugTransaction<T>(fn: () => T): T {
-  return debug.runInTrackingTransaction!(fn, RENDER_LABEL);
+  return sharingFrameTags(() => debug.runInTrackingTransaction!(fn, RENDER_LABEL));
 }
 
 // ---------------------------------------------------------------- scheduling
