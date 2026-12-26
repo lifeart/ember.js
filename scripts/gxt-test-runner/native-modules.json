@@ -290,6 +290,11 @@
     "packages/ember/tests/routing/nested_engine_test.gjs",
     "packages/@ember/application/tests/visit_test.js",
     "packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/application/visit_test.js",
-    "packages/ember/tests/non-strict-mode-templates/@ember/application/visit_test.js"
+    "packages/ember/tests/non-strict-mode-templates/@ember/application/visit_test.js",
+    "packages/@ember/-internals/glimmer/tests/integration/mount-test.js",
+    "packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/mount-test.js",
+    "packages/ember/tests/non-strict-mode-templates/@ember/-internals/glimmer/integration/mount-test.js",
+    "packages/@ember/-internals/glimmer/tests/integration/mount-strict-resolver-test.gjs",
+    "packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/mount-strict-resolver-test.gjs"
   ]
 }
