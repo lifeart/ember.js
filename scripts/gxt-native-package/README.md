@@ -687,6 +687,125 @@ suite on this build: what an engine resolves besides its application template
 bound engine name, and engines with routes (`this.mount()` in the router
 map).
 
+## Addons
+
+v2 addons work as they are published: packages whose `package.json` says
+`"ember-addon": { "version": 2 }`. Nothing changes in `vite.config.mjs`.
+
+Install the addons. In `my-app`:
+
+<!-- guide:run addons cwd=../gxt-native/my-app -->
+
+```sh
+npm pkg set 'overrides.ember-math-helpers.ember-source=$ember-source'
+npm install ember-basic-dropdown@9.1.0 ember-math-helpers@5.0.0 ember-modifier@4.3.0 ember-page-title@9.1.0 ember-stargate@1.0.2 ember-style-modifier@4.7.0 ember-truth-helpers@5.0.0 tracked-built-ins@4.1.2
+```
+
+The first command is for an addon with a peer range for `ember-source`:
+`ember-math-helpers` has `>= 4.12.0`. For npm, a prerelease version of this
+package is not in that range, and the install fails with `ERESOLVE`; the
+`overrides` entry tells npm to take the app's `ember-source` for that peer.
+pnpm installs the addon without one. In `my-pnpm-app`:
+
+<!-- guide:run pnpm-addons cwd=../gxt-native/my-pnpm-app -->
+
+```sh
+pnpm add ember-basic-dropdown@9.1.0 ember-math-helpers@5.0.0 ember-modifier@4.3.0 ember-page-title@9.1.0 ember-stargate@1.0.2 ember-style-modifier@4.7.0 ember-truth-helpers@5.0.0 tracked-built-ins@4.1.2
+```
+
+What an addon looks up by name, it finds in the app's `modules`. `app/app.js`
+with the service of `ember-page-title` and the one of `ember-stargate`:
+
+<!-- guide:file addons/app/app.js -->
+
+```js
+import Application from 'ember-strict-application-resolver';
+import PageTitleService from 'ember-page-title/services/page-title';
+import PortalService from 'ember-stargate/services/-portal';
+
+export default class App extends Application {
+  // Everything the app looks up by name (`service:clicks`, `route:about`,
+  // `template:index`, …). Components, helpers and modifiers are imported where
+  // they are used.
+  modules = {
+    ...import.meta.glob('./router.ts', { eager: true }),
+    ...import.meta.glob('./routes/*.{js,ts}', { eager: true }),
+    ...import.meta.glob('./services/*.{js,ts}', { eager: true }),
+    ...import.meta.glob('./templates/*.{gjs,gts}', { eager: true }),
+    // The services the addons look up by name: `service:page-title` (the
+    // `pageTitle` helper of ember-page-title) and `service:-portal` (the
+    // components of ember-stargate).
+    './services/page-title.js': PageTitleService,
+    './services/-portal.js': PortalService,
+  };
+}
+```
+
+Components, helpers and modifiers are imported where they are used.
+`app/components/addons.gjs`:
+
+<!-- guide:file addons/app/components/addons.gjs -->
+
+```gjs
+import Component from '@glimmer/component';
+import { on } from '@ember/modifier';
+import BasicDropdown from 'ember-basic-dropdown/components/basic-dropdown';
+import { add } from 'ember-math-helpers';
+import { modifier } from 'ember-modifier';
+import Portal from 'ember-stargate/components/portal';
+import style from 'ember-style-modifier';
+import { eq } from 'ember-truth-helpers';
+import { TrackedArray } from 'tracked-built-ins';
+
+// ember-modifier: the page has the class while the element is in it.
+const pageClass = modifier((element, [name]) => {
+  document.body.classList.add(name);
+  return () => document.body.classList.remove(name);
+});
+
+export default class Addons extends Component {
+  // tracked-built-ins: the template follows what the array holds.
+  items = new TrackedArray(['one']);
+
+  addItem = () => {
+    this.items.push(`item ${this.items.length + 1}`);
+  };
+
+  <template>
+    <section data-test-addons {{pageClass 'has-addons'}}>
+      <button type='button' data-test-add-item {{on 'click' this.addItem}}>Add an item</button>
+      {{! ember-style-modifier, ember-truth-helpers }}
+      <ul data-test-items {{style color=(if (eq this.items.length 1) 'green' 'blue')}}>
+        {{#each this.items as |item|}}
+          <li>{{item}}</li>
+        {{/each}}
+      </ul>
+      {{! ember-math-helpers }}
+      <p data-test-sum>{{add this.items.length 10}}</p>
+      {{! ember-basic-dropdown: the content renders into <BasicDropdownWormhole /> }}
+      <BasicDropdown as |dropdown|>
+        <dropdown.Trigger data-test-trigger>Menu</dropdown.Trigger>
+        <dropdown.Content data-test-content>{{this.items.length}} in the menu</dropdown.Content>
+      </BasicDropdown>
+      {{! ember-stargate: the block renders into <PortalTarget @name="footer" /> }}
+      <Portal @target='footer'>
+        <p data-test-portal>{{this.items.length}} in the footer</p>
+      </Portal>
+    </section>
+  </template>
+}
+```
+
+`app/templates/index.gjs` renders `<Addons />` and has
+`{{pageTitle 'Home'}}`; `app/templates/application.gjs` has
+`{{pageTitle 'my-app'}}`, the `<PortalTarget @name='footer' />` of
+`ember-stargate` and the `<BasicDropdownWormhole />` of
+`ember-basic-dropdown`. `tests/addons-test.gjs` is a rendering test of the
+component. `tests/index.js` imports it, and calls `setTesting(true)` of
+`@embroider/macros/src/addon/runtime` before the tests start: that is what
+the `isTesting()` macro answers in an addon on the dev server, and
+`ember-basic-dropdown` leaves its animations out of a test.
+
 ## Supported
 
 Strict-mode apps (`.gjs` / `.gts`, `ember-strict-application-resolver`),
