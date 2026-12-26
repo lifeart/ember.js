@@ -713,7 +713,7 @@ Install the addons. In `my-app`:
 
 ```sh
 npm pkg set 'overrides.ember-math-helpers.ember-source=$ember-source'
-npm install ember-basic-dropdown@9.1.0 ember-math-helpers@5.0.0 ember-modifier@4.3.0 ember-page-title@9.1.0 ember-stargate@1.0.2 ember-style-modifier@4.7.0 ember-truth-helpers@5.0.0 tracked-built-ins@4.1.2
+npm install ember-basic-dropdown@9.1.0 ember-content-editable@5.0.0 ember-content-editable-modifier@4.0.3 ember-math-helpers@5.0.0 ember-modifier@4.3.0 ember-page-title@9.1.0 ember-stargate@1.0.2 ember-style-modifier@4.7.0 ember-truth-helpers@5.0.0 tracked-built-ins@4.1.2
 ```
 
 The first command is for an addon with a peer range for `ember-source`:
@@ -725,16 +725,20 @@ pnpm installs the addon without one. In `my-pnpm-app`:
 <!-- guide:run pnpm-addons cwd=../gxt-native/my-pnpm-app -->
 
 ```sh
-pnpm add ember-basic-dropdown@9.1.0 ember-math-helpers@5.0.0 ember-modifier@4.3.0 ember-page-title@9.1.0 ember-stargate@1.0.2 ember-style-modifier@4.7.0 ember-truth-helpers@5.0.0 tracked-built-ins@4.1.2
+pnpm add ember-basic-dropdown@9.1.0 ember-content-editable@5.0.0 ember-content-editable-modifier@4.0.3 ember-math-helpers@5.0.0 ember-modifier@4.3.0 ember-page-title@9.1.0 ember-stargate@1.0.2 ember-style-modifier@4.7.0 ember-truth-helpers@5.0.0 tracked-built-ins@4.1.2
 ```
 
-What an addon looks up by name, it finds in the app's `modules`. `app/app.js`
-with the service of `ember-page-title` and the one of `ember-stargate`:
+What an addon looks up by name, it finds in the app's `modules`: a service it
+injects, and a component, helper or modifier that a loose-mode template of
+the addon writes without importing it. `app/app.js` with the services of
+`ember-page-title` and `ember-stargate`, and the modifier that the template
+of `ember-content-editable` names:
 
 <!-- guide:file addons/app/app.js -->
 
 ```js
 import Application from 'ember-strict-application-resolver';
+import ContentEditableModifier from 'ember-content-editable-modifier/modifiers/content-editable';
 import PageTitleService from 'ember-page-title/services/page-title';
 import PortalService from 'ember-stargate/services/-portal';
 
@@ -747,11 +751,14 @@ export default class App extends Application {
     ...import.meta.glob('./routes/*.{js,ts}', { eager: true }),
     ...import.meta.glob('./services/*.{js,ts}', { eager: true }),
     ...import.meta.glob('./templates/*.{gjs,gts}', { eager: true }),
-    // The services the addons look up by name: `service:page-title` (the
-    // `pageTitle` helper of ember-page-title) and `service:-portal` (the
-    // components of ember-stargate).
+    // What the addons look up by name: `service:page-title` (the `pageTitle`
+    // helper of ember-page-title), `service:-portal` (the components of
+    // ember-stargate) and `modifier:content-editable` (the template of
+    // ember-content-editable, which writes `{{content-editable}}` and does
+    // not import it).
     './services/page-title.js': PageTitleService,
     './services/-portal.js': PortalService,
+    './modifiers/content-editable.js': ContentEditableModifier,
   };
 }
 ```
@@ -763,8 +770,10 @@ Components, helpers and modifiers are imported where they are used.
 
 ```gjs
 import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import BasicDropdown from 'ember-basic-dropdown/components/basic-dropdown';
+import ContentEditable from 'ember-content-editable/components/content-editable';
 import { add } from 'ember-math-helpers';
 import { modifier } from 'ember-modifier';
 import Portal from 'ember-stargate/components/portal';
@@ -781,9 +790,14 @@ const pageClass = modifier((element, [name]) => {
 export default class Addons extends Component {
   // tracked-built-ins: the template follows what the array holds.
   items = new TrackedArray(['one']);
+  @tracked note = 'A note';
 
   addItem = () => {
     this.items.push(`item ${this.items.length + 1}`);
+  };
+
+  setNote = (note) => {
+    this.note = note;
   };
 
   <template>
@@ -802,6 +816,9 @@ export default class Addons extends Component {
         <dropdown.Trigger data-test-trigger>Menu</dropdown.Trigger>
         <dropdown.Content data-test-content>{{this.items.length}} in the menu</dropdown.Content>
       </BasicDropdown>
+      {{! ember-content-editable: its template finds its modifier by name }}
+      <ContentEditable @value={{this.note}} @onChange={{this.setNote}} data-test-note />
+      <p data-test-note-length>{{this.note.length}}</p>
       {{! ember-stargate: the block renders into <PortalTarget @name="footer" /> }}
       <Portal @target='footer'>
         <p data-test-portal>{{this.items.length}} in the footer</p>
@@ -824,25 +841,28 @@ the `isTesting()` macro answers in an addon on the dev server, and
 The package checks install these addons with the commands above, put the six
 files into the starter app, build it and open the production build (npm and
 pnpm) and the dev server (npm): the page shows what each addon does, updates
-on a click, loses it on the other route and shows it again on the way back.
+on a click and on typing, loses it on the other route and shows it again on
+the way back.
 On the dev server no module of an addon comes from a pre-bundled chunk, no
 module is served under two URLs, and the rendering test passes. The
 production bundle holds Ember from `dist/prod` only and one
 `@glimmer/component`, the one of this package, although npm installed another
 for the addons that have it as a peer. What they cover:
 
-| Addon                      | What it ships                                                                     |
-| -------------------------- | --------------------------------------------------------------------------------- |
-| `ember-basic-dropdown` 9.1 | components with strict templates, a class-based modifier, the `isTesting()` macro |
-| `ember-stargate` 1.0       | components with loose-mode templates, a service                                   |
-| `ember-page-title` 9.1     | a class-based helper, a service that uses the router                              |
-| `ember-modifier` 4.3       | function and class-based modifiers (a modifier manager)                           |
-| `ember-style-modifier` 4.7 | a class-based modifier                                                            |
-| `ember-truth-helpers` 5.0  | plain functions and class-based helpers                                           |
-| `ember-math-helpers` 5.0   | `helper()` functions; a peer range for `ember-source`                             |
-| `tracked-built-ins` 4.1    | tracked collections; `appEmberSatisfies`, `dependencySatisfies`, `importSync`     |
-| `ember-element-helper` 1.1 | through `ember-basic-dropdown`: `appEmberSatisfies`, `importSync`                 |
-| `ember-resources` 7.1      | through `ember-stargate`: a helper manager, `appEmberSatisfies`, `importSync`     |
+| Addon                                 | What it ships                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------------------- |
+| `ember-basic-dropdown` 9.1            | components with strict templates, a class-based modifier, the `isTesting()` macro |
+| `ember-stargate` 1.0                  | components with loose-mode templates, a service                                   |
+| `ember-content-editable` 5.0          | a component whose loose-mode template finds a modifier by name; a style sheet     |
+| `ember-content-editable-modifier` 4.0 | that modifier, class-based; a style sheet                                         |
+| `ember-page-title` 9.1                | a class-based helper, a service that uses the router                              |
+| `ember-modifier` 4.3                  | function and class-based modifiers (a modifier manager)                           |
+| `ember-style-modifier` 4.7            | a class-based modifier                                                            |
+| `ember-truth-helpers` 5.0             | plain functions and class-based helpers                                           |
+| `ember-math-helpers` 5.0              | `helper()` functions; a peer range for `ember-source`                             |
+| `tracked-built-ins` 4.1               | tracked collections; `appEmberSatisfies`, `dependencySatisfies`, `importSync`     |
+| `ember-element-helper` 1.1            | through `ember-basic-dropdown`: `appEmberSatisfies`, `importSync`                 |
+| `ember-resources` 7.1                 | through `ember-stargate`: a helper manager, `appEmberSatisfies`, `importSync`     |
 
 What does not work:
 
@@ -854,15 +874,14 @@ What does not work:
   in the call cannot be compiled at build time, and the component throws
   when it renders; see [Troubleshooting](#troubleshooting).
 
-Not exercised: a loose-mode addon template that names a component, helper or
-modifier it does not import (the app would list the addon's module under that
-name in `modules`), an addon with a CommonJS dependency (the dev server needs
-it in `optimizeDeps.include`, as `'<addon> > <dependency>'`), the styles of an
-addon, the type declarations of addons, addons on Yarn,
-`dependencySatisfies('ember-source', …)` in an addon that has `ember-source`
-as a peer, the macros that read a configuration (`getOwnConfig`, `getConfig`),
-and macros in the app's own files (the first babel block does not have the
-plugins that evaluate them).
+Not exercised: a loose-mode addon template that finds a component or a helper
+by name, an addon with a CommonJS dependency (the dev server needs it in
+`optimizeDeps.include`, as `'<addon> > <dependency>'`), addon styles other
+than a `.css` file that a module of the addon imports, the type declarations
+of addons, addons on Yarn, `dependencySatisfies('ember-source', …)` in an
+addon that has `ember-source` as a peer, the macros that read a configuration
+(`getOwnConfig`, `getConfig`), and macros in the app's own files (the first
+babel block does not have the plugins that evaluate them).
 
 ## Supported
 

@@ -1,13 +1,13 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
-import { click, render } from '@ember/test-helpers';
+import { click, fillIn, render } from '@ember/test-helpers';
 import BasicDropdownWormhole from 'ember-basic-dropdown/components/basic-dropdown-wormhole';
 import Addons from '../app/components/addons.gjs';
 
 module('Addons', function (hooks) {
   setupRenderingTest(hooks);
 
-  test('the helpers follow the tracked array, and the dropdown opens and closes', async function (assert) {
+  test('the helpers follow the tracked array, the dropdown opens and closes, the note is edited', async function (assert) {
     await render(
       <template>
         <Addons />
@@ -33,5 +33,10 @@ module('Addons', function (hooks) {
     await click('[data-test-trigger]');
 
     assert.strictEqual(this.element.querySelector('[data-test-content]'), null);
+    assert.strictEqual(this.element.querySelector('[data-test-note]').textContent, 'A note');
+
+    await fillIn('[data-test-note]', 'Two words');
+
+    assert.strictEqual(this.element.querySelector('[data-test-note-length]').textContent, '9');
   });
 });

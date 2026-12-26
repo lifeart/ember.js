@@ -1,6 +1,8 @@
 import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import BasicDropdown from 'ember-basic-dropdown/components/basic-dropdown';
+import ContentEditable from 'ember-content-editable/components/content-editable';
 import { add } from 'ember-math-helpers';
 import { modifier } from 'ember-modifier';
 import Portal from 'ember-stargate/components/portal';
@@ -17,9 +19,14 @@ const pageClass = modifier((element, [name]) => {
 export default class Addons extends Component {
   // tracked-built-ins: the template follows what the array holds.
   items = new TrackedArray(['one']);
+  @tracked note = 'A note';
 
   addItem = () => {
     this.items.push(`item ${this.items.length + 1}`);
+  };
+
+  setNote = (note) => {
+    this.note = note;
   };
 
   <template>
@@ -38,6 +45,9 @@ export default class Addons extends Component {
         <dropdown.Trigger data-test-trigger>Menu</dropdown.Trigger>
         <dropdown.Content data-test-content>{{this.items.length}} in the menu</dropdown.Content>
       </BasicDropdown>
+      {{! ember-content-editable: its template finds its modifier by name }}
+      <ContentEditable @value={{this.note}} @onChange={{this.setNote}} data-test-note />
+      <p data-test-note-length>{{this.note.length}}</p>
       {{! ember-stargate: the block renders into <PortalTarget @name="footer" /> }}
       <Portal @target='footer'>
         <p data-test-portal>{{this.items.length}} in the footer</p>

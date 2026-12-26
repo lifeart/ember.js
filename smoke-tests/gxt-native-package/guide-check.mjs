@@ -39,10 +39,10 @@
 //      commands (npm and pnpm) and the files of that section added, the app
 //      builds and shows what each addon does: a component with a strict
 //      template and one with a loose-mode template (`precompileTemplate()`
-//      calls in node_modules), a class-based and a function modifier, plain
-//      and class-based helpers, a service the addon looks up by name, a
-//      tracked collection, and the macros of @embroider/macros those addons
-//      call. It updates on a click and is torn down with its route, from the
+//      calls in node_modules), one whose loose-mode template finds a modifier
+//      by name, a class-based and a function modifier, plain and class-based
+//      helpers, a service the addon looks up by name, a tracked collection,
+//      a style sheet, and the macros of @embroider/macros those addons call. It updates on a click and is torn down with its route, from the
 //      production build and, with npm, from the dev server, where every
 //      module of an addon is served through the build's plugins, under one
 //      URL; a rendering test of the addon components passes. `emberAddons()`
@@ -95,6 +95,8 @@ const ADDONS = join(HERE, 'addons');
 // those depend on that the app does not list.
 const ADDON_PACKAGES = [
   'ember-basic-dropdown',
+  'ember-content-editable',
+  'ember-content-editable-modifier',
   'ember-math-helpers',
   'ember-modifier',
   'ember-page-title',
@@ -540,6 +542,14 @@ async function checkApp(
           menu: text('#ember-basic-dropdown-wormhole [data-test-content]'),
           expanded:
             document.querySelector('[data-test-trigger]')?.getAttribute('aria-expanded') ?? null,
+          note: text('[data-test-note]'),
+          noteLength: text('[data-test-note-length]'),
+          noteEditable:
+            document.querySelector('[data-test-note]')?.getAttribute('contenteditable') ?? null,
+          // A rule of the style sheet that a module of the addon imports.
+          noteCursor: document.querySelector('[data-test-note]')
+            ? getComputedStyle(document.querySelector('[data-test-note]')).cursor
+            : null,
         };
       });
     const waitAddons = async (name, expected, timeout = 5000) => {
@@ -618,6 +628,17 @@ async function checkApp(
           menu: null,
           expanded: 'false',
         });
+        await waitAddons(
+          'ember-content-editable: its loose-mode template finds the modifier by name, and the style sheet of the addon applies',
+          { note: 'A note', noteLength: '6', noteEditable: 'true', noteCursor: 'text' }
+        );
+        await page.click('[data-test-note]');
+        await page.keyboard.press('End');
+        await page.keyboard.type('!');
+        await waitAddons('ember-content-editable: typing calls the action of the app', {
+          note: 'A note!',
+          noteLength: '7',
+        });
         await page.click('[data-test-add-item]');
         await waitAddons(
           'a push to the tracked array updates the list, its style, the sum and the portal',
@@ -654,8 +675,8 @@ async function checkApp(
       }
       if (addons) {
         await waitAddons(
-          'the addons are torn down with their route: the title token, the modifier, the list, the portal',
-          { title: 'my-app', pageClass: false, items: null, footer: null }
+          'the addons are torn down with their route: the title token, the modifier, the list, the note, the portal',
+          { title: 'my-app', pageClass: false, items: null, note: null, footer: null }
         );
       }
       await page.click('[data-test-link-index]');
