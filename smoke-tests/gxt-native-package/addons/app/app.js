@@ -19,6 +19,5 @@ export default class App extends Application {
     // not import it).
     './services/page-title.js': PageTitleService,
     './services/-portal.js': PortalService,
-    './modifiers/content-editable.js': ContentEditableModifier,
   };
 }
