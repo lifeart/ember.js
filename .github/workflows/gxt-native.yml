@@ -141,8 +141,15 @@ jobs:
   # then add TypeScript and Glint to both apps and run their `typecheck`
   # script (the .ts and .gts files, against the type declarations of the
   # tarball); the same script must report each of a set of deliberate type
-  # errors. The guide's file listings must equal the files they show, and
-  # what it says is refused must fail with the message it quotes.
+  # errors. The commands of the guide's Addons section then install ten
+  # published v2 addons into both apps, and the files of that section use
+  # them: the app builds and shows what each addon does (components with
+  # strict and with loose-mode templates, modifiers, helpers, services,
+  # tracked collections, the macros of @embroider/macros), from the
+  # production build and, with npm, from the dev server, where a rendering
+  # test of the addon components also runs. The guide's file listings must
+  # equal the files they show, and what it says is refused must fail with
+  # the message it quotes.
   package-guide:
     name: gxt-native package guide (tarball + starter app, as written)
     runs-on: ubuntu-latest
@@ -154,7 +161,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install-playwright: 'true'
-      - name: Follow the guide (build the tarball; new app with npm and with pnpm; build, preview, dev, test, type check)
+      - name: Follow the guide (build the tarball; new app with npm and with pnpm; build, preview, dev, test, type check, addons)
         run: |
           node smoke-tests/gxt-native-package/guide-check.mjs \
             --json "$RUNNER_TEMP/guide-check.json"
