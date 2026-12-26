@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-25T22:52:06.795Z",
-    "gxtVersion": "0.0.94",
-    "emberCommit": "bea6407",
-    "totalTests": 8144,
-    "totalModules": 742,
+    "capturedAt": "2026-12-26T12:03:39.751Z",
+    "gxtVersion": "0.0.95",
+    "emberCommit": "982786f",
+    "totalTests": 8197,
+    "totalModules": 759,
     "quarantinedTests": 0,
-    "totalAssertions": 41107,
-    "totalAssertionsPassing": 41107
+    "totalAssertions": 41242,
+    "totalAssertionsPassing": 41242
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -53,12 +53,9 @@
     "<LinkTo /> component (routing tests)": {
       "total": 13,
       "passing": 13,
-      "assertionsTotal": 95,
-      "assertionsPassing": 95,
-      "failingTests": [],
-      "skippedTests": [
-        " Using <LinkTo> inside a non-routable engine errors"
-      ]
+      "assertionsTotal": 96,
+      "assertionsPassing": 96,
+      "failingTests": []
     },
     "<LinkTo /> component with query params (routing)": {
       "total": 19,
@@ -577,12 +574,9 @@
     "Application test: engine rendering": {
       "total": 20,
       "passing": 20,
-      "assertionsTotal": 37,
-      "assertionsPassing": 37,
-      "failingTests": [],
-      "skippedTests": [
-        " visit() with `shouldRender: true` returns a promise that resolves when application and routeless engine templates have rendered"
-      ]
+      "assertionsTotal": 39,
+      "assertionsPassing": 39,
+      "failingTests": []
     },
     "Application test: rendering": {
       "total": 18,
@@ -2669,12 +2663,9 @@
     "Nested engines": {
       "total": 8,
       "passing": 8,
-      "assertionsTotal": 21,
-      "assertionsPassing": 21,
-      "failingTests": [],
-      "skippedTests": [
-        "a routeless engine is instantiated by the engine that mounts it"
-      ]
+      "assertionsTotal": 23,
+      "assertionsPassing": 23,
+      "failingTests": []
     },
     "NoneLocation": {
       "total": 6,
@@ -4440,6 +4431,13 @@
       "assertionsPassing": 2,
       "failingTests": []
     },
+    "non-strict-mode-templates: {{mount}} params tests": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
     "notify array observers (internal)": {
       "total": 4,
       "passing": 4,
@@ -4719,12 +4717,9 @@
     "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application test: engine rendering": {
       "total": 20,
       "passing": 20,
-      "assertionsTotal": 37,
-      "assertionsPassing": 37,
-      "failingTests": [],
-      "skippedTests": [
-        " visit() with `shouldRender: true` returns a promise that resolves when application and routeless engine templates have rendered"
-      ]
+      "assertionsTotal": 39,
+      "assertionsPassing": 39,
+      "failingTests": []
     },
     "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - arrangedContent": {
       "total": 13,
@@ -5372,6 +5367,65 @@
       "assertionsPassing": 3,
       "failingTests": []
     },
+    "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} assertions": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} owner tests": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} params tests": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} single param assertion": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} test": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
+      "failingTests": [],
+      "skippedTests": [
+        " it emits a useful backtracking re-render assertion message"
+      ]
+    },
+    "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} with a component as the application template": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": []
+    },
+    "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} with an engine from the application's modules": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: {{mount}} with an engine that uses the strict resolver": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
     "{{in-element}}": {
       "total": 8,
       "passing": 8,
@@ -5403,12 +5457,9 @@
     "{{link-to}} component (routing tests)": {
       "total": 12,
       "passing": 12,
-      "assertionsTotal": 93,
-      "assertionsPassing": 93,
-      "failingTests": [],
-      "skippedTests": [
-        " Using {{link-to}} inside a non-routable engine errors"
-      ]
+      "assertionsTotal": 94,
+      "assertionsPassing": 94,
+      "failingTests": []
     },
     "{{link-to}} component with query params (routing)": {
       "total": 18,
@@ -5429,6 +5480,65 @@
       "passing": 2,
       "assertionsTotal": 36,
       "assertionsPassing": 36,
+      "failingTests": []
+    },
+    "{{mount}} assertions": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "{{mount}} owner tests": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "{{mount}} params tests": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "{{mount}} single param assertion": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "{{mount}} test": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
+      "failingTests": [],
+      "skippedTests": [
+        " it emits a useful backtracking re-render assertion message"
+      ]
+    },
+    "{{mount}} with a component as the application template": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": []
+    },
+    "{{mount}} with an engine from the application's modules": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "{{mount}} with an engine that uses the strict resolver": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
       "failingTests": []
     },
     "{{on}} Modifier": {
