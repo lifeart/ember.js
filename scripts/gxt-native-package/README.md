@@ -18,8 +18,8 @@ compares the file listings with the starter app.
 
 ## 1. Get the package
 
-The package is not on npm. `@lifeart/gxt` `{{gxtVersion}}`, its one
-dependency, is.
+The package is not on npm. Its dependencies are: `@lifeart/gxt`
+`{{gxtVersion}}`, and the packages its type declarations import.
 
 ### Build it
 

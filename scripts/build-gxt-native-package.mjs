@@ -32,7 +32,7 @@
 //      list — read by the preset, so app compile and dist cannot drift
 //   6. package files: package.json, vite preset, throwing addon-main, README
 //      (the guide), the starter app the guide begins with, types, build
-//      metadata
+//      metadata; the package depends on what its type declarations import
 //   7. self-verify: assert-native-dist on the package, bare-specifier audit,
 //      the preset loads and resolves, package.json + dist/ untouched
 //   8. optional npm pack
@@ -510,6 +510,51 @@ if (existsSync(join(typesDir, 'index.d.ts'))) {
 } else {
   fail('types/stable is missing (build it with `pnpm build:types`)');
 }
+// The shipped type declarations import modules they do not declare themselves
+// (`backburner.js`, `route-recognizer`, `rsvp`, …: code that is inside the
+// dist). The package depends on what provides those modules' types, as
+// ember-source does (or, for a module without types of its own, on the
+// `@types/…` package the repository checks its types with): an app's type
+// check otherwise turns each of them into `any` without a word, since Ember
+// apps skip the check of declaration files (`skipLibCheck`).
+const PEER_DEPENDENCIES = { '@glimmer/component': '>= 2.0.0', vite: '^7.0.0' };
+const typeDependencies = {};
+{
+  const ts = require('typescript');
+  const declarations = walkFiles(OUT).filter(
+    (f) => f.endsWith('.d.ts') && !f.startsWith(join(OUT, 'starter') + sep)
+  );
+  const declared = new Set();
+  const imported = new Map();
+  for (const file of declarations) {
+    const info = ts.preProcessFile(readFileSync(file, 'utf8'), true, false);
+    for (const name of info.ambientExternalModules ?? []) declared.add(name);
+    for (const { fileName } of info.importedFiles) {
+      if (!fileName.startsWith('.') && !imported.has(fileName)) imported.set(fileName, file);
+    }
+  }
+  for (const [specifier, file] of [...imported].sort()) {
+    if (declared.has(specifier)) continue;
+    const name = specifier
+      .split('/')
+      .slice(0, specifier.startsWith('@') ? 2 : 1)
+      .join('/');
+    if (name in PEER_DEPENDENCIES) continue;
+    const typesName = `@types/${name}`;
+    if (rootPkg.dependencies?.[name]) {
+      typeDependencies[name] = rootPkg.dependencies[name];
+    } else if (rootPkg.devDependencies?.[typesName]) {
+      typeDependencies[typesName] = rootPkg.devDependencies[typesName];
+    } else {
+      fail(
+        `${relative(OUT, file)} imports \`${specifier}\`: ember-source has no dependency \`${name}\` and no devDependency \`${typesName}\` that would provide its types`
+      );
+    }
+  }
+  log(
+    `types: ${declarations.length} declaration files; for the modules they import from outside the package, it depends on ${Object.keys(typeDependencies).join(', ')}`
+  );
+}
 const buildInfo = require('../broccoli/build-info.cjs').buildInfo();
 writeFileSync(
   join(OUT, 'build-metadata.json'),
@@ -555,8 +600,8 @@ const pkg = {
       ? ['./dist/glimmer-component/**']
       : true,
   repository: rootPkg.repository,
-  dependencies: { '@lifeart/gxt': gxtVersion },
-  peerDependencies: { '@glimmer/component': '>= 2.0.0', vite: '^7.0.0' },
+  dependencies: { '@lifeart/gxt': gxtVersion, ...typeDependencies },
+  peerDependencies: PEER_DEPENDENCIES,
   peerDependenciesMeta: { '@glimmer/component': { optional: true } },
   engines: rootPkg.engines,
   typesVersions: rootPkg.typesVersions,
