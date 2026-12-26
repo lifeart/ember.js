@@ -398,7 +398,6 @@ export function emberGxtNative(options = {}) {
               // in an optimized chunk would keep its template strings and
               // its macro calls. Served as shipped, each of its modules goes
               // through the plugins, as in a production build.
-              ...emberAddons(userConfig.root),
             ],
           },
         };
