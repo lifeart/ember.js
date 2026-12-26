@@ -34,7 +34,8 @@
 //      dev server's dependency pre-bundling, which runs no plugin: their
 //      modules are served one by one, so the gxt compiler compiles their
 //      `precompileTemplate(…)` calls and the app's Babel block evaluates
-//      their macros, as in a production build.
+//      their macros, as in a production build. An import of
+//      `@embroider/macros` that is left in a module fails the build.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -426,7 +427,20 @@ export function emberGxtNative(options = {}) {
           }
         }
       },
-      async resolveId(source, importer) {
+      async resolveId(source, importer, resolveOptions) {
+        // The macros of @embroider/macros are calls that its Babel plugins
+        // replace at build time, and those plugins remove the import. An
+        // import that is still there means they did not run over the
+        // importer, whose macro calls would throw in the browser. (The dev
+        // server's dependency scan reads source files before any plugin has
+        // transformed them.)
+        if (source === '@embroider/macros' && importer && !resolveOptions?.scan) {
+          fail(
+            '`@embroider/macros` is imported by ' +
+              importer.split('?')[0] +
+              ', a module that the Babel plugins of `buildMacros()` did not compile: its macro calls would throw in the browser. Add the package of that module to the `include` of the Babel block that runs those plugins (in the vite.config.mjs of the starter app, that is every v2 addon `emberAddons()` names).'
+          );
+        }
         if (isGxtSpecifier(source)) {
           // Resolved as THIS package imports it (whoever the importer is —
           // compiled app templates too): one gxt copy under any package
