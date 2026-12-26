@@ -3,7 +3,9 @@
 // app OUTSIDE the ember repo (so nothing can resolve through the repo's
 // node_modules): install the tarball, build in production, compare the bundle
 // byte for byte with the one the from-dist harness measured, boot it, prove
-// one @glimmer/component copy, and (with --dev) boot the vite dev server.
+// one @glimmer/component copy, build and boot the mount app (a template that
+// writes `{{mount}}`) the same way, and (with --dev) boot both apps on the
+// vite dev server.
 // (The app a user starts from, and the guide's own commands, are checked by
 // guide-check.mjs in this directory.)
 //
@@ -26,9 +28,11 @@
 //
 // The app is the modern reference app (smoke-tests/modern-app/app, strict
 // .gjs) with this directory's consumer/ files (vite.config.mjs = the package's
-// preset + the user's babel). `ember-source` is installed from the package
-// tarball under the `ember-source` name (as an `npm:` alias would). The
-// toolchain versions are the ember repo's own, so the bundle bytes compare.
+// preset + the user's babel), and next to it the mount app
+// (smoke-tests/modern-app/app-mount, entry mount.html): one route whose
+// template mounts a routeless engine. `ember-source` is installed from the
+// package tarball under the `ember-source` name (as an `npm:` alias would).
+// The toolchain versions are the ember repo's own, so the bundle bytes compare.
 // Exit 0 = every check passed.
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -144,11 +148,13 @@ mkdirSync(APP, { recursive: true });
     die(`--app must be OUTSIDE the ember repo (${EMBER_ROOT})`);
   }
 }
-for (const entry of ['app', 'dist', 'dist-addon-check', 'vendor']) {
+for (const entry of ['app', 'app-mount', 'dist', 'dist-addon-check', 'dist-mount', 'vendor']) {
   rmSync(join(APP, entry), { recursive: true, force: true });
 }
 copyDir(join(MODERN_APP, 'app'), join(APP, 'app'));
 copyFileSync(join(MODERN_APP, 'index.html'), join(APP, 'index.html'));
+copyDir(join(MODERN_APP, 'app-mount'), join(APP, 'app-mount'));
+copyFileSync(join(MODERN_APP, 'mount.html'), join(APP, 'mount.html'));
 for (const f of readdirSync(join(HERE, 'consumer'))) {
   copyFileSync(join(HERE, 'consumer', f), join(APP, f));
 }
@@ -323,26 +329,58 @@ function sourcesOf(outDir, files) {
   return sources;
 }
 
+// The sources as files on disk (a package's files by their real path).
+function realSourcesOf(outDir, files) {
+  return sourcesOf(outDir, files).map((s) => {
+    try {
+      return realpathSync(s);
+    } catch (error) {
+      if (error.code === 'ENOENT') return s; // virtual / helper modules
+      throw error;
+    }
+  });
+}
+function sizesOf(outDir, files) {
+  const sizes = { raw: 0, gz: 0, br: 0 };
+  for (const f of files) {
+    const buf = readFileSync(join(outDir, f));
+    sizes.raw += buf.byteLength;
+    sizes.gz += gzipSync(buf).byteLength;
+    sizes.br += brotliCompressSync(buf).byteLength;
+  }
+  return sizes;
+}
+// The boot JS of a build of this app against the bundle the from-dist harness
+// measured for the same app (`harnessDir`, when that measurement exists).
+function compareWithHarness(name, harnessDir, outDir, files, sizes) {
+  if (!existsSync(harnessDir)) return;
+  const theirs = readdirSync(join(harnessDir, 'assets')).filter((f) => f.endsWith('.js'));
+  const mine = files.map((f) => basename(f));
+  const identical =
+    theirs.length === mine.length &&
+    mine.every((f) => {
+      const other = join(harnessDir, 'assets', f);
+      return (
+        existsSync(other) && readFileSync(other).equals(readFileSync(join(outDir, 'assets', f)))
+      );
+    });
+  const theirBr = theirs.reduce(
+    (sum, f) => sum + brotliCompressSync(readFileSync(join(harnessDir, 'assets', f))).byteLength,
+    0
+  );
+  log(
+    `from-dist harness bundle (${relative(EMBER_ROOT, harnessDir)}): ${theirs.join(', ')} brotli ${theirBr}; consumer ${sizes.br} (${sizes.br - theirBr >= 0 ? '+' : ''}${sizes.br - theirBr}); byte-identical: ${identical}`
+  );
+  check(name, identical, `${mine.join(', ')} vs ${theirs.join(', ')}`);
+}
+
 const distDir = join(APP, 'dist');
 const boot = bootSet(distDir, 'index.html');
-const total = { raw: 0, gz: 0, br: 0 };
-for (const f of boot) {
-  const buf = readFileSync(join(distDir, f));
-  total.raw += buf.byteLength;
-  total.gz += gzipSync(buf).byteLength;
-  total.br += brotliCompressSync(buf).byteLength;
-}
+const total = sizesOf(distDir, boot);
 log(`boot JS (${boot.join(', ')}): raw ${total.raw} / gzip ${total.gz} / brotli ${total.br}`);
 
 const pkgDir = realpathSync(join(nm, 'ember-source'));
-const sources = sourcesOf(distDir, boot).map((s) => {
-  try {
-    return realpathSync(s);
-  } catch (error) {
-    if (error.code === 'ENOENT') return s; // virtual / helper modules
-    throw error;
-  }
-});
+const sources = realSourcesOf(distDir, boot);
 const inPkg = (sub) => sources.filter((s) => s.startsWith(join(pkgDir, sub) + '/'));
 const emberProd = inPkg('dist/prod');
 const emberDev = inPkg('dist/dev');
@@ -374,30 +412,13 @@ check(
 );
 check('prod bundle: nothing else bundled', outside.length === 0, outside.slice(0, 5).join(', '));
 
-if (existsSync(COMPARE)) {
-  const theirs = readdirSync(join(COMPARE, 'assets')).filter((f) => f.endsWith('.js'));
-  const mine = boot.map((f) => basename(f));
-  const identical =
-    theirs.length === mine.length &&
-    mine.every((f) => {
-      const other = join(COMPARE, 'assets', f);
-      return (
-        existsSync(other) && readFileSync(other).equals(readFileSync(join(distDir, 'assets', f)))
-      );
-    });
-  const theirBr = theirs.reduce(
-    (sum, f) => sum + brotliCompressSync(readFileSync(join(COMPARE, 'assets', f))).byteLength,
-    0
-  );
-  log(
-    `from-dist harness bundle (${relative(EMBER_ROOT, COMPARE)}): ${theirs.join(', ')} brotli ${theirBr}; consumer ${total.br} (${total.br - theirBr >= 0 ? '+' : ''}${total.br - theirBr}); byte-identical: ${identical}`
-  );
-  check(
-    'prod bundle: byte-identical to the from-dist measurement',
-    identical,
-    `${mine.join(', ')} vs ${theirs.join(', ')}`
-  );
-}
+compareWithHarness(
+  'prod bundle: byte-identical to the from-dist measurement',
+  COMPARE,
+  distDir,
+  boot,
+  total
+);
 
 const { result: prodBoot, failure: prodFailure } = bootCheck([distDir], join(APP, 'boot-prod.json'));
 check(
@@ -418,6 +439,53 @@ check(
   'addon build: app + an addon depending on @glimmer/component 2.0.0 share one copy',
   addonGc.length === 1 && addonSources.some((s) => s.includes('local-glimmer-addon')),
   addonGc.map((s) => relative(APP, s)).join(', ')
+);
+
+// ---------------------------------------------------------------- {{mount}}
+// The mount app: its route template writes `{{mount "chat" model=…}}`. The
+// compiled template imports the keyword from the module the package's
+// contract names, which the preset resolves into the package like any other
+// module of Ember; the strict app above has no such import.
+const MOUNT_MODULE = JSON.parse(
+  readFileSync(join(pkgDir, 'dist', 'gxt-native-contract.json'), 'utf8')
+).compilerOptions.mountRuntime.import;
+check(
+  'prod bundle: no `{{mount}}` keyword module (no template writes the keyword)',
+  !sources.includes(join(pkgDir, 'dist/prod/packages', `${MOUNT_MODULE}.js`)),
+  MOUNT_MODULE
+);
+run(VITE, ['build'], {
+  logName: 'vite-build-mount',
+  env: { CONSUMER_INPUT: 'mount.html', CONSUMER_OUT_DIR: 'dist-mount' },
+});
+const mountDist = join(APP, 'dist-mount');
+const mountBoot = bootSet(mountDist, 'mount.html');
+const mountTotal = sizesOf(mountDist, mountBoot);
+log(
+  `mount app boot JS (${mountBoot.join(', ')}): raw ${mountTotal.raw} / gzip ${mountTotal.gz} / brotli ${mountTotal.br}`
+);
+const mountSources = realSourcesOf(mountDist, mountBoot);
+check(
+  'mount build: the `{{mount}}` keyword module comes from the package dist/prod',
+  mountSources.includes(join(pkgDir, 'dist/prod/packages', `${MOUNT_MODULE}.js`)) &&
+    !mountSources.some((s) => s.startsWith(join(pkgDir, 'dist/dev') + '/')),
+  `${MOUNT_MODULE}; ${mountSources.filter((s) => s.startsWith(pkgDir + '/')).length} package files`
+);
+compareWithHarness(
+  'mount build: byte-identical to the from-dist measurement',
+  `${COMPARE}-mount`,
+  mountDist,
+  mountBoot,
+  mountTotal
+);
+const { result: mountProdBoot, failure: mountProdFailure } = bootCheck(
+  [mountDist, '--flavor', 'mount'],
+  join(APP, 'boot-prod-mount.json')
+);
+check(
+  'mount build boot-check: the engine renders with its model and follows it',
+  mountProdBoot !== null && mountProdBoot.total > 0 && mountProdBoot.passed === mountProdBoot.total,
+  mountProdBoot ? `${mountProdBoot.passed}/${mountProdBoot.total}` : mountProdFailure
 );
 
 // ---------------------------------------------------------------- dev server
@@ -487,6 +555,36 @@ if (flag('--dev')) {
       'dev server: Ember / gxt / @glimmer/component not pre-bundled (one copy of each)',
       !optimized.some((d) => /^(@ember\/|@glimmer\/|@lifeart\/gxt|ember-source)/.test(d)),
       `pre-bundled: ${optimized.join(', ') || '(none)'}`
+    );
+    // The mount app on the same server.
+    const { result: mountDevBoot, failure: mountDevFailure } = bootCheck(
+      ['--url', `${url}mount.html`, '--flavor', 'mount'],
+      join(APP, 'boot-dev-mount.json')
+    );
+    check(
+      'dev server, mount app boot-check: the engine renders with its model and follows it',
+      mountDevBoot !== null && mountDevBoot.total > 0 && mountDevBoot.passed === mountDevBoot.total,
+      mountDevBoot ? `${mountDevBoot.passed}/${mountDevBoot.total}` : mountDevFailure
+    );
+    // Every script the mount app loaded, by file: one URL each, among them
+    // the keyword's module.
+    const mountUrlsByPath = new Map();
+    for (const u of mountDevBoot?.scripts ?? []) {
+      const path = new URL(u).pathname;
+      mountUrlsByPath.set(path, new Set([...(mountUrlsByPath.get(path) ?? []), u]));
+    }
+    const keywordModule = `/ember-source/dist/dev/packages/${MOUNT_MODULE}.js`;
+    const keywordPaths = [...mountUrlsByPath.keys()].filter((path) => path.endsWith(keywordModule));
+    const mountTwice = [...mountUrlsByPath].filter(([, urls]) => urls.size > 1).map(([path]) => path);
+    check(
+      'dev server, mount app: the `{{mount}}` keyword module is served from the package dist/dev, and no module is instantiated twice',
+      keywordPaths.length === 1 && mountTwice.length === 0,
+      `${keywordPaths.join(', ') || 'keyword module not served'}; ${mountUrlsByPath.size} modules${mountTwice.length ? `; twice: ${mountTwice.slice(0, 3).join(', ')}` : ''}`
+    );
+    check(
+      'dev server: the strict app does not load the `{{mount}}` keyword module',
+      !scripts.some((u) => new URL(u).pathname.endsWith(keywordModule)),
+      keywordModule
     );
   } finally {
     clearTimeout(killTimer);

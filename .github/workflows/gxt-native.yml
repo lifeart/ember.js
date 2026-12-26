@@ -97,7 +97,10 @@ jobs:
       # The modern reference app as a consumer of the tarball, with the
       # repo's own toolchain versions: its bundle is byte-identical to the one
       # measured above. @lifeart/gxt comes from npm, as the package's
-      # dependency.
+      # dependency. The mount app is built the same way: its template's
+      # {{mount}} resolves into the package through the preset, its bundle is
+      # byte-identical to the mount app measured above, and the engine renders
+      # and follows its model (production build and dev server).
       - name: Consumer app acceptance (npm install of the tarball, byte comparison, prod + dev boot)
         run: |
           node smoke-tests/gxt-native-package/run.mjs \

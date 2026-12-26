@@ -1,8 +1,8 @@
-// Consumer app of the packed gxt-native Ember package — the app a user writes:
-// the package's Vite preset plus their own babel for decorators. Build options
-// and app babel mirror the from-dist harness
-// (smoke-tests/modern-app/vite.dist.config.mjs) so the bytes compare with what
-// `node scripts/bundle-modern-app.mjs --from-dist` measured.
+// Consumer app of the packed gxt-native Ember package — the app a user writes
+// (app/, and the mount app in app-mount/): the package's Vite preset plus
+// their own babel for decorators. Build options and app babel mirror the
+// from-dist harness (smoke-tests/modern-app/vite.dist.config.mjs) so the bytes
+// compare with what `node scripts/bundle-modern-app.mjs --from-dist` measured.
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { babel } from '@rollup/plugin-babel';
@@ -30,7 +30,9 @@ export default defineConfig({
     babel({
       babelHelpers: 'bundled',
       extensions: ['.js', '.gjs'],
-      include: [fileURLToPath(new URL('./app/**', import.meta.url))],
+      include: ['./app/**', './app-mount/**'].map((glob) =>
+        fileURLToPath(new URL(glob, import.meta.url))
+      ),
       configFile: false,
       babelrc: false,
       presets: [['@babel/preset-env', { targets: { browsers } }]],
