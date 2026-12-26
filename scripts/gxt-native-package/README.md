@@ -585,19 +585,123 @@ the test as `this`, `pauseTest`, `setupOnerror`, test waiters, `ember-qunit`'s
 test isolation validation, other test addons (`qunit-dom`, …), and tests
 against a production build.
 
+## Engines
+
+`{{mount "chat" model=…}}` renders a routeless engine where it is written: the
+engine's application template, with the `model` argument as `@model`. The
+engine is a class with modules of its own, which the app resolves by name. In
+the starter app that is two new files and a change to two others.
+
+The engine, `app/engines/chat/engine.js`:
+
+<!-- guide:file engine/app/engines/chat/engine.js -->
+
+```js
+import Engine from '@ember/engine';
+
+export default class ChatEngine extends Engine {
+  // Everything the engine looks up by name, as `modules` in app/app.js is for
+  // the app. The names are relative to this directory: `{{mount}}` renders the
+  // engine's `template:application`, which is ./templates/application.gjs.
+  modules = {
+    ...import.meta.glob('./templates/*.{gjs,gts}', { eager: true }),
+  };
+}
+```
+
+Its application template, `app/engines/chat/templates/application.gjs`:
+
+<!-- guide:file engine/app/engines/chat/templates/application.gjs -->
+
+```gjs
+<template>
+  <p data-test-chat>Chat with {{@model.name}}</p>
+</template>
+```
+
+`app/app.js` imports the engine and gives it its name, `engine:chat`:
+
+<!-- guide:file engine/app/app.js -->
+
+```js
+import Application from 'ember-strict-application-resolver';
+import ChatEngine from './engines/chat/engine.js';
+
+export default class App extends Application {
+  // Everything the app looks up by name (`service:clicks`, `route:about`,
+  // `template:index`, …). Components, helpers and modifiers are imported where
+  // they are used.
+  modules = {
+    ...import.meta.glob('./router.ts', { eager: true }),
+    ...import.meta.glob('./routes/*.{js,ts}', { eager: true }),
+    ...import.meta.glob('./services/*.{js,ts}', { eager: true }),
+    ...import.meta.glob('./templates/*.{gjs,gts}', { eager: true }),
+    // `engine:chat`: the engine that `{{mount "chat"}}` names.
+    './engines/chat.js': ChatEngine,
+  };
+}
+```
+
+A template mounts it. `app/templates/index.gjs`, now a component whose `name`
+changes on a click:
+
+<!-- guide:file engine/app/templates/index.gjs -->
+
+```gjs
+import Component from '@glimmer/component';
+import { tracked } from '@glimmer/tracking';
+import { hash } from '@ember/helper';
+import { on } from '@ember/modifier';
+import Counter from '../components/counter.gjs';
+import Greeting from '../components/greeting.gts';
+
+export default class Index extends Component {
+  @tracked name = 'Zoey';
+
+  rename = () => {
+    this.name = 'Tomster';
+  };
+
+  <template>
+    <Greeting @name='Ember' />
+    <Counter />
+    <button type='button' data-test-rename {{on 'click' this.rename}}>Rename</button>
+    {{mount 'chat' model=(hash name=this.name)}}
+  </template>
+}
+```
+
+Nothing changes in `vite.config.mjs`. A compiled template that writes
+`{{mount}}` imports the keyword from a module of the package, which the preset
+resolves like the rest of Ember; an app without the keyword does not load that
+module.
+
+The package checks put these four files into the starter app, build it with
+`npm run build`, and open the production build and the dev server: the engine
+renders `Chat with Zoey`, shows `Chat with Tomster` after the click, is gone
+on the other route and renders again on the way back. They also build the
+repository's mount app (`smoke-tests/modern-app/app-mount`) through the
+package. Not exercised by the package checks, and covered by Ember's own test
+suite on this build: what an engine resolves besides its application template
+(its `controller:application`, services, components and helpers by name), a
+bound engine name, and engines with routes (`this.mount()` in the router
+map).
+
 ## Supported
 
 Strict-mode apps (`.gjs` / `.gts`, `ember-strict-application-resolver`),
 `@glimmer/component`, template-only components, helpers / modifiers
 (including custom managers), `@tracked` / `@cached` / tracked collections,
-services, routing / `LinkTo` / `{{outlet}}`, `renderComponent`, loose-mode
-templates through `precompileTemplate()`, runtime compilation through
+services, routing / `LinkTo` / `{{outlet}}`, engines (see
+[Engines](#engines)), `renderComponent`, loose-mode templates through
+`precompileTemplate()`, runtime compilation through
 `@ember/template-compiler`.
 
-The package checks exercise the starter app (npm and pnpm) and the
-repository's modern reference app (`smoke-tests/modern-app/app`, npm) through
-this package, with Vite 7. The loose-mode reference app is built against the
-same dist with the same compiler flags, not through this package.
+The package checks exercise the starter app (npm and pnpm), and the
+repository's modern reference app (`smoke-tests/modern-app/app`) and mount app
+(`smoke-tests/modern-app/app-mount`), both with npm, through this package, with
+Vite 7. The loose-mode reference app is built against the same dist with the
+same compiler flags, not through this package.
 
 ## Not supported
 
@@ -620,8 +724,8 @@ Refused loudly:
 
 No native implementation: FastBoot / SSR, `.hbs` template files.
 
-Not exercised by the package checks: engines (`this.mount()` in the router
-map and `{{mount}}`; Ember's own test suite covers them on this build); v2
+Not exercised by the package checks: engines with routes (`this.mount()` in
+the router map; Ember's own test suite covers them on this build); v2
 addons that ship components (their templates are `precompileTemplate()` calls
 in `node_modules`); v2 addons that use `@embroider/macros`, other than
 `@ember/test-helpers`, `@ember/test-waiters` and `ember-qunit`; Vite 8

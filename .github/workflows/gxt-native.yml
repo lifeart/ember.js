@@ -134,11 +134,14 @@ jobs:
   # tests (a rendering test and an application test written with
   # @ember/test-helpers and ember-qunit); then the same with pnpm. The app is
   # checked in headless Chromium: it renders, a click updates tracked state,
-  # navigation to the second route works. The guide's type-check commands
+  # navigation to the second route works. The files of the guide's Engines
+  # section are then put into the npm app: it builds, and {{mount}} renders
+  # the engine with its model and follows it (production build and dev
+  # server). The guide's type-check commands
   # then add TypeScript and Glint to both apps and run their `typecheck`
   # script (the .ts and .gts files, against the type declarations of the
   # tarball); the same script must report each of a set of deliberate type
-  # errors. The guide's file listings must equal the starter's files, and
+  # errors. The guide's file listings must equal the files they show, and
   # what it says is refused must fail with the message it quotes.
   package-guide:
     name: gxt-native package guide (tarball + starter app, as written)

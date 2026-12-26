@@ -4,11 +4,13 @@
 // the checkout it runs in, so the guide cannot drift from what works:
 //
 //   1. every code block of the guide is accounted for: a `guide:file` block is
-//      byte-identical to the starter file it shows, a `guide:run` block is run
-//      by this script exactly as written (bash, in the directory the guide
-//      names), a `guide:serve` block is started exactly as written and the app
-//      it serves is checked in headless Chromium, a `guide:example` block is
-//      listed as not run; an `sh` block without a marker fails the check;
+//      byte-identical to the file it shows (a file of the starter app, or of
+//      the engine the guide adds to it: engine/ in this directory), a
+//      `guide:run` block is run by this script exactly as written (bash, in
+//      the directory the guide names), a `guide:serve` block is started
+//      exactly as written and the app it serves is checked in headless
+//      Chromium, a `guide:example` block is listed as not run; an `sh` block
+//      without a marker fails the check;
 //   2. the tarball the guide's build command packs holds that same guide and
 //      that same starter app (starter/ in this directory);
 //   3. the starter app, created, installed, built, served and tested by the
@@ -19,14 +21,20 @@
 //      production build passes the same browser check. Its tests are written
 //      with @ember/test-helpers and ember-qunit: a rendering test and an
 //      application test, both of which must have run and passed;
-//   4. the guide's commands add the type-check packages to that app (npm and
+//   4. with the files of the guide's Engines section added to it, that app
+//      builds, and `{{mount}}` renders the engine with its model, follows the
+//      model and renders the engine again when its route is entered again —
+//      from the production build and from the dev server, where the keyword's
+//      module is served from the package (and is not served to the app
+//      without those files);
+//   5. the guide's commands add the type-check packages to that app (npm and
 //      pnpm) and its `typecheck` script passes: the app's .ts and .gts files
 //      and its Vite config, against the type declarations of the tarball.
 //      The same script reports each of a set of deliberate type errors, in a
 //      .ts file, in the template of a .gts file and in the Vite config, at its
 //      line; without Glint, `tsc` reports those outside the .gts file. With
 //      the check of declaration files on, those of the package have no error;
-//   5. what the guide says is refused is refused, with the quoted message.
+//   6. what the guide says is refused is refused, with the quoted message.
 //
 //   node smoke-tests/gxt-native-package/guide-check.mjs [--static] [--clean]
 //     [--gxt <@lifeart/gxt tarball>] [--json <result file>]
@@ -62,6 +70,9 @@ const ROOT = resolve(HERE, '../..');
 const TEMPLATES = join(ROOT, 'scripts/gxt-native-package');
 const GUIDE = join(TEMPLATES, 'README.md');
 const STARTER = join(HERE, 'starter');
+// The files the guide's Engines section adds to the starter app or replaces
+// in it, at their paths in the app.
+const ENGINE = join(HERE, 'engine');
 // Where the guide's commands build the tarball and create the app (the `cwd`
 // of its blocks, relative to the checkout).
 const TARBALL_DIR = '../gxt-native';
@@ -264,7 +275,12 @@ function guideBlock(id, kind, cwd) {
       `NOT RUN (guide:example, ${block.marker.arg}): ${block.code.trim().split('\n').join(' ; ')}`
     );
   }
-  const placeholders = blocks.filter((b) => b.marker && /\{\{\w+\}\}/.test(b.code));
+  // What scripts/build-gxt-native-package.mjs replaces in the guide it ships:
+  // a checked block that held one would differ from the file it shows (a
+  // template's own `{{yield}}` or `{{mount}}` is not one).
+  const placeholders = blocks.filter(
+    (b) => b.marker && /\{\{(name|version|gxtVersion)\}\}/.test(b.code)
+  );
   check(
     'guide: no package placeholder inside a checked block',
     placeholders.length === 0,
@@ -276,11 +292,22 @@ function guideBlock(id, kind, cwd) {
     return !existsSync(file) || readFileSync(file, 'utf8') !== b.code;
   });
   check(
-    'guide: the file blocks are byte-identical to the starter files',
+    'guide: the file blocks are byte-identical to the files they show',
     files.length > 0 && different.length === 0,
     different.length
       ? `differs: ${different.map((b) => b.marker.arg).join(', ')}`
       : files.map((b) => b.marker.arg).join(', ')
+  );
+  const engineFiles = filesUnder(ENGINE);
+  const shown = files
+    .map((b) => b.marker.arg)
+    .filter((arg) => arg.startsWith('engine/'))
+    .map((arg) => arg.slice('engine/'.length))
+    .sort();
+  check(
+    'guide: its Engines section shows every file the engine check adds to the starter app',
+    engineFiles.length > 0 && JSON.stringify(shown) === JSON.stringify(engineFiles),
+    `shown: ${shown.join(', ')}; added: ${engineFiles.join(', ')}`
   );
 }
 
@@ -372,7 +399,14 @@ async function serve(id, script, dir, use) {
 // The starter app in a browser: its route renders (a .gts component, a .gjs
 // component with @tracked state), a click updates tracked state, navigation to
 // the second route works and shows what the service (a .ts file) counted.
-async function checkApp(label, url, { scriptsFrom = null, testPage = null } = {}) {
+// `engine`: the app has the files of the guide's Engines section, so its index
+// route also mounts an engine. `scriptsFrom` / `scriptOnce` / `scriptNever`:
+// what the page's script URLs must (not) hold.
+async function checkApp(
+  label,
+  url,
+  { engine = false, scriptsFrom = null, scriptOnce = null, scriptNever = null, testPage = null } = {}
+) {
   // The checkout's own Playwright (the static checks need none).
   const { chromium } = await import('playwright');
   const browser = await chromium.launch();
@@ -428,6 +462,19 @@ async function checkApp(label, url, { scriptsFrom = null, testPage = null } = {}
         '[data-test-count]',
         'Count: 0'
       );
+      if (engine) {
+        await waitText(
+          "{{mount}} renders the engine's application template with the model",
+          '[data-test-chat]',
+          'Chat with Zoey'
+        );
+        await page.click('[data-test-rename]');
+        await waitText(
+          'the mounted engine follows the model',
+          '[data-test-chat]',
+          'Chat with Tomster'
+        );
+      }
       await page.click('[data-test-increment]');
       await page.click('[data-test-increment]');
       await waitText('a click updates tracked state ({{on}})', '[data-test-count]', 'Count: 2');
@@ -439,8 +486,22 @@ async function checkApp(label, url, { scriptsFrom = null, testPage = null } = {}
       );
       record('the URL follows the route', new URL(page.url()).pathname === '/about', page.url());
       record('the index route is torn down', (await page.$('[data-test-greeting]')) === null, '');
+      if (engine) {
+        record(
+          'the mounted engine is torn down with its route',
+          (await page.$('[data-test-chat]')) === null,
+          ''
+        );
+      }
       await page.click('[data-test-link-index]');
       await waitText('navigation back to the index route', '[data-test-count]', 'Count: 0');
+      if (engine) {
+        await waitText(
+          'the engine is mounted again when its route is entered again',
+          '[data-test-chat]',
+          'Chat with Zoey'
+        );
+      }
     }
     record('no uncaught page errors', errors.length === 0, errors[0]?.split('\n')[0] ?? '');
     if (scriptsFrom) {
@@ -451,6 +512,16 @@ async function checkApp(label, url, { scriptsFrom = null, testPage = null } = {}
         from.length > 0 && not.length === 0,
         `${from.length} / ${not.length}`
       );
+    }
+    // A file served under one URL is one module instance.
+    const urlsOf = (path) => [...new Set(scripts.filter((u) => new URL(u).pathname.endsWith(path)))];
+    if (scriptOnce) {
+      const urls = urlsOf(scriptOnce.path);
+      record(scriptOnce.name, urls.length === 1, urls.join(', ') || `${scriptOnce.path} not served`);
+    }
+    if (scriptNever) {
+      const urls = urlsOf(scriptNever.path);
+      record(scriptNever.name, urls.length === 0, urls.join(', '));
     }
     if (testPage) {
       // The QUnit page the guide says the dev server serves; tests/index.js
@@ -476,7 +547,7 @@ async function checkApp(label, url, { scriptsFrom = null, testPage = null } = {}
   for (const r of results)
     log(`  ${r.ok ? 'ok' : 'NOT OK'} ${label}: ${r.name}${r.detail ? ` — ${r.detail}` : ''}`);
   check(
-    `${label}: the starter app renders, updates and navigates`,
+    `${label}: the starter app renders, updates and navigates${engine ? ', and mounts the engine' : ''}`,
     results.length > 1 && failed.length === 0,
     failed.length
       ? failed.map((r) => `${r.name} (${r.detail})`).join('; ')
@@ -632,13 +703,26 @@ const lockedAs = (name) =>
 }
 check('build: `npm run build` wrote dist/index.html', existsSync(join(appDir, 'dist/index.html')));
 
+// The module a compiled template that writes `{{mount}}` imports the keyword
+// from, as the dev server serves it: the dist entry the package's contract
+// names.
+const mountModule = `/ember-source/dist/dev/packages/${
+  readJson(join(nm, 'ember-source/dist/gxt-native-contract.json')).compilerOptions.mountRuntime
+    .import
+}.js`;
+const fromDistDev = {
+  name: 'Ember is served from the package dist/dev',
+  include: '/ember-source/dist/dev/',
+  exclude: '/ember-source/dist/prod/',
+};
+
 await serveBlock('preview', APP_DIR, (url) => checkApp('production build', url));
 await serveBlock('dev', APP_DIR, (url) =>
   checkApp('dev server', url, {
-    scriptsFrom: {
-      name: 'Ember is served from the package dist/dev',
-      include: '/ember-source/dist/dev/',
-      exclude: '/ember-source/dist/prod/',
+    scriptsFrom: fromDistDev,
+    scriptNever: {
+      name: 'the `{{mount}}` keyword module is not served (no template writes the keyword)',
+      path: mountModule,
     },
     testPage: 'tests/index.html',
   })
@@ -647,7 +731,64 @@ await serveBlock('dev', APP_DIR, (url) =>
 // 4. Tests.
 runBlock('test', APP_DIR);
 
-// 5. Type checking.
+// 5. An engine: the files of the guide's Engines section in the app, which
+// is built and served by the guide's own commands for the app.
+{
+  const files = filesUnder(ENGINE).map((file) => {
+    const path = join(appDir, file);
+    return { file, path, original: existsSync(path) ? readFileSync(path) : null };
+  });
+  for (const { file, path } of files) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, readFileSync(join(ENGINE, file)));
+  }
+  log(
+    `engine: ${files.map(({ file, original }) => `${file} (${original === null ? 'new' : 'replaced'})`).join(', ')}`
+  );
+  try {
+    const r = spawnSync('npm', ['run', 'build'], { cwd: appDir, stdio: 'inherit', timeout: 300_000 });
+    if (
+      check(
+        'engine: `npm run build` builds the app with the engine',
+        !r.error && r.status === 0,
+        `exit ${r.error ? String(r.error) : (r.status ?? r.signal)}`
+      )
+    ) {
+      await serve(
+        'engine: npm run preview',
+        guideBlock('preview', 'serve', APP_DIR).code,
+        appDir,
+        (url) => checkApp('engine, production build', url, { engine: true })
+      );
+    }
+    await serve('engine: npm run dev', guideBlock('dev', 'serve', APP_DIR).code, appDir, (url) =>
+      checkApp('engine, dev server', url, {
+        engine: true,
+        scriptsFrom: fromDistDev,
+        scriptOnce: {
+          name: 'the `{{mount}}` keyword module is served once, from the package dist/dev',
+          path: mountModule,
+        },
+      })
+    );
+  } finally {
+    // The app as the guide's commands made it, for the steps below.
+    for (const { path, original } of files) {
+      if (original === null) rmSync(path, { force: true });
+      else writeFileSync(path, original);
+    }
+    rmSync(join(appDir, 'app/engines'), { recursive: true, force: true });
+  }
+  const left = filesUnder(join(appDir, 'app'));
+  check(
+    'engine: the app is the starter app again',
+    JSON.stringify(left) === JSON.stringify(filesUnder(join(STARTER, 'app'))) &&
+      left.every((f) => readFileSync(join(appDir, 'app', f)).equals(readFileSync(join(STARTER, 'app', f)))),
+    `${left.length} files in app/`
+  );
+}
+
+// 6. Type checking.
 // `file(line,column): error TS…: message` lines of a tsc run, as `file:line`.
 const DIAGNOSTIC = /^(\S.*?)\((\d+),\d+\): error (TS\d+): (.*)$/;
 function diagnosticsOf(output) {
@@ -802,7 +943,7 @@ const installedCount = (packages) =>
   }
 }
 
-// 6. What the guide says is refused.
+// 7. What the guide says is refused.
 {
   const requireFromApp = createRequire(join(appDir, 'package.json'));
   let message = null;
@@ -875,7 +1016,7 @@ const installedCount = (packages) =>
   );
 }
 
-// 7. The same app with pnpm.
+// 8. The same app with pnpm.
 if (GXT_TGZ) {
   log('NOT RUN: the pnpm commands of the guide (--gxt)');
 } else if (runBlock('pnpm', TARBALL_DIR)) {
