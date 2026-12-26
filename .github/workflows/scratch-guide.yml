@@ -1,0 +1,27 @@
+name: Guide (scratch)
+
+# SCRATCH ONLY - never lands. Runs the package guide check alone.
+
+on:
+  push:
+    branches:
+      - 'ci-scratch-gap-*'
+
+permissions:
+  contents: read
+
+jobs:
+  guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          install-playwright: 'true'
+      - name: Follow the guide
+        run: |
+          node smoke-tests/gxt-native-package/guide-check.mjs \
+            --json "$RUNNER_TEMP/guide-check.json"
