@@ -434,13 +434,6 @@ export function emberGxtNative(options = {}) {
         // importer, whose macro calls would throw in the browser. (The dev
         // server's dependency scan reads source files before any plugin has
         // transformed them.)
-        if (source === '@embroider/macros' && importer && !resolveOptions?.scan) {
-          fail(
-            '`@embroider/macros` is imported by ' +
-              importer.split('?')[0] +
-              ', a module that the Babel plugins of `buildMacros()` did not compile: its macro calls would throw in the browser. Add the package of that module to the `include` of the Babel block that runs those plugins (in the vite.config.mjs of the starter app, that is every v2 addon `emberAddons()` names).'
-          );
-        }
         if (isGxtSpecifier(source)) {
           // Resolved as THIS package imports it (whoever the importer is —
           // compiled app templates too): one gxt copy under any package
