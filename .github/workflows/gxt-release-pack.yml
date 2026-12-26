@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      GXT_SHA: 52c02e5f77c10518a7352926b994e659f5b968e3
-      GXT_VERSION: 0.0.94
-      PREV_VERSION: 0.0.93
+      GXT_SHA: 715c151d53f8d3008e59b0bb2aded05023091a2e
+      GXT_VERSION: 0.0.95
+      PREV_VERSION: 0.0.94
     steps:
       - uses: actions/checkout@v4
         with:
