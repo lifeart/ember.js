@@ -140,9 +140,12 @@ const buildTimeoutMs = Number(opt('--build-timeout', '900')) * 1000;
 // lists: app-lists/ — a small app with a list keyed by position and an
 // each-in, the two list shapes that need gxt's item reference runtime
 // (`@lifeart/gxt/item-references`); the strict and loose apps have neither.
+// mount: app-mount/ — a small app that mounts a routeless engine with
+// `{{mount}}`, the one template shape whose compiled module imports the
+// keyword's module of the gxt-native dist; no other app has it.
 const flavor = opt('--flavor', 'strict');
-if (flavor !== 'strict' && flavor !== 'loose' && flavor !== 'lists') {
-  console.error(`unknown --flavor ${flavor}; expected strict | loose | lists`);
+if (flavor !== 'strict' && flavor !== 'loose' && flavor !== 'lists' && flavor !== 'mount') {
+  console.error(`unknown --flavor ${flavor}; expected strict | loose | lists | mount`);
   process.exit(2);
 }
 const tagOf = (variant) => (flavor === 'strict' ? variant : `${variant}-${flavor}`);
@@ -740,6 +743,38 @@ function assertNative(result) {
   }
   console.log(
     `[assert-native] ${result.variant}: item reference runtime in the closure: ${itemRefsChunks.length ? 'yes' : 'no'} (flavor ${result.flavor}: ${result.flavor === 'lists' ? 'required' : 'forbidden'})`
+  );
+  // The `{{mount}}` keyword's module (the dist entry a compiled template
+  // imports `$_mount` from) ships only with a template that uses the keyword:
+  // the `mount` flavor has one, no other app does. Checked both ways.
+  const mountModules = Object.keys(stats.graph).filter(
+    (id) =>
+      /@ember\/-internals\/gxt-backend\/native\/mount\.js$/.test(id) && (rendered.get(id) ?? 0) > 0
+  );
+  if (result.flavor === 'mount' && mountModules.length === 0) {
+    violations.push({
+      id: '@ember/-internals/gxt-backend/native/mount',
+      reason: 'the mount flavor uses {{mount}}, but the keyword module is not in its closure',
+      shipped: 0,
+      rendered: 0,
+    });
+  }
+  if (result.flavor !== 'mount') {
+    for (const id of mountModules) {
+      violations.push({
+        id,
+        reason: 'the {{mount}} keyword module ships although no template uses the keyword',
+        shipped: 0,
+        rendered: rendered.get(id) ?? 0,
+      });
+    }
+  }
+  const mountBytes = mountModules.map(
+    (id) =>
+      `${fmt(result.inventory.shippedAbs.get(id) ?? 0)} B (min), ${fmt(rendered.get(id) ?? 0)} B (pre-minify)`
+  );
+  console.log(
+    `[assert-native] ${result.variant}: {{mount}} keyword module in the closure: ${mountModules.length ? `yes, ${mountBytes.join('; ')}` : 'no'} (flavor ${result.flavor}: ${result.flavor === 'mount' ? 'required' : 'forbidden'})`
   );
   const print = (title, list, withChain) => {
     console.log(`\n${title}: ${list.length}`);

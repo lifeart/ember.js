@@ -56,6 +56,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   GXT_NATIVE_DIST_DROPPED_ENTRIES,
   GXT_NATIVE_FORBIDDEN,
+  NATIVE_COMPILER_OPTIONS,
   NATIVE_FLAGS,
 } from './gxt-alias-map.mjs';
 
@@ -473,6 +474,9 @@ const contract = {
   ember: { version: rootPkg.version, sha: emberSha, uncommittedSource: emberDirty },
   gxt: { version: gxtVersion, gitHash: gxtMeta?.gitHash ?? null, requiredExports },
   nativeFlags: NATIVE_FLAGS,
+  // The preset passes these to the gxt compiler with the flags: the module a
+  // template that uses `{{mount}}` imports the keyword from (an entry below).
+  compilerOptions: NATIVE_COMPILER_OPTIONS,
   glimmerComponent: {
     dev: 'dist/glimmer-component/dev/index.js',
     prod: 'dist/glimmer-component/prod/index.js',
@@ -687,6 +691,11 @@ for (const [mode, dir] of [
     join(DIST, dir, 'packages', '@glimmer', 'tracking', 'index.js')
   );
   await expect('@glimmer/component', join(DIST, 'glimmer-component', dir, 'index.js'));
+  // The module a template that uses `{{mount}}` imports the keyword from.
+  await expect(
+    NATIVE_COMPILER_OPTIONS.mountRuntime.import,
+    join(DIST, dir, 'packages', `${NATIVE_COMPILER_OPTIONS.mountRuntime.import}.js`)
+  );
   await expect('@ember/test-waiters', null);
   for (const refused of [
     '@glimmer/opcode-compiler',

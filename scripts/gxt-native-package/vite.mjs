@@ -291,6 +291,9 @@ export function emberGxtNative(options = {}) {
 
         const gxtMode = development ? 'development' : 'production';
         compiler = gxtCompiler(gxtMode, {
+          // The module a template that uses `{{mount}}` imports the keyword
+          // from: an entry of the dist, resolved below like any other.
+          ...CONTRACT.compilerOptions,
           flags: { ...CONTRACT.nativeFlags },
           disableHMR: options.disableHMR ?? !development,
         });

@@ -86,11 +86,17 @@ export default async (env) => {
   // MODERN_APP_FLAVOR=loose builds the resolver-mode twin (loose.html ->
   // app-loose/): same app, templates as precompileTemplate strings. `lists`
   // (lists.html -> app-lists/) is the small app with a list keyed by position
-  // and an each-in (the item reference runtime's two users).
+  // and an each-in (the item reference runtime's two users). `mount`
+  // (mount.html -> app-mount/) is the small app that mounts a routeless engine.
   const appFlavor = process.env.MODERN_APP_FLAVOR || 'strict';
-  const html = { strict: 'index.html', loose: 'loose.html', lists: 'lists.html' }[appFlavor];
+  const html = {
+    strict: 'index.html',
+    loose: 'loose.html',
+    lists: 'lists.html',
+    mount: 'mount.html',
+  }[appFlavor];
   if (html === undefined) {
-    throw new Error(`MODERN_APP_FLAVOR must be strict | loose | lists, got ${appFlavor}`);
+    throw new Error(`MODERN_APP_FLAVOR must be strict | loose | lists | mount, got ${appFlavor}`);
   }
   const tag = appFlavor === 'strict' ? variant : `${variant}-${appFlavor}`;
   const outDir = process.env.MODERN_APP_OUT_DIR || resolve(APP_DIR, 'dist', tag);

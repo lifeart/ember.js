@@ -342,6 +342,27 @@ export const NATIVE_FLAGS = Object.freeze({
 });
 
 /**
+ * The module of the `{{mount}}` keyword in the native build
+ * (gxt-backend/native/mount.ts). Under NATIVE_FLAGS.EMBER_NATIVE the gxt
+ * compiler lowers `{{mount name model=…}}` to a call of `$_mount`, which the
+ * compiled module imports from this specifier: only a module whose templates
+ * use the keyword imports it, so an app that never writes `{{mount}}` has
+ * none of the code. The native dist publishes the module as an entry of this
+ * name (rollup.config.mjs), and the package's Vite preset reads the name from
+ * the dist's contract.
+ */
+export const NATIVE_MOUNT_MODULE = '@ember/-internals/gxt-backend/native/mount';
+
+/**
+ * What a native compile gives the gxt compiler plugin besides its flags: ONE
+ * constant shared by the dist build, the test pages and the apps built from a
+ * dist.
+ */
+export const NATIVE_COMPILER_OPTIONS = Object.freeze({
+  mountRuntime: Object.freeze({ import: NATIVE_MOUNT_MODULE }),
+});
+
+/**
  * NATIVE_FLAGS for DEBUG compiles (the native runtime compile in a DEBUG build,
  * the test harness): gxt's EMBER_ARG_LABELS on as well. A helper / modifier
  * call site then passes the source paths of its path arguments, which the

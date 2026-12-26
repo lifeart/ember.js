@@ -47,7 +47,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { analyze, gxtBridgeFunctions } from './dist-ast.mjs';
-import { GXT_NATIVE_FORBIDDEN } from './gxt-alias-map.mjs';
+import { GXT_NATIVE_FORBIDDEN, NATIVE_MOUNT_MODULE } from './gxt-alias-map.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -61,8 +61,11 @@ const jsonOut = opt('--json', null);
 
 // The public modules a modern (strict or loose) Ember app imports (components,
 // helpers, modifiers, reactivity, routing / app infra, the renderComponent API)
-// plus the framework base classes routes / services / controllers still extend.
+// plus the framework base classes routes / services / controllers still extend,
+// and the module a compiled template that uses `{{mount}}` imports the keyword
+// from.
 const APP_ENTRIES = [
+  NATIVE_MOUNT_MODULE,
   '@ember/application',
   '@ember/application/instance',
   '@ember/application/namespace',

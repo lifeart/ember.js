@@ -5,7 +5,7 @@
 // URL sanitization of a bound attribute, LinkTo navigation across both routes,
 // and that the app's decorators need no `dt7948` global.
 //
-//   node smoke-tests/modern-app/boot-check.mjs <distDir> [--json out.json] [--flavor strict|loose|lists]
+//   node smoke-tests/modern-app/boot-check.mjs <distDir> [--json out.json] [--flavor strict|loose|lists|mount]
 //   node smoke-tests/modern-app/boot-check.mjs --url <running app URL> [--json out.json]
 //     (--url: check an already-served app, e.g. a vite dev server, instead of
 //     static-serving a build)
@@ -15,6 +15,10 @@
 // source is replaced the rows update in place (a positional row keeps its DOM
 // node and shows the item now at its position; the each-in rows are keyed by
 // entry).
+//
+// `--flavor mount` checks the mount app (app-mount/): `{{mount}}` renders a
+// routeless engine's application template with the model, in place (no element
+// around it), and the engine follows the model.
 //
 // Exit 0 = every check passed; 1 = some check failed (details printed).
 import { createServer } from 'node:http';
@@ -29,8 +33,8 @@ const argOf = (name) => {
 const jsonOut = argOf('--json');
 const appUrl = argOf('--url');
 const flavor = argOf('--flavor') ?? 'strict';
-if (!['strict', 'loose', 'lists'].includes(flavor)) {
-  console.error(`[boot-check] unknown --flavor ${flavor}; expected strict | loose | lists`);
+if (!['strict', 'loose', 'lists', 'mount'].includes(flavor)) {
+  console.error(`[boot-check] unknown --flavor ${flavor}; expected strict | loose | lists | mount`);
   process.exit(2);
 }
 const distDir = appUrl ? null : resolve(process.argv[2] || '');
@@ -127,7 +131,22 @@ try {
   const marks = (sel) => page.$$eval(sel, (els) => els.map((el) => el.__bootCheckMark ?? null));
 
   await page.goto(url, { waitUntil: 'load' });
-  if (flavor === 'lists') {
+  if (flavor === 'mount') {
+    const booted = await waitText('render: mount app', '[data-test-title]', 'Mount app', 15000);
+    if (booted) {
+      await waitText(
+        'render: the mounted engine renders its application template with the model',
+        '[data-test-mounted] > [data-test-engine]',
+        'Chat with Zoey'
+      );
+      await page.click('[data-test-rename]');
+      await waitText(
+        'update: the mounted engine follows the model',
+        '[data-test-mounted] > [data-test-engine]',
+        'Chat with Tomster'
+      );
+    }
+  } else if (flavor === 'lists') {
     const booted = await waitText('render: lists app', '[data-test-title]', 'Lists app', 15000);
     if (booted) {
       await waitTexts(

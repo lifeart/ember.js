@@ -14,6 +14,11 @@
 // the AOT import source — so nothing is installed on globalThis (no
 // `setupGlobalScope`, no Map/Set patching).
 //
+// A template that uses `{{mount}}` calls `$_mount`, which an AOT module
+// imports from native/mount.ts (the gxt compiler's `mountRuntime`); here the
+// compiler lists it among the names the HOST binds (`hostNames`), and it is
+// bound to that module's export.
+//
 // NEVER part of an app closure: it pulls the gxt compiler + @glimmer/syntax.
 // Only tests and explicit runtime compilation import it (`--assert-native`
 // forbids the compiler chunks in the modern app).
@@ -32,6 +37,7 @@ import { compileTemplateSource, type TemplateSource } from '@lifeart/gxt/runtime
 // The ONE flag constant shared with the AOT vite plugin (vite.config.mjs).
 import { NATIVE_DEBUG_FLAGS, NATIVE_FLAGS } from '../../../../../scripts/gxt-alias-map.mjs';
 import { setComponentTemplate } from './manager-api';
+import { $_mount } from './mount';
 import {
   factoryForTemplate,
   markLooseTemplate,
@@ -81,6 +87,21 @@ function runtimeValues(names: readonly string[]): readonly unknown[] {
   return values;
 }
 
+// The names a template may reference that are Ember's own, not gxt's
+// (`TemplateSource.hostNames`).
+const HOST_VALUES: Readonly<Record<string, unknown>> = { $_mount };
+
+function hostValues(names: readonly string[]): unknown[] {
+  return names.map((name) => {
+    if (!Object.prototype.hasOwnProperty.call(HOST_VALUES, name)) {
+      throw new Error(
+        `native runtime compile: the gxt compiler emitted \`${name}\`, a host name the native layer does not provide`
+      );
+    }
+    return HOST_VALUES[name];
+  });
+}
+
 function describeErrors(result: TemplateSource, moduleName: string): string {
   const details = result.errors
     .map((error) => {
@@ -125,7 +146,13 @@ function compileToFunction(
     throw new Error(describeErrors(result, moduleName));
   }
   const names = result.scopeNames;
-  return evaluate(result.source, names, runtimeValues(names));
+  const hostNames = result.hostNames;
+  if (hostNames.length === 0) return evaluate(result.source, names, runtimeValues(names));
+  return evaluate(
+    result.source,
+    [...names, ...hostNames],
+    [...runtimeValues(names), ...hostValues(hostNames)]
+  );
 }
 
 // Bind the runtime identifiers + the lexical scope values as parameters of a

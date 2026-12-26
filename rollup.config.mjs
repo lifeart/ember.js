@@ -16,6 +16,7 @@ import {
   GXT_DROPPED_ENTRIES,
   GXT_DIST_VM_STUBS,
   isGxtNativeDistDroppedEntry,
+  NATIVE_COMPILER_OPTIONS,
   NATIVE_FLAGS,
   NATIVE_DEBUG_FLAGS,
   COMPAT_TEMPLATE_FLAGS,
@@ -221,6 +222,14 @@ function esmInputs() {
         inputs[key] = gxtNativeFile(hit.target, `entry ${key}`);
       }
     }
+    // The `{{mount}}` keyword's module: an entry of its own, which a compiled
+    // template that uses the keyword imports by this name
+    // (NATIVE_COMPILER_OPTIONS). Nothing in the dist's app closure imports it.
+    const mountModule = NATIVE_COMPILER_OPTIONS.mountRuntime.import;
+    inputs[join('packages', mountModule)] = gxtNativeFile(
+      join('packages', mountModule),
+      `entry ${mountModule}`
+    );
   }
   return inputs;
 }
@@ -1103,7 +1112,11 @@ export function gxtBuildFlags() {
 // without the HMR footer. The emitted templates import the gxt runtime from
 // `@lifeart/gxt` (external) and reference no build-flag identifier.
 function gxtNativeCompiler(mode) {
-  const plugin = gxtCompiler(mode, { flags: { ...NATIVE_FLAGS }, disableHMR: true });
+  const plugin = gxtCompiler(mode, {
+    ...NATIVE_COMPILER_OPTIONS,
+    flags: { ...NATIVE_FLAGS },
+    disableHMR: true,
+  });
   const define = plugin.config({}, { mode, command: 'build' })?.define ?? {};
   const drift = Object.entries(NATIVE_FLAGS).filter(([flag, value]) => define[flag] !== value);
   if (drift.length > 0 || typeof plugin.transform !== 'function') {

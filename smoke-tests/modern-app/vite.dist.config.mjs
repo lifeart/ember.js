@@ -16,7 +16,7 @@
 //
 // Env: MODERN_APP_DIST_FLAVOR = classic | gxt-native, MODERN_APP_EMBER_DIST = a
 // snapshot of one rollup build (`<dir>/prod/packages/**`, `<dir>/glimmer-component/`),
-// MODERN_APP_FLAVOR = strict | loose | lists, MODERN_APP_OUT_DIR. Driven by
+// MODERN_APP_FLAVOR = strict | loose | lists | mount, MODERN_APP_OUT_DIR. Driven by
 // `node scripts/bundle-modern-app.mjs --from-dist` (which builds the snapshots).
 //
 // Everything else matches the source harness so the two measurements compare:
@@ -31,7 +31,7 @@ import { join, resolve } from 'node:path';
 import { babel } from '@rollup/plugin-babel';
 import { templateTag } from '@embroider/vite';
 import { compiler } from '@lifeart/gxt/compiler';
-import { NATIVE_FLAGS } from '../../scripts/gxt-alias-map.mjs';
+import { NATIVE_COMPILER_OPTIONS, NATIVE_FLAGS } from '../../scripts/gxt-alias-map.mjs';
 import { EMBER_ROOT, bundleStats, strictResolverEntry } from './harness-shared.mjs';
 
 const APP_DIR = join(EMBER_ROOT, 'smoke-tests/modern-app');
@@ -145,7 +145,13 @@ export function distAppConfig({ mode, appDir, input, outDir, statsDir, flavor, d
         ? [templateTag()]
         : // As the package's Vite preset compiles them (decorators in .gjs
           // import decorator-transforms' runtime under the native flags).
-          [compiler(mode, { flags: { ...NATIVE_FLAGS }, disableHMR: true })]),
+          [
+            compiler(mode, {
+              ...NATIVE_COMPILER_OPTIONS,
+              flags: { ...NATIVE_FLAGS },
+              disableHMR: true,
+            }),
+          ]),
       appBabel,
       bundleStats(statsDir),
     ],
@@ -170,12 +176,18 @@ export function distAppConfig({ mode, appDir, input, outDir, statsDir, flavor, d
 
 export default ({ mode }) => {
   const flavor = process.env.MODERN_APP_DIST_FLAVOR;
-  // strict (app/), loose (app-loose/: precompileTemplate strings) or lists
-  // (app-lists/: a list keyed by position and an each-in).
+  // strict (app/), loose (app-loose/: precompileTemplate strings), lists
+  // (app-lists/: a list keyed by position and an each-in) or mount
+  // (app-mount/: a routeless engine mounted with `{{mount}}`).
   const appFlavor = process.env.MODERN_APP_FLAVOR || 'strict';
-  const html = { strict: 'index.html', loose: 'loose.html', lists: 'lists.html' }[appFlavor];
+  const html = {
+    strict: 'index.html',
+    loose: 'loose.html',
+    lists: 'lists.html',
+    mount: 'mount.html',
+  }[appFlavor];
   if (html === undefined) {
-    throw new Error(`MODERN_APP_FLAVOR must be strict | loose | lists, got ${appFlavor}`);
+    throw new Error(`MODERN_APP_FLAVOR must be strict | loose | lists | mount, got ${appFlavor}`);
   }
   const tag = `${flavor}-dist${appFlavor === 'strict' ? '' : `-${appFlavor}`}`;
   const outDir = process.env.MODERN_APP_OUT_DIR || resolve(APP_DIR, 'dist', tag);
@@ -187,6 +199,11 @@ export default ({ mode }) => {
     statsDir: resolve(outDir, '..', `${tag}-stats`),
     flavor,
     distDir: process.env.MODERN_APP_EMBER_DIST,
-    include: [`${APP_DIR}/app/**`, `${APP_DIR}/app-loose/**`, `${APP_DIR}/app-lists/**`],
+    include: [
+      `${APP_DIR}/app/**`,
+      `${APP_DIR}/app-loose/**`,
+      `${APP_DIR}/app-lists/**`,
+      `${APP_DIR}/app-mount/**`,
+    ],
   });
 };

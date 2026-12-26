@@ -21,6 +21,7 @@ import {
   GXT_SUBPATH_REDIRECTS,
   GXT_NATIVE_ALIASES,
   GXT_NATIVE_DIR,
+  NATIVE_COMPILER_OPTIONS,
   NATIVE_DEBUG_FLAGS,
   COMPAT_TEMPLATE_FLAGS,
   COMPAT_DEBUG_TEMPLATE_FLAGS,
@@ -695,7 +696,9 @@ function nativeConfig(mode) {
       gxtNativeTestHelpersTemplates(),
       // The test harness compiles with the DEBUG flags (argument labels), as
       // the runtime compile of a DEBUG build does.
-      ...isolateTestCompileErrors(compiler(mode, { flags: { ...NATIVE_DEBUG_FLAGS } })),
+      ...isolateTestCompileErrors(
+        compiler(mode, { ...NATIVE_COMPILER_OPTIONS, flags: { ...NATIVE_DEBUG_FLAGS } })
+      ),
       // NO gxtEmberWrapperRedirect: AOT templates import the gxt runtime directly.
       ...isolateTestCompileErrors(
         babel({
