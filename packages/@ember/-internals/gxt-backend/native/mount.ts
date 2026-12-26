@@ -34,6 +34,7 @@
 //   - renders the engine's `template:application` as an outlet renders a
 //     route's: a component with `@model` and `@controller`, a loose template
 //     with the controller as `this` and `@model`.
+import './install';
 import { DEBUG } from '@glimmer/env';
 import type { InternalOwner } from '@ember/-internals/owner';
 import { assert } from '@ember/debug';
@@ -43,20 +44,25 @@ import {
   $_args,
   $_argThunk,
   $_c,
+  $_componentHelper,
   $_edp,
   $_fin,
   $_GET_ARGS,
   $_outlet,
   $_tpl,
   effect,
+  getCurried,
   provideContext,
   registerDestructor,
+  registerHostManagers,
+  resolveCurried,
 } from '@lifeart/gxt';
 import { unwrapArg } from './args';
 import { destroy } from './destroyable';
 import { hasInternalComponentManager } from './manager-api';
-import { OWNER, ownerOfContext } from './managers';
+import { componentManager, nameNode, OWNER, ownerOfContext } from './managers';
 import { OUTLET_STATE } from './outlet';
+import { componentNotFound, lookupComponent } from './resolver';
 import { isLooseTemplate, selfComponent } from './template-factory';
 
 type GxtNode = Record<PropertyKey, unknown> & object;
@@ -218,3 +224,60 @@ export function $_mount(
     ctx as never
   );
 }
+
+// ---------------------------------------------------------------- curried names
+// A component NAME curried under one owner and invoked under another:
+// `{{mount "blog" model=(hash title=(component "app-title"))}}` hands the
+// engine a component the application names, and an engine can hand one of its
+// own out. Glimmer resolves the name with the owner of the template that
+// curried it, creates the component with the owner of the template that
+// invokes it, and resolves what the component's own template names in the
+// owner that resolved it. The native component manager resolves a curried name
+// in the invoking owner, which is the same owner unless an engine is mounted:
+// this manager, registered in its place when this module loads, adds the rule
+// for the other case and leaves everything else to it.
+
+// The owner that curried the NAME `curried` stands for and the name, when that
+// owner is not the owner of `ctx`.
+function foreignName(curried: unknown, ctx: unknown): { owner: object; name: string } | undefined {
+  let state = getCurried(curried);
+  if (state === undefined) return undefined;
+  for (let inner = getCurried(state.definition); inner !== undefined; ) {
+    state = inner;
+    inner = getCurried(state.definition);
+  }
+  const name = state.definition;
+  if (typeof name !== 'string') return undefined;
+  const owner = ownerOfContext(state.ctx);
+  return owner === undefined || owner === ownerOfContext(ctx) ? undefined : { owner, name };
+}
+
+registerHostManagers({
+  component: {
+    canHandle: componentManager.canHandle,
+    handle: ((definition: unknown, args: unknown, fw: unknown, ctx: unknown): unknown => {
+      const foreign = foreignName(definition, ctx);
+      if (foreign === undefined) return componentManager.handle(definition, args, fw, ctx);
+      const { owner, name } = foreign;
+      const resolved = lookupComponent(owner as InternalOwner, name);
+      if (resolved === null) throw componentNotFound(name);
+      // The same curried arguments around the definition the name resolves to.
+      const { positional, named } = resolveCurried(definition);
+      const component = componentManager.handle(
+        $_componentHelper([() => resolved, ...positional], Object.assign({}, ...named), ctx),
+        args,
+        fw,
+        ctx
+      ) as new (args: unknown, fw: unknown) => object;
+      return function ForeignComponent(invocationArgs: unknown, invocationFw: unknown): object {
+        const node = new component(invocationArgs, invocationFw);
+        nameNode(node, name);
+        // gxt renders the node's template next: what it names resolves in the
+        // owner that resolved the component. (A definition that is a gxt
+        // template function has rendered by now, under the invoking owner.)
+        provideContext(node as never, OWNER, owner);
+        return node;
+      };
+    }) as never,
+  } as never,
+});
