@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-26T12:03:39.751Z",
+    "capturedAt": "2026-12-26T13:24:47.282Z",
     "gxtVersion": "0.0.95",
-    "emberCommit": "982786f",
-    "totalTests": 8197,
-    "totalModules": 759,
+    "emberCommit": "f05fe36",
+    "totalTests": 8203,
+    "totalModules": 760,
     "quarantinedTests": 0,
-    "totalAssertions": 41242,
-    "totalAssertionsPassing": 41242
+    "totalAssertions": 41261,
+    "totalAssertionsPassing": 41261
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -4228,10 +4228,10 @@
       "failingTests": []
     },
     "gxt-native | outlet": {
-      "total": 13,
-      "passing": 13,
-      "assertionsTotal": 44,
-      "assertionsPassing": 44,
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 48,
+      "assertionsPassing": 48,
       "failingTests": []
     },
     "gxt-native | render passes": {
@@ -4288,6 +4288,13 @@
       "passing": 4,
       "assertionsTotal": 22,
       "assertionsPassing": 22,
+      "failingTests": []
+    },
+    "gxt-native | {{mount}} in a runtime template()": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
       "failingTests": []
     },
     "gxt-native | {{on}}": {
