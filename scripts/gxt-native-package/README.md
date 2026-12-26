@@ -196,11 +196,12 @@ Yarn is not exercised.
 import { defineConfig } from 'vite';
 import { babel } from '@rollup/plugin-babel';
 import { buildMacros } from '@embroider/macros/babel';
-import { appEmberSatisfiesMacro, emberGxtNative } from 'ember-source/vite';
+import { appEmberSatisfiesMacro, emberAddons, emberGxtNative } from 'ember-source/vite';
 
-// The addons the tests use. Their code calls the build-time macros of
-// @embroider/macros, which the second babel block below evaluates.
-const TEST_ADDONS = ['@ember/test-helpers', '@ember/test-waiters', 'ember-qunit'];
+// The v2 addons the app depends on: the ones the tests use, among others.
+// Their code may call the build-time macros of @embroider/macros, which the
+// second babel block below evaluates.
+const ADDONS = emberAddons();
 
 export default defineConfig({
   // Babel (below) compiles the app's .js and .ts files, as in an Embroider
@@ -208,9 +209,6 @@ export default defineConfig({
   esbuild: false,
   // esbuild is also Vite's default minifier: without it, name another one.
   build: { minify: 'terser' },
-  // The dev server serves these file by file, through the plugins below: its
-  // dependency pre-bundling would skip them.
-  optimizeDeps: { exclude: TEST_ADDONS },
   plugins: [
     // Resolves Ember into the package and compiles .gjs / .gts files.
     emberGxtNative(),
@@ -229,12 +227,10 @@ export default defineConfig({
         ['module:decorator-transforms', { runtime: { import: 'decorator-transforms/runtime' } }],
       ],
     }),
-    // The macros in the test addons, and in the runtime of @embroider/macros.
+    // The macros in the addons, and in the runtime of @embroider/macros.
     babel({
       babelHelpers: 'bundled',
-      include: [...TEST_ADDONS, '@embroider/macros'].map(
-        (name) => new RegExp(`/node_modules/${name}/`)
-      ),
+      include: [...ADDONS, '@embroider/macros'].map((name) => new RegExp(`/node_modules/${name}/`)),
       configFile: false,
       babelrc: false,
       // `appEmberSatisfiesMacro` first: it answers the macro that asks for the
@@ -256,15 +252,18 @@ export default defineConfig({
 - compiles `.gjs` / `.gts` files and build-time `precompileTemplate()` calls
   with the gxt compiler, under the flags the package was built with
   (`dist/gxt-native-contract.json`). It lowers the decorators of `.gjs` /
-  `.gts` files itself.
+  `.gts` files itself;
+- keeps the app's v2 addons out of the dev server's dependency pre-bundling
+  (see [Addons](#addons)).
 
 It takes two options. `mode: 'development' | 'production'` picks the dist and
 the compile mode instead of Vite's mode. `disableHMR: true` leaves gxt's
 hot-reload code out of a development compile; hot reload is not exercised by
 the package checks.
 
-`optimizeDeps.exclude`, the second babel block and `appEmberSatisfiesMacro`
-are there for the addons the tests use; see [Tests](#tests).
+The second babel block and `appEmberSatisfiesMacro` are there for the app's
+addons, the ones the tests use among them; see [Tests](#tests) and
+[Addons](#addons).
 
 `app/app.js`:
 
@@ -331,8 +330,8 @@ builds), `.hbs` files or classic components cannot move as it is; see
 Of these steps, CI exercises the result (the starter app) and the refusals of
 step 2. The migration of a real Embroider app is not exercised. Neither are
 imports of the app by its package name (the starter imports by relative path),
-initializers, `ember-resolver`, and v2 addons other than the starter's (see
-[Not supported](#not-supported)).
+initializers and `ember-resolver`. For the app's addons, see
+[Addons](#addons).
 
 ## TypeScript
 
@@ -560,8 +559,9 @@ What the two addons need from the build, in `vite.config.mjs`:
 
 - They are v2 addons, and their code calls the build-time macros of
   `@embroider/macros`. The second babel block runs that package's Babel
-  plugins (`buildMacros()`) over them, and `optimizeDeps.exclude` keeps the
-  dev server from pre-bundling them, which would skip that block.
+  plugins (`buildMacros()`) over every v2 addon of the app: `emberAddons()`,
+  from `ember-source/vite`, names them. The preset keeps the same addons out
+  of the dev server's dependency pre-bundling, which would skip that block.
 - `appEmberSatisfiesMacro`, from `ember-source/vite`, comes before those
   plugins. `@ember/test-helpers` asks `appEmberSatisfies('>=6.12.1')` to
   choose between `renderComponent` and the `view:-outlet` API of older Ember
@@ -687,15 +687,187 @@ suite on this build: what an engine resolves besides its application template
 bound engine name, and engines with routes (`this.mount()` in the router
 map).
 
+## Addons
+
+v2 addons work as they are published: packages whose `package.json` says
+`"ember-addon": { "version": 2 }`. Nothing changes in `vite.config.mjs`:
+
+- The templates of an addon's components are `precompileTemplate()` calls in
+  its files. The preset compiles them with the gxt compiler, as it compiles
+  the app's, strict or loose-mode as the call says.
+- Many addons call the build-time macros of `@embroider/macros`
+  (`macroCondition`, `dependencySatisfies`, `appEmberSatisfies`, `importSync`,
+  `isTesting`, …). The second babel block evaluates them in every v2 addon
+  the app depends on, directly or through another addon: `emberAddons()`,
+  from `ember-source/vite`, names those.
+- The dev server's dependency pre-bundling runs neither of the two, so the
+  preset excludes the same addons from it (`optimizeDeps.exclude`): their
+  modules are served one by one, like the app's.
+- An addon's imports of Ember (`@ember/*`, `@glimmer/tracking`,
+  `@glimmer/component`) resolve into this package, like the app's: the app
+  and its addons share one copy of each module.
+
+Install the addons. In `my-app`:
+
+<!-- guide:run addons cwd=../gxt-native/my-app -->
+
+```sh
+npm pkg set 'overrides.ember-math-helpers.ember-source=$ember-source'
+npm install ember-basic-dropdown@9.1.0 ember-math-helpers@5.0.0 ember-modifier@4.3.0 ember-page-title@9.1.0 ember-stargate@1.0.2 ember-style-modifier@4.7.0 ember-truth-helpers@5.0.0 tracked-built-ins@4.1.2
+```
+
+The first command is for an addon with a peer range for `ember-source`:
+`ember-math-helpers` has `>= 4.12.0`. For npm, a prerelease version of this
+package is not in that range, and the install fails with `ERESOLVE`; the
+`overrides` entry tells npm to take the app's `ember-source` for that peer.
+pnpm installs the addon without one. In `my-pnpm-app`:
+
+<!-- guide:run pnpm-addons cwd=../gxt-native/my-pnpm-app -->
+
+```sh
+pnpm add ember-basic-dropdown@9.1.0 ember-math-helpers@5.0.0 ember-modifier@4.3.0 ember-page-title@9.1.0 ember-stargate@1.0.2 ember-style-modifier@4.7.0 ember-truth-helpers@5.0.0 tracked-built-ins@4.1.2
+```
+
+What an addon looks up by name, it finds in the app's `modules`. `app/app.js`
+with the service of `ember-page-title` and the one of `ember-stargate`:
+
+<!-- guide:file addons/app/app.js -->
+
+```js
+import Application from 'ember-strict-application-resolver';
+import PageTitleService from 'ember-page-title/services/page-title';
+import PortalService from 'ember-stargate/services/-portal';
+
+export default class App extends Application {
+  // Everything the app looks up by name (`service:clicks`, `route:about`,
+  // `template:index`, …). Components, helpers and modifiers are imported where
+  // they are used.
+  modules = {
+    ...import.meta.glob('./router.ts', { eager: true }),
+    ...import.meta.glob('./routes/*.{js,ts}', { eager: true }),
+    ...import.meta.glob('./services/*.{js,ts}', { eager: true }),
+    ...import.meta.glob('./templates/*.{gjs,gts}', { eager: true }),
+    // The services the addons look up by name: `service:page-title` (the
+    // `pageTitle` helper of ember-page-title) and `service:-portal` (the
+    // components of ember-stargate).
+    './services/page-title.js': PageTitleService,
+    './services/-portal.js': PortalService,
+  };
+}
+```
+
+Components, helpers and modifiers are imported where they are used.
+`app/components/addons.gjs`:
+
+<!-- guide:file addons/app/components/addons.gjs -->
+
+```gjs
+import Component from '@glimmer/component';
+import { on } from '@ember/modifier';
+import BasicDropdown from 'ember-basic-dropdown/components/basic-dropdown';
+import { add } from 'ember-math-helpers';
+import { modifier } from 'ember-modifier';
+import Portal from 'ember-stargate/components/portal';
+import style from 'ember-style-modifier';
+import { eq } from 'ember-truth-helpers';
+import { TrackedArray } from 'tracked-built-ins';
+
+// ember-modifier: the page has the class while the element is in it.
+const pageClass = modifier((element, [name]) => {
+  document.body.classList.add(name);
+  return () => document.body.classList.remove(name);
+});
+
+export default class Addons extends Component {
+  // tracked-built-ins: the template follows what the array holds.
+  items = new TrackedArray(['one']);
+
+  addItem = () => {
+    this.items.push(`item ${this.items.length + 1}`);
+  };
+
+  <template>
+    <section data-test-addons {{pageClass 'has-addons'}}>
+      <button type='button' data-test-add-item {{on 'click' this.addItem}}>Add an item</button>
+      {{! ember-style-modifier, ember-truth-helpers }}
+      <ul data-test-items {{style color=(if (eq this.items.length 1) 'green' 'blue')}}>
+        {{#each this.items as |item|}}
+          <li>{{item}}</li>
+        {{/each}}
+      </ul>
+      {{! ember-math-helpers }}
+      <p data-test-sum>{{add this.items.length 10}}</p>
+      {{! ember-basic-dropdown: the content renders into <BasicDropdownWormhole /> }}
+      <BasicDropdown as |dropdown|>
+        <dropdown.Trigger data-test-trigger>Menu</dropdown.Trigger>
+        <dropdown.Content data-test-content>{{this.items.length}} in the menu</dropdown.Content>
+      </BasicDropdown>
+      {{! ember-stargate: the block renders into <PortalTarget @name="footer" /> }}
+      <Portal @target='footer'>
+        <p data-test-portal>{{this.items.length}} in the footer</p>
+      </Portal>
+    </section>
+  </template>
+}
+```
+
+`app/templates/index.gjs` renders `<Addons />` and has
+`{{pageTitle 'Home'}}`; `app/templates/application.gjs` has
+`{{pageTitle 'my-app'}}`, the `<PortalTarget @name='footer' />` of
+`ember-stargate` and the `<BasicDropdownWormhole />` of
+`ember-basic-dropdown`. `tests/addons-test.gjs` is a rendering test of the
+component. `tests/index.js` imports it, and calls `setTesting(true)` of
+`@embroider/macros/src/addon/runtime` before the tests start: that is what
+the `isTesting()` macro answers in an addon on the dev server, and
+`ember-basic-dropdown` leaves its animations out of a test.
+
+The package checks install these addons with the commands above, put the six
+files into the starter app, build it and open the production build (npm and
+pnpm) and the dev server (npm): the page shows what each addon does, updates
+on a click, loses it on the other route and shows it again on the way back.
+On the dev server no module of an addon comes from a pre-bundled chunk, no
+module is served under two URLs, and the rendering test passes. What they
+cover:
+
+| Addon                      | What it ships                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| `ember-basic-dropdown` 9.1 | components with strict templates, a class-based modifier, the `isTesting()` macro |
+| `ember-stargate` 1.0       | components with loose-mode templates, a service                                   |
+| `ember-page-title` 9.1     | a class-based helper, a service that uses the router                              |
+| `ember-modifier` 4.3       | function and class-based modifiers (a modifier manager)                           |
+| `ember-style-modifier` 4.7 | a class-based modifier                                                            |
+| `ember-truth-helpers` 5.0  | plain functions and class-based helpers                                           |
+| `ember-math-helpers` 5.0   | `helper()` functions; a peer range for `ember-source`                             |
+| `tracked-built-ins` 4.1    | tracked collections; `appEmberSatisfies`, `dependencySatisfies`, `importSync`     |
+| `ember-element-helper` 1.1 | through `ember-basic-dropdown`: `appEmberSatisfies`, `importSync`                 |
+| `ember-resources` 7.1      | through `ember-stargate`: a helper manager, `appEmberSatisfies`, `importSync`     |
+
+What does not work:
+
+- An addon module with macros that no Babel block compiled fails the build;
+  see [Troubleshooting](#troubleshooting).
+- An addon that uses classic components, `<Input>` or `<Textarea>`, imports a
+  Glimmer VM package, or is a v1 addon: see [Not supported](#not-supported).
+- A `precompileTemplate()` call whose template or options are not written out
+  in the call cannot be compiled at build time, and the component throws
+  when it renders; see [Troubleshooting](#troubleshooting).
+
+Not exercised: a loose-mode addon template that names a component, helper or
+modifier it does not import (the app would list the addon's module under that
+name in `modules`), an addon with a CommonJS dependency (the dev server needs
+it in `optimizeDeps.include`, as `'<addon> > <dependency>'`), the styles of an
+addon, the type declarations of addons, addons on Yarn, and macros in the
+app's own files (the first babel block does not run them).
+
 ## Supported
 
 Strict-mode apps (`.gjs` / `.gts`, `ember-strict-application-resolver`),
 `@glimmer/component`, template-only components, helpers / modifiers
 (including custom managers), `@tracked` / `@cached` / tracked collections,
 services, routing / `LinkTo` / `{{outlet}}`, engines (see
-[Engines](#engines)), `renderComponent`, loose-mode templates through
-`precompileTemplate()`, runtime compilation through
-`@ember/template-compiler`.
+[Engines](#engines)), v2 addons (see [Addons](#addons)), `renderComponent`,
+loose-mode templates through `precompileTemplate()`, runtime compilation
+through `@ember/template-compiler`.
 
 The package checks exercise the starter app (npm and pnpm), and the
 repository's modern reference app (`smoke-tests/modern-app/app`) and mount app
@@ -725,11 +897,9 @@ Refused loudly:
 No native implementation: FastBoot / SSR, `.hbs` template files.
 
 Not exercised by the package checks: engines with routes (`this.mount()` in
-the router map; Ember's own test suite covers them on this build); v2
-addons that ship components (their templates are `precompileTemplate()` calls
-in `node_modules`); v2 addons that use `@embroider/macros`, other than
-`@ember/test-helpers`, `@ember/test-waiters` and `ember-qunit`; Vite 8
-(outside the package's peer range); Yarn.
+the router map; Ember's own test suite covers them on this build); v2 addons
+other than the ones [Addons](#addons) lists; Vite 8 (outside the package's
+peer range); Yarn.
 
 ## Troubleshooting
 
@@ -778,6 +948,24 @@ An alias or another plugin redirects `@lifeart/gxt`. Remove it.
 
 The Vite config has `esbuild: false` and leaves `build.minify` at its default.
 Add `build: { minify: 'terser' }`, as in the starter's `vite.config.mjs`.
+
+> `@embroider/macros` is imported by …, a module that the Babel plugins of `buildMacros()` did not compile: its macro calls would throw in the browser. …
+
+The build reached a module that still imports `@embroider/macros`. The macros
+are calls that the Babel plugins of `buildMacros()` replace, and the module
+named in the message did not go through them. For a module of an addon, use
+the second babel block of the starter's `vite.config.mjs`, whose `include`
+is every v2 addon of the app (`emberAddons()`); for an addon that
+`emberAddons()` does not name (one that only a package that is not an addon
+depends on), add its name to that `include`.
+
+> precompileTemplate: a template string reached runtime (…). The gxt-native build has no runtime template compiler: …
+
+Thrown in the browser when a component renders. Its template is a
+`precompileTemplate()` call that the gxt compiler did not compile at build
+time: the template or the options of the call are not written out in the
+call, or the module was pre-bundled by the dev server (an addon that
+`emberAddons()` does not name: add it to `optimizeDeps.exclude`).
 
 > The private OutletView API has been removed. Use `renderComponent` from `@ember/renderer` instead.
 

@@ -5,7 +5,7 @@
 //
 //   1. every code block of the guide is accounted for: a `guide:file` block is
 //      byte-identical to the file it shows (a file of the starter app, or of
-//      the engine the guide adds to it: engine/ in this directory), a
+//      what the guide adds to it: engine/ and addons/ in this directory), a
 //      `guide:run` block is run by this script exactly as written (bash, in
 //      the directory the guide names), a `guide:serve` block is started
 //      exactly as written and the app it serves is checked in headless
@@ -34,7 +34,21 @@
 //      .ts file, in the template of a .gts file and in the Vite config, at its
 //      line; without Glint, `tsc` reports those outside the .gts file. With
 //      the check of declaration files on, those of the package have no error;
-//   6. what the guide says is refused is refused, with the quoted message.
+//   6. what the guide says is refused is refused, with the quoted message;
+//   7. with the addons of the guide's Addons section installed by the guide's
+//      commands (npm and pnpm) and the files of that section added, the app
+//      builds and shows what each addon does: a component with a strict
+//      template and one with a loose-mode template (`precompileTemplate()`
+//      calls in node_modules), a class-based and a function modifier, plain
+//      and class-based helpers, a service the addon looks up by name, a
+//      tracked collection, and the macros of @embroider/macros those addons
+//      call. It updates on a click and is torn down with its route, from the
+//      production build and, with npm, from the dev server, where every
+//      module of an addon is served through the build's plugins, under one
+//      URL; a rendering test of the addon components passes. `emberAddons()`
+//      of the preset names every v2 addon that was installed. What the guide
+//      says about npm and the addon's `ember-source` peer range holds, and a
+//      build that leaves an addon's macros in fails with the quoted message.
 //
 //   node smoke-tests/gxt-native-package/guide-check.mjs [--static] [--clean]
 //     [--gxt <@lifeart/gxt tarball>] [--json <result file>]
@@ -52,6 +66,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -73,6 +88,25 @@ const STARTER = join(HERE, 'starter');
 // The files the guide's Engines section adds to the starter app or replaces
 // in it, at their paths in the app.
 const ENGINE = join(HERE, 'engine');
+// The files the guide's Addons section adds to the starter app or replaces
+// in it, at their paths in the app.
+const ADDONS = join(HERE, 'addons');
+// The addons the commands of that section install, and the two v2 addons
+// those depend on that the app does not list.
+const ADDON_PACKAGES = [
+  'ember-basic-dropdown',
+  'ember-math-helpers',
+  'ember-modifier',
+  'ember-page-title',
+  'ember-stargate',
+  'ember-style-modifier',
+  'ember-truth-helpers',
+  'tracked-built-ins',
+];
+const TRANSITIVE_ADDON_PACKAGES = ['ember-element-helper', 'ember-resources'];
+// The addon of that section whose `ember-source` peer range npm does not
+// accept without an `overrides` entry.
+const PEER_RANGE_ADDON = 'ember-math-helpers';
 // Where the guide's commands build the tarball and create the app (the `cwd`
 // of its blocks, relative to the checkout).
 const TARBALL_DIR = '../gxt-native';
@@ -85,10 +119,14 @@ const MESSAGE_SOURCES = [
   join(ROOT, 'scripts/build-gxt-native-package.mjs'),
   join(ROOT, 'packages/@ember/-internals/gxt-backend/native/not-implemented.ts'),
   join(ROOT, 'packages/@ember/-internals/gxt-backend/native/setup-registry.ts'),
+  join(ROOT, 'packages/@ember/-internals/gxt-backend/native/template-compilation.ts'),
 ];
 // The modules of the starter's rendering test (tests/counter-test.gjs) and
 // application test (tests/navigation-test.js).
 const TEST_MODULES = ['Counter', 'Navigation'];
+// The module of the rendering test of the Addons section
+// (addons/tests/addons-test.gjs).
+const ADDONS_TEST_MODULE = 'Addons';
 // The packages the guide's type-check commands add to the app.
 const TYPECHECK_PACKAGES = ['typescript', '@glint/ember-tsc'];
 // Files with deliberate type errors, written into an app that type checks (a
@@ -309,6 +347,28 @@ function guideBlock(id, kind, cwd) {
     engineFiles.length > 0 && JSON.stringify(shown) === JSON.stringify(engineFiles),
     `shown: ${shown.join(', ')}; added: ${engineFiles.join(', ')}`
   );
+  // The Addons section shows the files a reader has to write for an addon
+  // and names the others.
+  const section = /\n## Addons\n([\s\S]*?)\n## /.exec(guide)?.[1] ?? '';
+  const addonFiles = filesUnder(ADDONS);
+  const unnamed = addonFiles.filter(
+    (file) =>
+      !files.some((b) => b.marker.arg === `addons/${file}`) && !section.includes(`\`${file}\``)
+  );
+  check(
+    'guide: its Addons section shows or names every file the addon check adds to the starter app',
+    addonFiles.length > 0 && unnamed.length === 0,
+    unnamed.length ? `neither shown nor named: ${unnamed.join(', ')}` : addonFiles.join(', ')
+  );
+  const install = [...byId.values()].filter((b) => /^(pnpm-)?addons$/.test(b.id));
+  const missing = install.flatMap((b) =>
+    ADDON_PACKAGES.filter((name) => !b.code.includes(` ${name}@`)).map((name) => `${b.id}: ${name}`)
+  );
+  check(
+    'guide: its Addons section installs the addons this check expects, with npm and with pnpm',
+    install.length === 2 && missing.length === 0,
+    missing.join(', ') || ADDON_PACKAGES.join(', ')
+  );
 }
 
 // The messages the guide quotes (`> …` lines; `…` stands for a part that
@@ -400,12 +460,24 @@ async function serve(id, script, dir, use) {
 // component with @tracked state), a click updates tracked state, navigation to
 // the second route works and shows what the service (a .ts file) counted.
 // `engine`: the app has the files of the guide's Engines section, so its index
-// route also mounts an engine. `scriptsFrom` / `scriptOnce` / `scriptNever`:
-// what the page's script URLs must (not) hold.
+// route also mounts an engine. `addons`: the app has the files of the guide's
+// Addons section, so its index route also shows what the addons do.
+// `scriptsFrom` / `scriptOnce` / `scriptNever` / `addonScripts`: what the
+// page's script URLs must (not) hold. `testPage` / `testModules`: the QUnit
+// page and the test modules that must pass on it.
 async function checkApp(
   label,
   url,
-  { engine = false, scriptsFrom = null, scriptOnce = null, scriptNever = null, testPage = null } = {}
+  {
+    engine = false,
+    addons = false,
+    scriptsFrom = null,
+    scriptOnce = null,
+    scriptNever = null,
+    addonScripts = null,
+    testPage = null,
+    testModules = TEST_MODULES,
+  } = {}
 ) {
   // The checkout's own Playwright (the static checks need none).
   const { chromium } = await import('playwright');
@@ -420,6 +492,12 @@ async function checkApp(
     page.on('pageerror', (e) => errors.push(String(e.stack || e.message).slice(0, 1500)));
     page.on('console', (m) => {
       if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 500));
+    });
+    page.on('request', (request) => {
+      // A new document (the first one, the test page, or a reload by the dev
+      // server after it pre-bundled a dependency it found late): the scripts
+      // counted below are those of the document the checks ran in.
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) scripts.length = 0;
     });
     page.on('response', (r) => {
       if (r.request().resourceType() === 'script') scripts.push(r.url());
@@ -446,6 +524,40 @@ async function checkApp(
           : `${sel}: expected "${expected}", got ${JSON.stringify(await text(sel))}`
       );
       return ok;
+    };
+    // What the files of the guide's Addons section show on the page.
+    const addonState = () =>
+      page.evaluate(() => {
+        const text = (selector) =>
+          document.querySelector(selector)?.textContent.replace(/\s+/g, ' ').trim() ?? null;
+        return {
+          title: document.title,
+          items: text('[data-test-items]'),
+          color: document.querySelector('[data-test-items]')?.style.color ?? null,
+          sum: text('[data-test-sum]'),
+          pageClass: document.body.classList.contains('has-addons'),
+          footer: text('[data-test-footer] [data-test-portal]'),
+          inPlace: text('[data-test-addons] [data-test-portal]'),
+          menu: text('#ember-basic-dropdown-wormhole [data-test-content]'),
+          expanded:
+            document.querySelector('[data-test-trigger]')?.getAttribute('aria-expanded') ?? null,
+        };
+      });
+    const waitAddons = async (name, expected, timeout = 5000) => {
+      const deadline = Date.now() + timeout;
+      let state = await addonState();
+      const matches = () => Object.entries(expected).every(([key, value]) => state[key] === value);
+      while (!matches() && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 50));
+        state = await addonState();
+      }
+      record(
+        name,
+        matches(),
+        matches()
+          ? JSON.stringify(expected)
+          : `expected ${JSON.stringify(expected)}, got ${JSON.stringify(state)}`
+      );
     };
 
     await page.goto(url, { waitUntil: 'load' });
@@ -475,6 +587,40 @@ async function checkApp(
           'Chat with Tomster'
         );
       }
+      if (addons) {
+        await waitAddons(
+          'ember-page-title: the title joins the tokens of the two route templates',
+          { title: 'Home | my-app' }
+        );
+        await waitAddons(
+          'tracked-built-ins, ember-truth-helpers, ember-style-modifier, ember-math-helpers: the list, its style and the sum',
+          { items: 'one', color: 'green', sum: '11' }
+        );
+        await waitAddons('ember-modifier: the function modifier ran', { pageClass: true });
+        await waitAddons('ember-stargate: the portal renders into its target, not in place', {
+          footer: '1 in the footer',
+          inPlace: null,
+        });
+        await waitAddons('ember-basic-dropdown: the trigger renders, the content does not', {
+          menu: null,
+          expanded: 'false',
+        });
+        await page.click('[data-test-add-item]');
+        await waitAddons(
+          'a push to the tracked array updates the list, its style, the sum and the portal',
+          { items: 'one item 2', color: 'blue', sum: '12', footer: '2 in the footer' }
+        );
+        await page.click('[data-test-trigger]');
+        await waitAddons(
+          'ember-basic-dropdown: a click on the trigger renders the content into the wormhole',
+          { menu: '2 in the menu', expanded: 'true' }
+        );
+        await page.click('[data-test-trigger]');
+        await waitAddons('ember-basic-dropdown: a second click removes the content', {
+          menu: null,
+          expanded: 'false',
+        });
+      }
       await page.click('[data-test-increment]');
       await page.click('[data-test-increment]');
       await waitText('a click updates tracked state ({{on}})', '[data-test-count]', 'Count: 2');
@@ -493,8 +639,23 @@ async function checkApp(
           ''
         );
       }
+      if (addons) {
+        await waitAddons(
+          'the addons are torn down with their route: the title token, the modifier, the list, the portal',
+          { title: 'my-app', pageClass: false, items: null, footer: null }
+        );
+      }
       await page.click('[data-test-link-index]');
       await waitText('navigation back to the index route', '[data-test-count]', 'Count: 0');
+      if (addons) {
+        await waitAddons('the addons render again when their route is entered again', {
+          title: 'Home | my-app',
+          items: 'one',
+          sum: '11',
+          pageClass: true,
+          footer: '1 in the footer',
+        });
+      }
       if (engine) {
         await waitText(
           'the engine is mounted again when its route is entered again',
@@ -523,6 +684,51 @@ async function checkApp(
       const urls = urlsOf(scriptNever.path);
       record(scriptNever.name, urls.length === 0, urls.join(', '));
     }
+    if (addonScripts) {
+      // The dev server serves a pre-bundled dependency from .vite/deps, as
+      // `<name with _ for />.js`, and any other module of a package from the
+      // package's own directory.
+      const paths = scripts.map((u) => new URL(u).pathname);
+      const prebundled = [
+        ...new Set(
+          paths
+            .filter((path) => path.includes('/node_modules/.vite/deps/'))
+            .map((path) => path.slice(path.lastIndexOf('/') + 1))
+        ),
+      ];
+      const flat = (name) => name.replaceAll('/', '_');
+      const notServed = addonScripts.served.filter(
+        (name) => !paths.some((path) => path.includes(`/node_modules/${name}/`))
+      );
+      const bundled = addonScripts.addons.filter((name) =>
+        prebundled.some((file) => file === `${flat(name)}.js` || file.startsWith(`${flat(name)}_`))
+      );
+      record(
+        'the modules of the addons are served from their packages, none from a pre-bundled chunk',
+        notServed.length === 0 && bundled.length === 0,
+        `not served: ${notServed.join(', ') || 'none'}; pre-bundled addons: ${bundled.join(', ') || 'none'}; pre-bundled: ${prebundled.join(', ') || 'nothing'}`
+      );
+      const byPath = new Map();
+      for (const u of scripts) {
+        const path = new URL(u).pathname;
+        byPath.set(path, new Set([...(byPath.get(path) ?? []), u]));
+      }
+      const twice = [...byPath].filter(([, urls]) => urls.size > 1).map(([path]) => path);
+      record(
+        'no module is served under two URLs (one instance of each module of Ember and of the addons)',
+        twice.length === 0,
+        `${byPath.size} modules${twice.length ? `; twice: ${twice.slice(0, 5).join(', ')}` : ''}`
+      );
+      const otherGlimmerComponent = paths.filter((path) =>
+        path.includes('/node_modules/@glimmer/component/')
+      );
+      record(
+        'the addons get the @glimmer/component of the package, not the installed one',
+        paths.some((path) => path.includes('/ember-source/dist/glimmer-component/')) &&
+          otherGlimmerComponent.length === 0,
+        otherGlimmerComponent.join(', ')
+      );
+    }
     if (testPage) {
       // The QUnit page the guide says the dev server serves; tests/index.js
       // leaves the run's result in `window.testRun`.
@@ -533,8 +739,8 @@ async function checkApp(
       const passed = (module) =>
         run.tests.some((t) => t.name.startsWith(`${module} > `) && t.status === 'passed');
       record(
-        `the rendering test and the application test pass at /${testPage}`,
-        run.status === 'passed' && TEST_MODULES.every(passed) && errors.length === 0,
+        `the tests (${testModules.join(', ')}) pass at /${testPage}`,
+        run.status === 'passed' && testModules.every(passed) && errors.length === 0,
         JSON.stringify(run)
       );
     }
@@ -547,7 +753,7 @@ async function checkApp(
   for (const r of results)
     log(`  ${r.ok ? 'ok' : 'NOT OK'} ${label}: ${r.name}${r.detail ? ` — ${r.detail}` : ''}`);
   check(
-    `${label}: the starter app renders, updates and navigates${engine ? ', and mounts the engine' : ''}`,
+    `${label}: the starter app renders, updates and navigates${engine ? ', and mounts the engine' : ''}${addons ? ', and so do the addons' : ''}`,
     results.length > 1 && failed.length === 0,
     failed.length
       ? failed.map((r) => `${r.name} (${r.detail})`).join('; ')
@@ -943,6 +1149,31 @@ const installedCount = (packages) =>
   }
 }
 
+// A build of the app with a changed copy of its Vite config must fail, and
+// say each of `messages`.
+function refusedBuild(name, configSource, ...messages) {
+  const config = join(appDir, 'vite.guide-check.config.mjs');
+  const outDir = join(appDir, 'dist-guide-check');
+  writeFileSync(config, configSource);
+  try {
+    const r = spawnSync(join(nm, '.bin/vite'), ['build', '--config', config, '--outDir', outDir], {
+      cwd: appDir,
+      encoding: 'utf8',
+      timeout: 120_000,
+    });
+    const out = `${r.stdout}${r.stderr}`.replace(ANSI, '');
+    const line = out.split('\n').find((l) => l.includes(`[${installed.name}@`)) ?? out.trim();
+    check(
+      name,
+      r.status !== 0 && messages.every((message) => out.includes(message)),
+      `exit ${r.status ?? r.signal}: ${line.trim().slice(0, 400)}`
+    );
+  } finally {
+    rmSync(config, { force: true });
+    rmSync(outDir, { recursive: true, force: true });
+  }
+}
+
 // 7. What the guide says is refused.
 {
   const requireFromApp = createRequire(join(appDir, 'package.json'));
@@ -959,34 +1190,6 @@ const installedCount = (packages) =>
     String(message).slice(0, 160)
   );
 
-  // A build of the app with a changed copy of its Vite config must fail with
-  // `message`.
-  const refusedBuild = (name, configSource, message) => {
-    const config = join(appDir, 'vite.guide-check.config.mjs');
-    const outDir = join(appDir, 'dist-guide-check');
-    writeFileSync(config, configSource);
-    try {
-      const r = spawnSync(
-        join(nm, '.bin/vite'),
-        ['build', '--config', config, '--outDir', outDir],
-        {
-          cwd: appDir,
-          encoding: 'utf8',
-          timeout: 120_000,
-        }
-      );
-      const out = `${r.stdout}${r.stderr}`.replace(ANSI, '');
-      const line = out.split('\n').find((l) => l.includes(`[${installed.name}@`)) ?? out.trim();
-      check(
-        name,
-        r.status !== 0 && out.includes(message),
-        `exit ${r.status ?? r.signal}: ${line.trim().slice(0, 200)}`
-      );
-    } finally {
-      rmSync(config, { force: true });
-      rmSync(outDir, { recursive: true, force: true });
-    }
-  };
   refusedBuild(
     "refused: a build that also has @embroider/vite's plugins fails",
     `import base from './vite.config.mjs';\n` +
@@ -1016,7 +1219,247 @@ const installedCount = (packages) =>
   );
 }
 
-// 8. The same app with pnpm.
+// 8. Addons: the addons of the guide's Addons section, installed by its
+// commands, and the files of that section in the app.
+
+// Puts the files under `from` into the app in `dir`, at their paths, and
+// returns the function that puts the app back as it was.
+function overlay(from, dir) {
+  const files = filesUnder(from).map((file) => {
+    const path = join(dir, file);
+    return { file, path, original: existsSync(path) ? readFileSync(path) : null };
+  });
+  for (const { file, path } of files) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, readFileSync(join(from, file)));
+  }
+  log(
+    `${relative(HERE, from)}: ${files.map(({ file, original }) => `${file} (${original === null ? 'new' : 'replaced'})`).join(', ')}`
+  );
+  return () => {
+    for (const { path, original } of files) {
+      if (original === null) rmSync(path, { force: true });
+      else writeFileSync(path, original);
+    }
+  };
+}
+// Every package under a node_modules directory, nested ones and those of
+// pnpm's store included, as `{ name, manifest }`. A linked directory is not
+// followed: its target is in the store, which is walked itself.
+function packagesUnder(modules, acc = []) {
+  if (!existsSync(modules)) return acc;
+  for (const entry of readdirSync(modules)) {
+    const full = join(modules, entry);
+    if (!lstatSync(full).isDirectory()) continue;
+    if (entry === '.pnpm') {
+      for (const stored of readdirSync(full)) packagesUnder(join(full, stored, 'node_modules'), acc);
+    } else if (entry.startsWith('@')) {
+      for (const scoped of readdirSync(full)) packageAt(join(full, scoped), acc);
+    } else if (!entry.startsWith('.')) {
+      packageAt(full, acc);
+    }
+  }
+  return acc;
+}
+function packageAt(dir, acc) {
+  if (!lstatSync(dir).isDirectory()) return;
+  const manifest = join(dir, 'package.json');
+  if (existsSync(manifest)) acc.push({ dir, manifest: readJson(manifest) });
+  packagesUnder(join(dir, 'node_modules'), acc);
+}
+// The files a build with source maps was made from, by their real paths.
+function sourcesOf(outDir) {
+  const assets = join(outDir, 'assets');
+  return readdirSync(assets)
+    .filter((file) => file.endsWith('.js.map'))
+    .flatMap((file) => readJson(join(assets, file)).sources.map((source) => resolve(assets, source)))
+    .map((file) => (existsSync(file) ? realpathSync(file) : file));
+}
+// What the preset's `emberAddons()` returns for the app in `dir` must be the
+// v2 addons that are installed there (this package, a v2 addon by its
+// manifest, is not one of them), the ones of the Addons section among them.
+function emberAddonsAreTheInstalledOnes(name, dir) {
+  const r = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      "import { emberAddons } from 'ember-source/vite'; console.log(JSON.stringify(emberAddons()));",
+    ],
+    { cwd: dir, encoding: 'utf8', timeout: 60_000 }
+  );
+  if (r.status !== 0) {
+    check(name, false, `exit ${r.status ?? r.signal}: ${r.stderr.trim().slice(-1000)}`);
+    return [];
+  }
+  const listed = JSON.parse(r.stdout);
+  const installedAddons = [
+    ...new Set(
+      packagesUnder(join(dir, 'node_modules'))
+        .filter(
+          ({ manifest }) =>
+            manifest['ember-addon']?.version === 2 && manifest.name !== installed.name
+        )
+        .map(({ manifest }) => manifest.name)
+    ),
+  ].sort();
+  const expected = [...ADDON_PACKAGES, ...TRANSITIVE_ADDON_PACKAGES];
+  check(
+    name,
+    JSON.stringify(listed) === JSON.stringify(installedAddons) &&
+      expected.every((addon) => listed.includes(addon)),
+    JSON.stringify(listed) === JSON.stringify(installedAddons)
+      ? listed.join(', ')
+      : `emberAddons(): ${listed.join(', ')}; installed: ${installedAddons.join(', ')}`
+  );
+  return listed;
+}
+{
+  // What the guide says about npm and the peer range of an addon: without
+  // the `overrides` entry its first command writes, npm does not install it.
+  const block = guideBlock('addons', 'run', APP_DIR);
+  const spec = new RegExp(` (${PEER_RANGE_ADDON}@\\S+)`).exec(block.code)?.[1];
+  if (!spec) throw new Error(`the guide's addons block does not install ${PEER_RANGE_ADDON}`);
+  const peerRange = spawnSync('npm', ['install', '--dry-run', '--no-audit', '--no-fund', spec], {
+    cwd: appDir,
+    encoding: 'utf8',
+    timeout: 300_000,
+  });
+  const output = `${peerRange.stdout}${peerRange.stderr}`;
+  check(
+    `addons: without the \`overrides\` entry of the guide, npm refuses ${spec} for its \`ember-source\` peer range`,
+    peerRange.status !== 0 && output.includes('ERESOLVE') && /peer ember-source@/.test(output),
+    `exit ${peerRange.status ?? peerRange.signal}: ${
+      output
+        .split('\n')
+        .filter((l) => /ERESOLVE|peer ember-source@/.test(l))
+        .map((l) => l.trim())
+        .join(' | ') || output.trim().slice(-600)
+    }`
+  );
+}
+if (runBlock('addons', APP_DIR)) {
+  const lockAfter = readJson(join(appDir, 'package-lock.json')).packages;
+  log(
+    `addons: ${[...ADDON_PACKAGES, ...TRANSITIVE_ADDON_PACKAGES, '@embroider/macros', '@glimmer/component']
+      .map((name) => `${name}@${lockAfter[`node_modules/${name}`]?.version}`)
+      .join(', ')}`
+  );
+  const addonNames = emberAddonsAreTheInstalledOnes(
+    'addons: `emberAddons()` of the preset names every v2 addon npm installed',
+    appDir
+  );
+  const restore = overlay(ADDONS, appDir);
+  try {
+    const r = spawnSync('npm', ['run', 'build'], { cwd: appDir, stdio: 'inherit', timeout: 300_000 });
+    if (
+      check(
+        'addons: `npm run build` builds the app with the addons',
+        !r.error && r.status === 0,
+        `exit ${r.error ? String(r.error) : (r.status ?? r.signal)}`
+      )
+    ) {
+      await serve(
+        'addons: npm run preview',
+        guideBlock('preview', 'serve', APP_DIR).code,
+        appDir,
+        (url) => checkApp('addons, production build', url, { addons: true })
+      );
+    }
+    // The same build with source maps, for the files that are in it: every
+    // addon, Ember from the package's dist/prod only, and the one
+    // @glimmer/component of the package, although npm installed another one
+    // for the addons that have it as a peer.
+    {
+      const outDir = join(appDir, 'dist-guide-check');
+      const b = spawnSync(join(nm, '.bin/vite'), ['build', '--sourcemap', '--outDir', outDir], {
+        cwd: appDir,
+        encoding: 'utf8',
+        timeout: 300_000,
+      });
+      try {
+        const sources = b.status === 0 ? sourcesOf(outDir) : [];
+        const modules = realpathSync(nm);
+        const inPackage = (sub) =>
+          sources.filter((file) => file.startsWith(join(modules, 'ember-source', sub) + '/'));
+        const missing = [...ADDON_PACKAGES, ...TRANSITIVE_ADDON_PACKAGES].filter(
+          (name) => !sources.some((file) => file.startsWith(join(modules, name) + '/'))
+        );
+        const otherGlimmerComponent = sources.filter((file) =>
+          file.startsWith(join(modules, '@glimmer/component') + '/')
+        );
+        check(
+          'addons, production build: the bundle holds every addon, Ember from dist/prod only, and one @glimmer/component, the one of the package',
+          b.status === 0 &&
+            missing.length === 0 &&
+            inPackage('dist/prod').length > 0 &&
+            inPackage('dist/dev').length === 0 &&
+            inPackage('dist/glimmer-component').length === 1 &&
+            otherGlimmerComponent.length === 0 &&
+            existsSync(join(nm, '@glimmer/component/package.json')),
+          b.status === 0
+            ? `${sources.length} files; addons not in it: ${missing.join(', ') || 'none'}; dist/prod ${inPackage('dist/prod').length}, dist/dev ${inPackage('dist/dev').length}, the package's @glimmer/component ${inPackage('dist/glimmer-component').length}, the installed one ${otherGlimmerComponent.length}`
+            : `exit ${b.status ?? b.signal}: ${`${b.stdout}${b.stderr}`.trim().slice(-600)}`
+        );
+      } finally {
+        rmSync(outDir, { recursive: true, force: true });
+      }
+    }
+    await serve('addons: npm run dev', guideBlock('dev', 'serve', APP_DIR).code, appDir, (url) =>
+      checkApp('addons, dev server', url, {
+        addons: true,
+        scriptsFrom: fromDistDev,
+        addonScripts: {
+          addons: addonNames,
+          served: [...ADDON_PACKAGES, ...TRANSITIVE_ADDON_PACKAGES],
+        },
+        testPage: 'tests/index.html',
+        testModules: [...TEST_MODULES, ADDONS_TEST_MODULE],
+      })
+    );
+    {
+      const metadata = join(nm, '.vite/deps/_metadata.json');
+      const optimized = existsSync(metadata) ? Object.keys(readJson(metadata).optimized ?? {}) : [];
+      const addonsOptimized = optimized.filter((id) =>
+        addonNames.some((name) => id === name || id.startsWith(`${name}/`))
+      );
+      check(
+        'addons: the dev server pre-bundled no module of a v2 addon',
+        optimized.length > 0 && addonsOptimized.length === 0,
+        `pre-bundled: ${optimized.join(', ') || 'nothing'}`
+      );
+    }
+    {
+      // The app's own `test` script, with the test of the Addons section.
+      const t = spawnSync('npm', ['test'], { cwd: appDir, encoding: 'utf8', timeout: 300_000 });
+      const output = `${t.stdout}${t.stderr}`;
+      process.stdout.write(output);
+      check(
+        'addons: `npm test` passes, with the rendering test of the addon components',
+        !t.error && t.status === 0 && new RegExp(`^ok: ${ADDONS_TEST_MODULE} > `, 'm').test(output),
+        `exit ${t.error ? String(t.error) : (t.status ?? t.signal)}`
+      );
+    }
+    // What the guide says is refused: a build in which no Babel block runs
+    // the macros of the addons.
+    {
+      const config = readFileSync(join(appDir, 'vite.config.mjs'), 'utf8');
+      const withoutAddons = config.replace('const ADDONS = emberAddons();', 'const ADDONS = [];');
+      if (withoutAddons === config) throw new Error('the Vite config does not call emberAddons()');
+      refusedBuild(
+        'refused: a build that leaves the macros of an addon in fails, and names the module',
+        withoutAddons,
+        'a module that the Babel plugins of `buildMacros()` did not compile',
+        '`@embroider/macros` is imported by ',
+        '/node_modules/'
+      );
+    }
+  } finally {
+    restore();
+  }
+}
+
+// 9. The same app with pnpm.
 if (GXT_TGZ) {
   log('NOT RUN: the pnpm commands of the guide (--gxt)');
 } else if (runBlock('pnpm', TARBALL_DIR)) {
@@ -1042,6 +1485,52 @@ if (GXT_TGZ) {
       ['typecheck'],
       ['.ts', '.gts', '.mjs']
     );
+  }
+  // The addons of the guide's Addons section, in pnpm's layout.
+  if (runBlock('pnpm-addons', PNPM_APP_DIR)) {
+    emberAddonsAreTheInstalledOnes(
+      'pnpm addons: `emberAddons()` of the preset names every v2 addon pnpm installed',
+      pnpmApp
+    );
+    // The addon whose peer range does not hold this package gets it all the
+    // same: pnpm installs no `ember-source` from the registry for it.
+    const emberSources = packagesUnder(join(pnpmApp, 'node_modules')).filter(
+      ({ manifest }) => manifest.name === installed.name || manifest.name === 'ember-source'
+    );
+    const peer = join(
+      realpathSync(join(pnpmApp, 'node_modules', PEER_RANGE_ADDON)),
+      '../ember-source/package.json'
+    );
+    check(
+      `pnpm addons: one Ember is installed, this package, and it is the \`ember-source\` of ${PEER_RANGE_ADDON}`,
+      emberSources.length === 1 &&
+        emberSources[0].manifest.name === installed.name &&
+        existsSync(peer) &&
+        readJson(peer).name === installed.name,
+      emberSources
+        .map(({ dir, manifest }) => `${relative(pnpmApp, dir)} = ${manifest.name}@${manifest.version}`)
+        .join(', ')
+    );
+    const restore = overlay(ADDONS, pnpmApp);
+    try {
+      const r = spawnSync('pnpm', ['build'], { cwd: pnpmApp, stdio: 'inherit', timeout: 300_000 });
+      if (
+        check(
+          'pnpm addons: `pnpm build` builds the app with the addons',
+          !r.error && r.status === 0,
+          `exit ${r.error ? String(r.error) : (r.status ?? r.signal)}`
+        )
+      ) {
+        await serve(
+          'pnpm addons: vite preview',
+          'node_modules/.bin/vite preview',
+          pnpmApp,
+          (url) => checkApp('pnpm addons, production build', url, { addons: true })
+        );
+      }
+    } finally {
+      restore();
+    }
   }
 }
 
