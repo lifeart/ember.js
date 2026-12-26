@@ -8,6 +8,7 @@ import Controller from '@ember/controller';
 import Route from '@ember/routing/route';
 import { captureRenderTree } from '@ember/debug';
 import { registerDestructor } from '@ember/destroyable';
+import { subscribe, unsubscribe } from '@ember/instrumentation';
 import { precompileTemplate } from '@ember/template-compilation';
 import { setComponentTemplate } from '@ember/component';
 import templateOnly from '@ember/component/template-only';
@@ -41,6 +42,39 @@ moduleFor(
 
       assert.strictEqual(this.element.querySelector('h1.app').textContent, 'App');
       assert.strictEqual(textOf(this.element.querySelector('main')), 'Index');
+    }
+
+    async ['@test every route level emits a `render.outlet` instrumentation event, named after its route'](
+      assert
+    ) {
+      this.router.map(function () {
+        this.route('about');
+      });
+      this.add('template:application', <template><main>{{outlet}}</main></template>);
+      this.add('template:index', <template><p class="index">Index</p></template>);
+      this.add('template:about', <template><p class="about">About</p></template>);
+      let started = [];
+      let ended = [];
+      let subscriber = subscribe('render', {
+        before(name, _timestamp, payload) {
+          started.push(`${name} ${payload.object}`);
+        },
+        after(name, _timestamp, payload) {
+          ended.push(`${name} ${payload.object}`);
+        },
+      });
+      try {
+        await this.visit('/');
+        assert.deepEqual(started, ['render.outlet application:main', 'render.outlet index:main']);
+        assert.deepEqual(ended.sort(), started.slice().sort(), 'every event that starts ends');
+
+        started.length = ended.length = 0;
+        await this.visit('/about');
+        assert.deepEqual(started, ['render.outlet about:main'], 'only the level that changed');
+        assert.deepEqual(ended, started);
+      } finally {
+        unsubscribe(subscriber);
+      }
     }
 
     async ['@test routes without a template render their child routes through the default {{outlet}}'](

@@ -3,11 +3,13 @@
 // A build-time template imports the keyword (`$_mount`) from native/mount.ts;
 // a runtime template has no imports, so the runtime compiler binds the name
 // the gxt compiler lists as a host name to that module's export — for the
-// explicit `scope` form and for the implicit `eval` form.
+// explicit `scope` form and for the implicit `eval` form. And the
+// instrumentation events of a mounted engine.
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import Engine, { getEngineParent } from '@ember/engine';
 import { hash } from '@ember/helper';
+import { subscribe, unsubscribe } from '@ember/instrumentation';
 import { getOwner } from '@ember/owner';
 import { run } from '@ember/runloop';
 import { template } from '@ember/template-compiler/runtime';
@@ -94,6 +96,26 @@ module('gxt-native | {{mount}} in a runtime template()', function (hooks) {
     run(() => (root.engineName = undefined));
     assert.strictEqual(htmlOf(this.element), '<div></div>');
     assert.strictEqual(this.chat.created, 1);
+  });
+
+  // A mounted engine is one outlet level, and the outlet emits `render.outlet`
+  // for every level it renders. Classic has no instrumentation in the
+  // component a `{{mount}}` renders, and emits no event for it.
+  test('a mounted engine emits one `render.outlet` instrumentation event, as an outlet level', function (assert) {
+    let events = [];
+    let subscriber = subscribe('render', {
+      before(name, _timestamp, payload) {
+        events.push(`${name} ${payload.object}`);
+      },
+      after() {},
+    });
+    try {
+      this.render(template('<div>{{mount "chat"}}</div>'));
+    } finally {
+      unsubscribe(subscriber);
+    }
+    assert.strictEqual(htmlOf(this.element), '<div><h2>Chat with </h2></div>');
+    assert.deepEqual(events, ['render.outlet application:main']);
   });
 
   test('a runtime template inside the engine mounts another engine', function (assert) {
