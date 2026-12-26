@@ -272,14 +272,22 @@ for (const [configDir, outDir] of targets) {
 }
 log(`native rollup build → ${relative(ROOT, DIST)} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
-// The rollup type declarations of @glimmer/component are a separate (tsc)
-// output of the repo build; ship them next to its code when present.
+// The type declarations of @glimmer/component are a separate (tsc) output of
+// the repo build (`pnpm build:types`); they ship next to its code. An app's
+// tsconfig.json maps `@glimmer/component` to GLIMMER_COMPONENT_TYPES (the
+// package is the app's only copy of that module), as the starter's does.
+const GLIMMER_COMPONENT_TYPES = 'dist/glimmer-component/component/src/index.d.ts';
 const gcTypesDir = join(ROOT, 'packages', '@glimmer', 'component', 'dist');
 for (const f of existsSync(gcTypesDir) ? walkFiles(gcTypesDir) : []) {
   if (!f.endsWith('.d.ts')) continue;
   const dst = join(DIST, 'glimmer-component', relative(gcTypesDir, f));
   mkdirSync(dirname(dst), { recursive: true });
   copyFileSync(f, dst);
+}
+if (!existsSync(join(OUT, GLIMMER_COMPONENT_TYPES))) {
+  fail(
+    `${GLIMMER_COMPONENT_TYPES} is missing: the type declarations of @glimmer/component are not built (build them with \`pnpm build:types\`)`
+  );
 }
 
 for (const mode of ['dev', 'prod']) {
@@ -504,6 +512,18 @@ if (starterLeftovers.length > 0) {
   );
 }
 copyDir(STARTER, join(OUT, 'starter'));
+// The starter type checks against this package: its tsconfig.json maps
+// `@glimmer/component` to the declarations shipped above.
+{
+  const expected = `./node_modules/ember-source/${GLIMMER_COMPONENT_TYPES}`;
+  const tsconfig = JSON.parse(readFileSync(join(STARTER, 'tsconfig.json'), 'utf8'));
+  const mapped = tsconfig.compilerOptions?.paths?.['@glimmer/component'] ?? [];
+  if (mapped.length !== 1 || mapped[0] !== expected) {
+    fail(
+      `the starter's tsconfig.json maps @glimmer/component to ${JSON.stringify(mapped)}, not to ${expected}`
+    );
+  }
+}
 const typesDir = join(ROOT, 'types', 'stable');
 if (existsSync(join(typesDir, 'index.d.ts'))) {
   copyDir(typesDir, join(OUT, 'types', 'stable'));

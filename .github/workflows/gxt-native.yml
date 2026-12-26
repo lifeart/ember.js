@@ -121,9 +121,12 @@ jobs:
   # tests (a rendering test and an application test written with
   # @ember/test-helpers and ember-qunit); then the same with pnpm. The app is
   # checked in headless Chromium: it renders, a click updates tracked state,
-  # navigation to the second route works. The guide's file listings must
-  # equal the starter's files, and what it says is refused must fail with the
-  # message it quotes.
+  # navigation to the second route works. The guide's type-check commands
+  # then add TypeScript and Glint to both apps and run their `typecheck`
+  # script (the .ts and .gts files, against the type declarations of the
+  # tarball); the same script must report each of a set of deliberate type
+  # errors. The guide's file listings must equal the starter's files, and
+  # what it says is refused must fail with the message it quotes.
   package-guide:
     name: gxt-native package guide (tarball + starter app, as written)
     runs-on: ubuntu-latest
@@ -135,7 +138,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install-playwright: 'true'
-      - name: Follow the guide (build the tarball; new app with npm and with pnpm; build, preview, dev, test)
+      - name: Follow the guide (build the tarball; new app with npm and with pnpm; build, preview, dev, test, type check)
         run: |
           node smoke-tests/gxt-native-package/guide-check.mjs \
             --json "$RUNNER_TEMP/guide-check.json"

@@ -19,7 +19,8 @@ compares the file listings with the starter app.
 ## 1. Get the package
 
 The package is not on npm. Its dependencies are: `@lifeart/gxt`
-`{{gxtVersion}}`, and the packages its type declarations import.
+`{{gxtVersion}}`, and the packages its type declarations import (see
+[Type checking](#type-checking)).
 
 ### Build it
 
@@ -127,7 +128,8 @@ Yarn is not exercised.
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/run.mjs"
+    "test": "node tests/run.mjs",
+    "typecheck": "ember-tsc --noEmit"
   },
   "dependencies": {
     "decorator-transforms": "^2.3.2",
@@ -137,6 +139,7 @@ Yarn is not exercised.
   "devDependencies": {
     "@babel/core": "^7.24.4",
     "@babel/plugin-transform-typescript": "^7.26.8",
+    "@ember/app-tsconfig": "^2.1.0",
     "@ember/test-helpers": "^5.8.1",
     "@embroider/macros": "^1.20.2",
     "@rollup/plugin-babel": "^6.0.4",
@@ -145,13 +148,19 @@ Yarn is not exercised.
     "qunit": "^2.19.4",
     "terser": "^5.42.0",
     "vite": "^7.0.0"
+  },
+  "overrides": {
+    "@glint/ember-tsc": {
+      "ember-source": "$ember-source"
+    }
   }
 }
 ```
 
 - `ember-source` is this package. It replaces the classic `ember-source` and
-  is installed under that name, so addons that peer-depend on `ember-source`
-  are satisfied.
+  is installed under that name, so it is the `ember-source` that addons
+  peer-depend on. npm does not accept a prerelease version of it (such as
+  `7.7.0-alpha.1`) for a peer range such as `>= 4.0.0`; see `overrides` below.
 - `@lifeart/gxt` is not listed. The package depends on the exact version it
   was built with, and the preset resolves every `@lifeart/gxt` import to that
   copy.
@@ -167,12 +176,23 @@ Yarn is not exercised.
 - `@ember/test-helpers`, `ember-qunit`, `qunit` and `playwright` are used by
   the tests only, and `@embroider/macros` by the build of the first two (see
   [Tests](#tests)).
+- `@ember/app-tsconfig` is the base of `tsconfig.json`. It is listed although
+  the `typecheck` script needs two more packages, which are not (see
+  [Type checking](#type-checking)): Vite reads `tsconfig.json` too, and warns
+  when it does not find its base.
+- `overrides` is for npm, and for type checking. `@glint/ember-tsc` has an
+  optional peer dependency on `ember-source` `>= 3.28.0`. The version of this
+  package, when it is a prerelease, is in no such range, and npm then fails
+  the install of `@glint/ember-tsc` with `ERESOLVE`. The entry tells npm to
+  take the app's `ember-source` for that peer. pnpm installs
+  `@glint/ember-tsc` without it.
 
 `vite.config.mjs`:
 
 <!-- guide:file starter/vite.config.mjs -->
 
 ```js
+// @ts-check
 import { defineConfig } from 'vite';
 import { babel } from '@rollup/plugin-babel';
 import { buildMacros } from '@embroider/macros/babel';
@@ -258,7 +278,7 @@ export default class App extends Application {
   // `template:index`, …). Components, helpers and modifiers are imported where
   // they are used.
   modules = {
-    ...import.meta.glob('./router.js', { eager: true }),
+    ...import.meta.glob('./router.ts', { eager: true }),
     ...import.meta.glob('./routes/*.{js,ts}', { eager: true }),
     ...import.meta.glob('./services/*.{js,ts}', { eager: true }),
     ...import.meta.glob('./templates/*.{gjs,gts}', { eager: true }),
@@ -267,12 +287,12 @@ export default class App extends Application {
 ```
 
 The rest: `index.html` loads `app/main.js`, which creates the application with
-`app/config/environment.js` (a plain module). `app/router.js` maps the `about`
-route. `app/templates/*.gjs` are the route templates, `app/routes/about.js` a
-route with a model, `app/services/clicks.ts` a service,
-`app/components/counter.gjs` a Glimmer component with `@tracked` state and
-`{{on}}`, `app/components/greeting.gts` a typed one. `tests/` is described
-below.
+`app/config/environment.js` (a plain module). `app/router.ts` maps the `about`
+route. `app/templates/*.gjs` and `app/templates/about.gts` are the route
+templates, `app/routes/about.ts` a route with a model, `app/services/clicks.ts`
+a service, `app/components/counter.gjs` a Glimmer component with `@tracked`
+state and `{{on}}`, `app/components/greeting.gts` a typed one. `tsconfig.json`
+is described in [Type checking](#type-checking), `tests/` in [Tests](#tests).
 
 ## 3. Move an existing Vite app
 
@@ -316,6 +336,8 @@ initializers, `ember-resolver`, and v2 addons other than the starter's (see
 
 ## TypeScript
 
+Building needs no `typescript` package, and the starter does not install one:
+
 - `.gts` files are compiled by the preset; the Babel TypeScript preset that
   `@lifeart/gxt` depends on removes the types.
 - `.ts` files are compiled by the babel block of `vite.config.mjs`
@@ -323,11 +345,112 @@ initializers, `ember-resolver`, and v2 addons other than the starter's (see
   Embroider app has it, and `build.minify: 'terser'` with it: Vite's default
   minifier is esbuild, and the preset fails a production build that would not
   be minified.
-- The `typescript` package is not needed to build: the starter has a `.ts` and
-  a `.gts` file and does not install it.
-- The package ships Ember's type declarations (`types/stable`) and those of
-  `ember-source/vite`. Type checking an app against them (`tsc`, Glint) is not
-  exercised.
+
+### Type checking
+
+The package ships the type declarations of Ember's modules
+(`ember-source/types`), of its `@glimmer/component` and of `ember-source/vite`.
+The starter checks its `.ts` and `.gts` files against them with `ember-tsc`:
+the `tsc` of [Glint](https://github.com/typed-ember/glint), which also checks
+the templates of `.gts` files. An app made by Ember's app blueprint type
+checks the same way. The two packages for that are not in the starter's
+`package.json`, so that an app that does not type check does not install them
+(with what they depend on, about 40 packages and 50 MB). Add them and run the
+check, in `my-app`:
+
+<!-- guide:run typecheck cwd=../gxt-native/my-app -->
+
+```sh
+npm install --save-dev typescript@^6.0.3 @glint/ember-tsc@^1.15.0
+npm run typecheck
+```
+
+With pnpm, in `my-pnpm-app`:
+
+<!-- guide:run pnpm-typecheck cwd=../gxt-native/my-pnpm-app -->
+
+```sh
+pnpm add --save-dev typescript@^6.0.3 @glint/ember-tsc@^1.15.0
+pnpm typecheck
+```
+
+The `typecheck` script runs `ember-tsc --noEmit`. It prints nothing when the
+app type checks, and tsc's diagnostics otherwise. TypeScript 6 is the newest
+version `ember-tsc` 1.15 runs on: with TypeScript 7 it stops with
+`Package subpath './lib/tsc' is not defined by "exports"`.
+
+`tsconfig.json`:
+
+<!-- guide:file starter/tsconfig.json -->
+
+```json
+{
+  "extends": "@ember/app-tsconfig",
+  "include": ["app", "tests", "vite.config.mjs"],
+  "compilerOptions": {
+    "allowJs": true,
+    "paths": {
+      "@glimmer/component": [
+        "./node_modules/ember-source/dist/glimmer-component/component/src/index.d.ts"
+      ]
+    },
+    "types": ["ember-source/types", "@glint/ember-tsc/types"]
+  }
+}
+```
+
+- `@ember/app-tsconfig` holds the compiler options of an Ember app (`strict`,
+  `moduleResolution: "bundler"`, `experimentalDecorators`, `noEmit`,
+  `skipLibCheck`, …).
+- `types`: `ember-source/types` declares Ember's modules (`@ember/*`,
+  `@glimmer/tracking`, …), and `@glint/ember-tsc/types` what Glint adds to them
+  to check templates.
+- `paths`: the app has no `@glimmer/component` package, the copy it runs is
+  inside this package. The entry gives the compiler the declarations of that
+  copy, as the preset gives the build its code. Without it, an import of
+  `@glimmer/component` is error `TS2307` (`Cannot find module`).
+- `allowJs` lets the `.ts` files import the `.js` files of the app (`router.ts`
+  imports `config/environment.js`). `.js` and `.gjs` files are not checked,
+  except a file that starts with `// @ts-check`, as `vite.config.mjs` does: it
+  is checked against the types of `ember-source/vite`.
+
+What is checked in the starter: `app/router.ts`, `app/routes/about.ts` (a
+service injected with `@service declare`), `app/services/clicks.ts`,
+`app/components/greeting.gts` (its arguments and its template),
+`app/templates/about.gts` (a route template; `@model` has the type the route's
+`model()` returns) and `vite.config.mjs`.
+
+The types of some of Ember's modules come from other packages:
+`backburner.js` (the timers of `@ember/runloop`), `route-recognizer`,
+`@simple-dom/interface`, `simple-html-tokenizer` and `@types/rsvp` (the
+promises of the router and of `visit()`). The package depends on them, as the
+classic `ember-source` does on the first four, so they are installed with it.
+(`@ember/app-tsconfig` sets `skipLibCheck`, with which the compiler does not
+report a declaration file that imports a missing module: what comes from that
+module is typed `any`.)
+
+The package checks run both blocks above. They also add a `.ts` file and a
+`.gts` file with type errors to the app, and a line with one to
+`vite.config.mjs`, and require the `typecheck` script to report each of them
+and nothing else: wrong uses of `@ember/routing/route`,
+`@ember/routing/router`, `@ember/service`, `@ember/runloop`,
+`@ember/application/instance`, `@glimmer/component`, `@glimmer/tracking` and
+`ember-source/vite`, and in a template a wrong argument type, a missing
+argument, an unknown property, and wrong uses of `{{on}}` with `(fn)`, of
+`<LinkTo>` and of `{{yield}}`. And they run `tsc --noEmit --skipLibCheck false`
+and require that no declaration file of the package has an error (those of
+other packages do: `vite` needs `@types/node`, `ember-qunit` needs
+`@types/qunit`, …).
+
+Not exercised: type checking of tests (`.ts` / `.gts` tests need `@types/qunit`
+and the types of `@ember/test-helpers` and `ember-qunit`), Glint's editor
+support (`@glint/tsserver-plugin`), other versions of TypeScript and Glint
+than the ones above, and loose-mode templates (`.hbs`, which this package does
+not build either). The declarations are those of the classic
+`ember-source` `{{version}}`: they also describe what this build refuses or
+does not ship (`@ember/component`'s classic `Component`, `<Input>`,
+`<Textarea>`, the Glimmer VM packages), so code that uses those type checks
+and then fails as [Not supported](#not-supported) says.
 
 ## Tests
 
@@ -564,3 +687,11 @@ the second babel block of the starter's `vite.config.mjs`.
 
 Thrown in the browser when a classic component, `<Input>` or `<Textarea>` is
 used. The message names the replacement.
+
+`npm error ERESOLVE could not resolve`, with
+`peer ember-source@"…" from …` (or `peerOptional`)
+
+npm compares the peer range an addon has for `ember-source` with the version
+of this package, and a prerelease version (such as `7.7.0-alpha.1`) is in no
+range that does not name a prerelease. Add an `overrides` entry for the addon,
+as the starter's `package.json` has one for `@glint/ember-tsc`.

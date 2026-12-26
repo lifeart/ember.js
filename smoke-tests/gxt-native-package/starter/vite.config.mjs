@@ -1,3 +1,4 @@
+// @ts-check
 import { defineConfig } from 'vite';
 import { babel } from '@rollup/plugin-babel';
 import { buildMacros } from '@embroider/macros/babel';

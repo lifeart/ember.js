@@ -19,7 +19,14 @@
 //      production build passes the same browser check. Its tests are written
 //      with @ember/test-helpers and ember-qunit: a rendering test and an
 //      application test, both of which must have run and passed;
-//   4. what the guide says is refused is refused, with the quoted message.
+//   4. the guide's commands add the type-check packages to that app (npm and
+//      pnpm) and its `typecheck` script passes: the app's .ts and .gts files
+//      and its Vite config, against the type declarations of the tarball.
+//      The same script reports each of a set of deliberate type errors, in a
+//      .ts file, in the template of a .gts file and in the Vite config, at its
+//      line; without Glint, `tsc` reports those outside the .gts file. With
+//      the check of declaration files on, those of the package have no error;
+//   5. what the guide says is refused is refused, with the quoted message.
 //
 //   node smoke-tests/gxt-native-package/guide-check.mjs [--static] [--clean]
 //     [--gxt <@lifeart/gxt tarball>] [--json <result file>]
@@ -37,6 +44,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -70,6 +78,82 @@ const MESSAGE_SOURCES = [
 // The modules of the starter's rendering test (tests/counter-test.gjs) and
 // application test (tests/navigation-test.js).
 const TEST_MODULES = ['Counter', 'Navigation'];
+// The packages the guide's type-check commands add to the app.
+const TYPECHECK_PACKAGES = ['typescript', '@glint/ember-tsc'];
+// Files with deliberate type errors, written into an app that type checks (a
+// file the app has, the Vite config, gets the lines appended): a line that
+// ends in `// error` (`{{! error }}` in a template) must be reported, and no
+// other line. Each `const … : <type>` line reads a member
+// whose type comes from the named module of the package: it is an error only
+// while that module has its types (a module without types is `any`, which is
+// assignable to anything). The last three read types the package's
+// declarations import from its dependencies: backburner.js (the timer),
+// @types/rsvp (the promise), @simple-dom/interface (the element).
+const TYPE_ERRORS = {
+  'app/type-errors.ts': `import Component from '@glimmer/component';
+import ApplicationInstance from '@ember/application/instance';
+import Route from '@ember/routing/route';
+import EmberRouter from '@ember/routing/router';
+import { later } from '@ember/runloop';
+import Service, { service } from '@ember/service';
+import { cached } from '@glimmer/tracking';
+import { emberGxtNative } from 'ember-source/vite';
+import type ClicksService from './services/clicks.ts';
+
+class Probe extends Component<{ Args: { name: string } }> {
+  @service declare clicks: ClicksService;
+
+  @cached
+  get total(): number {
+    return this.clicks.total;
+  }
+}
+
+export const route: number = ({} as Route).routeName; // error
+export const router: number = ({} as EmberRouter).rootURL; // error
+export const destroyed: number = ({} as Service).isDestroyed; // error
+export const arg: number = ({} as Probe).args.name; // error
+export const total: string = ({} as Probe).total; // error
+export const decorator: number = cached; // error
+export const plugins: number = emberGxtNative(); // error
+emberGxtNative({ mode: 'test' }); // error
+export const timer: boolean = later(() => {}, 10); // error
+export const visit: number = ({} as ApplicationInstance).visit('/'); // error
+export const root: string = ({} as ApplicationInstance).rootElement; // error
+`,
+  'app/components/type-errors.gts': `import Component from '@glimmer/component';
+import { fn } from '@ember/helper';
+import { on } from '@ember/modifier';
+import { LinkTo } from '@ember/routing';
+import Greeting from './greeting.gts';
+
+interface TypeErrorsSignature {
+  Args: { count: number };
+  Blocks: { default: [label: string] };
+}
+
+export default class TypeErrors extends Component<TypeErrorsSignature> {
+  add = (amount: number): number => this.args.count + amount;
+
+  <template>
+    <Greeting @name="Ember" />
+    <Greeting @name={{@count}} /> {{! error }}
+    <Greeting /> {{! error }}
+    {{this.missing}} {{! error }}
+    {{@count.length}} {{! error }}
+    <button type="button" {{on "click" (fn this.add 1)}}>Add</button>
+    <button type="button" {{on "click" (fn this.add "one")}}>Add</button> {{! error }}
+    <LinkTo @route="about">About</LinkTo>
+    <LinkTo @rout="about">About</LinkTo> {{! error }}
+    {{yield "label"}}
+    {{yield @count}} {{! error }}
+    {{outlet}}
+  </template>
+}
+`,
+  'vite.config.mjs': `emberGxtNative({ mode: 'test' }); // error
+`,
+};
 
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(name);
@@ -500,7 +584,7 @@ if (GXT_TGZ) {
   const manifestPath = join(appDir, 'package.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   manifest.dependencies['@lifeart/gxt'] = `file:${GXT_TGZ}`;
-  manifest.overrides = { '@lifeart/gxt': '$@lifeart/gxt' };
+  manifest.overrides = { ...manifest.overrides, '@lifeart/gxt': '$@lifeart/gxt' };
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   log(
     `NOT THE GUIDE: the app lists @lifeart/gxt from ${GXT_TGZ} and pins it with an \`overrides\` entry (--gxt)`
@@ -563,7 +647,162 @@ await serveBlock('dev', APP_DIR, (url) =>
 // 4. Tests.
 runBlock('test', APP_DIR);
 
-// 5. What the guide says is refused.
+// 5. Type checking.
+// `file(line,column): error TS…: message` lines of a tsc run, as `file:line`.
+const DIAGNOSTIC = /^(\S.*?)\((\d+),\d+\): error (TS\d+): (.*)$/;
+function diagnosticsOf(output) {
+  return output
+    .replace(ANSI, '')
+    .split('\n')
+    .map((line) => DIAGNOSTIC.exec(line))
+    .filter(Boolean)
+    .map(([, file, line, code, message]) => ({ at: `${file}:${line}`, code, message }));
+}
+// Runs a type-check command in an app that holds the TYPE_ERRORS files with
+// one of `extensions`: it must fail, with a diagnostic on each line marked as
+// an error and on no other.
+function typeErrorsAreReported(name, dir, command, args, extensions) {
+  const files = Object.entries(TYPE_ERRORS)
+    .filter(([file]) => extensions.some((extension) => file.endsWith(extension)))
+    .map(([file, source]) => {
+      const path = join(dir, file);
+      const original = existsSync(path) ? readFileSync(path, 'utf8') : null;
+      return { file, path, original, content: (original ?? '') + source };
+    });
+  const expected = files
+    .flatMap(({ file, content }) =>
+      content
+        .split('\n')
+        .map((line, i) => (/(\/\/ error|\{\{! error \}\})$/.test(line) ? `${file}:${i + 1}` : null))
+        .filter(Boolean)
+    )
+    .sort();
+  for (const { path, content } of files) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, content);
+  }
+  try {
+    const r = spawnSync(command, args, { cwd: dir, encoding: 'utf8', timeout: 300_000 });
+    const output = `${r.stdout}${r.stderr}`;
+    const diagnostics = diagnosticsOf(output);
+    const reported = [...new Set(diagnostics.map((d) => d.at))].sort();
+    const ok = !r.error && r.status !== 0 && JSON.stringify(reported) === JSON.stringify(expected);
+    check(
+      name,
+      ok,
+      ok
+        ? diagnostics.map((d) => `${d.at} ${d.code}`).join(', ')
+        : `exit ${r.error ? String(r.error) : (r.status ?? r.signal)}; expected ${expected.join(', ')}; got:\n${output.trim().slice(-6000)}`
+    );
+  } finally {
+    for (const { path, original } of files) {
+      if (original === null) rmSync(path, { force: true });
+      else writeFileSync(path, original);
+    }
+  }
+}
+// MB of a directory, as `du` counts it.
+function megabytes(dir) {
+  const r = spawnSync('du', ['-sk', dir], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`du -sk ${dir} failed: ${r.stderr}`);
+  return Number(r.stdout.split('\t')[0]) / 1024;
+}
+// The packages of a lockfile that are in node_modules (an optional package for
+// another platform is in the lockfile only).
+const installedCount = (packages) =>
+  Object.keys(packages).filter((key) => key !== '' && existsSync(join(appDir, key))).length;
+{
+  const sizeBefore = megabytes(nm);
+  const packagesBefore = installedCount(lock);
+  if (runBlock('typecheck', APP_DIR)) {
+    const lockAfter = readJson(join(appDir, 'package-lock.json')).packages;
+    const versions = TYPECHECK_PACKAGES.map(
+      (name) => `${name}@${lockAfter[`node_modules/${name}`]?.version}`
+    );
+    const manifest = readJson(join(appDir, 'package.json'));
+    check(
+      'type check: the guide installs the type-check packages as devDependencies of the app',
+      TYPECHECK_PACKAGES.every(
+        (name) => name in manifest.devDependencies && lockAfter[`node_modules/${name}`]
+      ),
+      `${versions.join(', ')}; ${installedCount(lockAfter) - packagesBefore} more packages (${packagesBefore} before), ` +
+        `${(megabytes(nm) - sizeBefore).toFixed(0)} MB more in node_modules (${sizeBefore.toFixed(0)} MB before)`
+    );
+    // Not the guide: the compiler without Glint sees the .ts files (and the
+    // Vite config), not the .gts files.
+    {
+      const r = spawnSync(join(nm, '.bin/tsc'), ['--noEmit'], {
+        cwd: appDir,
+        encoding: 'utf8',
+        timeout: 300_000,
+      });
+      check(
+        'type check: `tsc --noEmit` (no Glint: the .ts files and the Vite config) passes',
+        r.status === 0,
+        `exit ${r.status ?? r.signal}${r.status === 0 ? '' : `:\n${`${r.stdout}${r.stderr}`.trim().slice(-6000)}`}`
+      );
+    }
+    typeErrorsAreReported(
+      'type check: `npm run typecheck` reports each deliberate type error of a .ts file, of a .gts template and of the Vite config, and nothing else',
+      appDir,
+      'npm',
+      ['run', 'typecheck'],
+      ['.ts', '.gts', '.mjs']
+    );
+    typeErrorsAreReported(
+      'type check: `tsc --noEmit` reports each deliberate type error of the .ts file and of the Vite config',
+      appDir,
+      join(nm, '.bin/tsc'),
+      ['--noEmit'],
+      ['.ts', '.mjs']
+    );
+    // Not the guide: Ember apps skip the check of declaration files
+    // (`skipLibCheck`, from @ember/app-tsconfig). With that check on, the
+    // declaration files of the package have no error; those of other packages
+    // do (they need type packages the app does not install).
+    {
+      const r = spawnSync(join(nm, '.bin/tsc'), ['--noEmit', '--skipLibCheck', 'false'], {
+        cwd: appDir,
+        encoding: 'utf8',
+        timeout: 300_000,
+      });
+      const output = `${r.stdout}${r.stderr}`;
+      const diagnostics = diagnosticsOf(output);
+      const own = diagnostics.filter((d) => d.at.startsWith('node_modules/ember-source/'));
+      const perPackage = new Map();
+      for (const { at } of diagnostics) {
+        const name = /^node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(at)?.[1] ?? at;
+        perPackage.set(name, (perPackage.get(name) ?? 0) + 1);
+      }
+      check(
+        'type check: with `skipLibCheck` off, the declaration files of the package have no error',
+        !r.error && own.length === 0 && (r.status === 0 || diagnostics.length > 0),
+        own.length > 0
+          ? own.map((d) => `${d.at} ${d.code} ${d.message}`).join('\n')
+          : diagnostics.length > 0
+            ? `${diagnostics.length} errors, in declaration files of ${[...perPackage].map(([name, count]) => `${name} (${count})`).join(', ')}`
+            : `exit ${r.error ? String(r.error) : (r.status ?? r.signal)}: ${output.trim().slice(-2000)}`
+      );
+    }
+    // Not the guide: with the type-check packages installed (`typescript` is
+    // an optional peer of @lifeart/gxt), the app builds and its tests pass as
+    // before.
+    {
+      const r = spawnSync('bash', ['-euo', 'pipefail', '-c', 'npm run build && npm test'], {
+        cwd: appDir,
+        stdio: 'inherit',
+        timeout: 600_000,
+      });
+      check(
+        'type check: with the type-check packages installed, `npm run build` and `npm test` still pass',
+        !r.error && r.status === 0,
+        `exit ${r.error ? String(r.error) : (r.status ?? r.signal)}`
+      );
+    }
+  }
+}
+
+// 6. What the guide says is refused.
 {
   const requireFromApp = createRequire(join(appDir, 'package.json'));
   let message = null;
@@ -636,7 +875,7 @@ runBlock('test', APP_DIR);
   );
 }
 
-// 6. The same app with pnpm.
+// 7. The same app with pnpm.
 if (GXT_TGZ) {
   log('NOT RUN: the pnpm commands of the guide (--gxt)');
 } else if (runBlock('pnpm', TARBALL_DIR)) {
@@ -654,6 +893,15 @@ if (GXT_TGZ) {
   await serve('pnpm app: vite preview', 'node_modules/.bin/vite preview', pnpmApp, (url) =>
     checkApp('pnpm production build', url)
   );
+  if (runBlock('pnpm-typecheck', PNPM_APP_DIR)) {
+    typeErrorsAreReported(
+      'pnpm type check: `pnpm typecheck` reports each deliberate type error of a .ts file, of a .gts template and of the Vite config, and nothing else',
+      pnpmApp,
+      'pnpm',
+      ['typecheck'],
+      ['.ts', '.gts', '.mjs']
+    );
+  }
 }
 
 finish();

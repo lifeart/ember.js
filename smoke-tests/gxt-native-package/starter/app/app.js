@@ -5,7 +5,7 @@ export default class App extends Application {
   // `template:index`, …). Components, helpers and modifiers are imported where
   // they are used.
   modules = {
-    ...import.meta.glob('./router.js', { eager: true }),
+    ...import.meta.glob('./router.ts', { eager: true }),
     ...import.meta.glob('./routes/*.{js,ts}', { eager: true }),
     ...import.meta.glob('./services/*.{js,ts}', { eager: true }),
     ...import.meta.glob('./templates/*.{gjs,gts}', { eager: true }),
