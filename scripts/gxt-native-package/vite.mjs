@@ -487,7 +487,7 @@ export function emberGxtNative(options = {}) {
         // A module of @ember/test-helpers keeps its template strings: it
         // gets the `precompileTemplate` above, which compiles them in the
         // browser.
-        const file = isTestHelpersModule(id) ? id : id.replace(DEP_VERSION_QUERY, '');
+        const file = id;
         return compiler.transform.call(this, code, file);
       },
     },
