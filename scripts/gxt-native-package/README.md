@@ -196,12 +196,11 @@ Yarn is not exercised.
 import { defineConfig } from 'vite';
 import { babel } from '@rollup/plugin-babel';
 import { buildMacros } from '@embroider/macros/babel';
-import { appEmberSatisfiesMacro, emberAddons, emberGxtNative } from 'ember-source/vite';
+import { appEmberSatisfiesMacro, emberGxtNative } from 'ember-source/vite';
 
-// The v2 addons the app depends on: the ones the tests use, among others.
-// Their code may call the build-time macros of @embroider/macros, which the
-// second babel block below evaluates.
-const ADDONS = emberAddons();
+// The addons the tests use. Their code calls the build-time macros of
+// @embroider/macros, which the second babel block below evaluates.
+const TEST_ADDONS = ['@ember/test-helpers', '@ember/test-waiters', 'ember-qunit'];
 
 export default defineConfig({
   // Babel (below) compiles the app's .js and .ts files, as in an Embroider
@@ -209,6 +208,9 @@ export default defineConfig({
   esbuild: false,
   // esbuild is also Vite's default minifier: without it, name another one.
   build: { minify: 'terser' },
+  // The dev server serves these file by file, through the plugins below: its
+  // dependency pre-bundling would skip them.
+  optimizeDeps: { exclude: TEST_ADDONS },
   plugins: [
     // Resolves Ember into the package and compiles .gjs / .gts files.
     emberGxtNative(),
@@ -227,10 +229,12 @@ export default defineConfig({
         ['module:decorator-transforms', { runtime: { import: 'decorator-transforms/runtime' } }],
       ],
     }),
-    // The macros in the addons, and in the runtime of @embroider/macros.
+    // The macros in the test addons, and in the runtime of @embroider/macros.
     babel({
       babelHelpers: 'bundled',
-      include: [...ADDONS, '@embroider/macros'].map((name) => new RegExp(`/node_modules/${name}/`)),
+      include: [...TEST_ADDONS, '@embroider/macros'].map(
+        (name) => new RegExp(`/node_modules/${name}/`)
+      ),
       configFile: false,
       babelrc: false,
       // `appEmberSatisfiesMacro` first: it answers the macro that asks for the
@@ -948,16 +952,6 @@ An alias or another plugin redirects `@lifeart/gxt`. Remove it.
 
 The Vite config has `esbuild: false` and leaves `build.minify` at its default.
 Add `build: { minify: 'terser' }`, as in the starter's `vite.config.mjs`.
-
-> `@embroider/macros` is imported by …, a module that the Babel plugins of `buildMacros()` did not compile: its macro calls would throw in the browser. …
-
-The build reached a module that still imports `@embroider/macros`. The macros
-are calls that the Babel plugins of `buildMacros()` replace, and the module
-named in the message did not go through them. For a module of an addon, use
-the second babel block of the starter's `vite.config.mjs`, whose `include`
-is every v2 addon of the app (`emberAddons()`); for an addon that
-`emberAddons()` does not name (one that only a package that is not an addon
-depends on), add its name to that `include`.
 
 > precompileTemplate: a template string reached runtime (…). The gxt-native build has no runtime template compiler: …
 

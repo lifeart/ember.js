@@ -29,22 +29,15 @@
 //      that Vite would leave unminified because esbuild is turned off;
 //   4. gives `@ember/test-helpers` the two modules it needs in another form
 //      (TEST_HELPERS_MODULES below), and exports `appEmberSatisfiesMacro`, the
-//      Babel plugin an app lists before the plugins of @embroider/macros;
-//   5. keeps the app's v2 addons (`emberAddons()`, also exported) out of the
-//      dev server's dependency pre-bundling, which runs no plugin: their
-//      modules are served one by one, so the gxt compiler compiles their
-//      `precompileTemplate(…)` calls and the app's Babel block evaluates
-//      their macros, as in a production build. An import of
-//      `@embroider/macros` that is left in a module fails the build.
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+//      Babel plugin an app lists before the plugins of @embroider/macros.
+import { readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseAst } from 'vite';
 import { compiler as gxtCompiler } from '@lifeart/gxt/compiler';
 
 const PKG_ROOT = fileURLToPath(new URL('..', import.meta.url));
-const PKG_REAL_ROOT = realpathSync(PKG_ROOT);
 const PKG = JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf8'));
 const CONTRACT = JSON.parse(
   readFileSync(join(PKG_ROOT, 'dist', 'gxt-native-contract.json'), 'utf8')
@@ -273,73 +266,6 @@ function semverOfMacros(appDir) {
   return createRequire(macros)('semver');
 }
 
-// The package `name` as the package in `from` resolves it: the nearest
-// `node_modules/<name>` on the way up, by its real path (pnpm links packages
-// into its store). null when it is not installed (an optional peer).
-function installedPackage(from, name) {
-  for (let dir = from; ; dir = dirname(dir)) {
-    const manifest = join(dir, 'node_modules', name, 'package.json');
-    if (existsSync(manifest)) {
-      return {
-        dir: realpathSync(dirname(manifest)),
-        manifest: JSON.parse(readFileSync(manifest, 'utf8')),
-      };
-    }
-    if (dir === dirname(dir)) return null;
-  }
-}
-
-/**
- * The names of the v2 addons the app in `root` (default: the working
- * directory) loads: those among its `dependencies` and `devDependencies`,
- * and the v2 addons these depend on or have as a peer, at any depth. A v2
- * addon is a package whose `package.json` says `"ember-addon": { "version": 2 }`.
- *
- * The preset keeps these packages out of the dev server's dependency
- * pre-bundling. An app passes the list to the Babel block that runs the
- * plugins of `buildMacros()`.
- *
- * @param {string} [root]
- * @returns {string[]}
- */
-export function emberAddons(root = process.cwd()) {
-  const names = new Set();
-  const visited = new Set();
-  const visit = (dir, manifest, sections) => {
-    for (const section of sections) {
-      for (const name of Object.keys(manifest[section] ?? {})) {
-        const found = installedPackage(dir, name);
-        if (found === null || visited.has(found.dir)) continue;
-        visited.add(found.dir);
-        // This package is a v2 addon by its manifest, and is not one of the
-        // app's addons: its modules are the dist the preset resolves.
-        if (found.dir === PKG_REAL_ROOT) continue;
-        if (found.manifest['ember-addon']?.version !== 2) continue;
-        names.add(name);
-        visit(found.dir, found.manifest, ['dependencies', 'peerDependencies']);
-      }
-    }
-  };
-  // The app's package: the nearest `package.json` at or above `root`.
-  let app = realpathSync(resolve(root));
-  while (!existsSync(join(app, 'package.json'))) {
-    if (app === dirname(app)) {
-      fail(`emberAddons() found no package.json at or above ${resolve(root)}`);
-    }
-    app = dirname(app);
-  }
-  visit(app, JSON.parse(readFileSync(join(app, 'package.json'), 'utf8')), [
-    'dependencies',
-    'devDependencies',
-  ]);
-  return [...names].sort();
-}
-
-// The dev server gives a module of a dependency it does not pre-bundle a
-// version query (`…/dist/index.js?v=1a2b3c4d`). The gxt compiler picks the
-// files it compiles by their extension, so it gets the id without that query.
-const DEP_VERSION_QUERY = /\?v=[\w.-]+$/;
-
 /**
  * @param {{ mode?: 'development' | 'production', disableHMR?: boolean }} [options]
  * @returns {import('vite').Plugin[]}
@@ -393,15 +319,6 @@ export function emberGxtNative(options = {}) {
               '@lifeart/gxt',
               '@glimmer/component',
               ...[...published.keys()].filter((key) => !key.endsWith('.js')),
-              // The pre-bundler runs none of the build's plugins: a v2 addon
-              // in an optimized chunk would keep its template strings and
-              // its macro calls. Served as shipped, each of its modules goes
-              // through the plugins, as in a production build.
-              ...emberAddons(userConfig.root),
-              // Its runtime module holds the configuration that the macros
-              // read in the browser: the app's Babel block fills it in, and
-              // the compiled addons and the app import the same instance.
-              '@embroider/macros',
             ],
           },
         };
@@ -430,20 +347,7 @@ export function emberGxtNative(options = {}) {
           }
         }
       },
-      async resolveId(source, importer, resolveOptions) {
-        // The macros of @embroider/macros are calls that its Babel plugins
-        // replace at build time, and those plugins remove the import. An
-        // import that is still there means they did not run over the
-        // importer, whose macro calls would throw in the browser. (The dev
-        // server's dependency scan reads source files before any plugin has
-        // transformed them.)
-        if (source === '@embroider/macros' && importer && !resolveOptions?.scan) {
-          fail(
-            '`@embroider/macros` is imported by ' +
-              importer.split('?')[0] +
-              ', a module that the Babel plugins of `buildMacros()` did not compile: its macro calls would throw in the browser. Add the package of that module to the `include` of the Babel block that runs those plugins (in the vite.config.mjs of the starter app, that is every v2 addon `emberAddons()` names).'
-          );
-        }
+      async resolveId(source, importer) {
         if (isGxtSpecifier(source)) {
           // Resolved as THIS package imports it (whoever the importer is —
           // compiled app templates too): one gxt copy under any package
@@ -487,11 +391,7 @@ export function emberGxtNative(options = {}) {
       name: 'ember-gxt-native:compile',
       enforce: 'pre',
       transform(code, id) {
-        // A module of @ember/test-helpers keeps its template strings: it
-        // gets the `precompileTemplate` above, which compiles them in the
-        // browser.
-        const file = isTestHelpersModule(id) ? id : id.replace(DEP_VERSION_QUERY, '');
-        return compiler.transform.call(this, code, file);
+        return compiler.transform.call(this, code, id);
       },
     },
   ];
