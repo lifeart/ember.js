@@ -779,6 +779,16 @@ An alias or another plugin redirects `@lifeart/gxt`. Remove it.
 The Vite config has `esbuild: false` and leaves `build.minify` at its default.
 Add `build: { minify: 'terser' }`, as in the starter's `vite.config.mjs`.
 
+> `@embroider/macros` is imported by …, a module that the Babel plugins of `buildMacros()` did not compile: its macro calls would throw in the browser. …
+
+The build reached a module that still imports `@embroider/macros`. The macros
+are calls that the Babel plugins of `buildMacros()` replace, and the module
+named in the message did not go through them. For a module of an addon, use
+the second babel block of the starter's `vite.config.mjs`, whose `include`
+is every v2 addon of the app (`emberAddons()`); for an addon that
+`emberAddons()` does not name (one that only a package that is not an addon
+depends on), add its name to that `include`.
+
 > The private OutletView API has been removed. Use `renderComponent` from `@ember/renderer` instead.
 
 Thrown in the browser when a rendering test starts. `@ember/test-helpers` was
