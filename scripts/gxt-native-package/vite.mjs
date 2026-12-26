@@ -401,7 +401,6 @@ export function emberGxtNative(options = {}) {
               // Its runtime module holds the configuration that the macros
               // read in the browser: the app's Babel block fills it in, and
               // the compiled addons and the app import the same instance.
-              '@embroider/macros',
             ],
           },
         };
