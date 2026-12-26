@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-25T21:56:32.726Z",
+    "capturedAt": "2026-12-25T22:52:06.795Z",
     "gxtVersion": "0.0.94",
-    "emberCommit": "96321e1",
-    "totalTests": 8056,
-    "totalModules": 735,
+    "emberCommit": "bea6407",
+    "totalTests": 8144,
+    "totalModules": 742,
     "quarantinedTests": 0,
-    "totalAssertions": 40664,
-    "totalAssertionsPassing": 40664
+    "totalAssertions": 41107,
+    "totalAssertionsPassing": 41107
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -502,6 +502,16 @@
       "assertionsPassing": 3,
       "failingTests": []
     },
+    "Application - visit()": {
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 65,
+      "assertionsPassing": 65,
+      "failingTests": [],
+      "skippedTests": [
+        " _renderMode: rehydration"
+      ]
+    },
     "Application Dependency Injection": {
       "total": 1,
       "passing": 1,
@@ -554,15 +564,24 @@
     "Application test: debug render tree": {
       "total": 13,
       "passing": 13,
-      "assertionsTotal": 513,
-      "assertionsPassing": 513,
+      "assertionsTotal": 725,
+      "assertionsPassing": 725,
       "failingTests": [],
       "skippedTests": [
         " {{mount}}",
         " {{mount}} with a component as the application template",
-        " routable engine",
         " <Input> components",
         " <Textarea> components"
+      ]
+    },
+    "Application test: engine rendering": {
+      "total": 20,
+      "passing": 20,
+      "assertionsTotal": 37,
+      "assertionsPassing": 37,
+      "failingTests": [],
+      "skippedTests": [
+        " visit() with `shouldRender: true` returns a promise that resolves when application and routeless engine templates have rendered"
       ]
     },
     "Application test: rendering": {
@@ -2647,6 +2666,16 @@
       "assertionsPassing": 22,
       "failingTests": []
     },
+    "Nested engines": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": [],
+      "skippedTests": [
+        "a routeless engine is instantiated by the engine that mounts it"
+      ]
+    },
     "NoneLocation": {
       "total": 6,
       "passing": 6,
@@ -4397,6 +4426,20 @@
       "assertionsPassing": 8,
       "failingTests": []
     },
+    "non-strict-mode-templates: Application - visit()": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Application test: engine rendering": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
     "notify array observers (internal)": {
       "total": 4,
       "passing": 4,
@@ -4662,6 +4705,26 @@
       "assertionsTotal": 6,
       "assertionsPassing": 6,
       "failingTests": []
+    },
+    "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application - visit()": {
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 65,
+      "assertionsPassing": 65,
+      "failingTests": [],
+      "skippedTests": [
+        " _renderMode: rehydration"
+      ]
+    },
+    "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Application test: engine rendering": {
+      "total": 20,
+      "passing": 20,
+      "assertionsTotal": 37,
+      "assertionsPassing": 37,
+      "failingTests": [],
+      "skippedTests": [
+        " visit() with `shouldRender: true` returns a promise that resolves when application and routeless engine templates have rendered"
+      ]
     },
     "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: ArrayProxy - arrangedContent": {
       "total": 13,
