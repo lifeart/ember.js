@@ -83,6 +83,8 @@ function teardown(test: IRenderTest): void {
 export interface RenderDelegateConstructor<Delegate extends RenderDelegate> {
   readonly isEager: boolean;
   readonly style: string;
+  /** Why this build cannot render with the delegate, if it cannot: its suites register no tests. */
+  readonly unavailable?: string;
   new (options?: RenderDelegateOptions): Delegate;
 }
 
@@ -107,6 +109,7 @@ export function suite<D extends RenderDelegate>(
   if (__GXT_MODE__) {
     Delegate = overrideRehydrationDelegate(Delegate);
   }
+  if (Delegate.unavailable !== undefined) return;
   let suiteName = klass.suiteName;
 
   if (options.componentModule) {

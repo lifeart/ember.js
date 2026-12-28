@@ -687,9 +687,16 @@ function nativeConfig(mode) {
       // renderer exactly as to the compat one. Its other two `__GXT_MODE__`
       // branches (lib/compile.ts, lib/test-cases/rendering.ts) are replaced
       // wholesale by native aliases (runtime-compile, test-support).
+      // TRUE for the Glimmer integration harness as well
+      // (packages/@glimmer-workspace/integration-tests), for the same marker
+      // normalization and for its list of the tests that check Glimmer VM
+      // internals (lib/test-helpers/gxt-unsupported.ts); its modules that
+      // render through the VM have native twins (gxtNativeIntegrationHarness).
       replaceBuildConstant(
         '__GXT_MODE__',
-        (id) => id.includes('/packages/internal-test-helpers/'),
+        (id) =>
+          id.includes('/packages/internal-test-helpers/') ||
+          id.includes('/packages/@glimmer-workspace/integration-tests/'),
         'pre'
       ),
       // Irrelevant in native (only the compat manager.ts reads it, and that file
@@ -698,6 +705,7 @@ function nativeConfig(mode) {
       gxtModuleDedup(),
       gxtNativeRelativeRedirect(),
       gxtNativeTestModules(),
+      gxtNativeIntegrationHarness(),
       gxtNativeTestHelpersTemplates(),
       gxtNativeLooseBuiltIns(),
       // The test harness compiles with the DEBUG flags (argument labels), as
@@ -863,6 +871,59 @@ function gxtNativeTestHelpersTemplates() {
 }
 
 /**
+ * Native test pages: the Glimmer integration harness
+ * (packages/@glimmer-workspace/integration-tests). Its modules that render
+ * through the Glimmer VM resolve to their twins under lib/modes/native/: the
+ * render delegate and the template compile of the suites, and stand-ins for
+ * the server and rehydration delegates, whose suites then register no tests.
+ * A test file of the harness that imports `@glimmer/runtime` gets
+ * lib/modes/native/glimmer-runtime.ts (the build's entry and
+ * `normalizeProperty`). Nothing else reaches these files: they are in no dist.
+ */
+function gxtNativeIntegrationHarness() {
+  const harness = resolve(projectRoot, 'packages/@glimmer-workspace/integration-tests');
+  const twin = (file) => resolve(harness, 'lib/modes/native', file);
+  const twins = new Map(
+    Object.entries({
+      'lib/compile': 'compile.ts',
+      'lib/modes/jit/delegate': 'delegate.ts',
+      'lib/modes/node/env': 'unavailable.ts',
+      'lib/modes/rehydration/delegate': 'unavailable.ts',
+      'lib/modes/rehydration/partial-rehydration-delegate': 'unavailable.ts',
+      'lib/modes/rehydration/gxt-delegate': 'unavailable.ts',
+      'lib/suites/custom-dom-helper': 'unavailable.ts',
+    }).map(([module, file]) => [resolve(harness, module), twin(file)])
+  );
+  for (const [module, file] of twins) {
+    if (!existsSync(module + '.ts') || !existsSync(file)) {
+      throw new Error(`[gxt-native] the integration harness has no ${module}.ts or no ${file}`);
+    }
+  }
+  const runtimeEntry = fileURLToPath(new URL(`./${GXT_NATIVE_DIR}/runtime-helpers`, owerrideRoot));
+  const runtimeTwin = twin('glimmer-runtime.ts');
+  return {
+    name: 'gxt-native-integration-harness',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (!importer) return null;
+      const from = importer.split('?')[0];
+      if (source.startsWith('.')) {
+        const target = resolve(dirname(from), source).replace(/\.ts$/, '');
+        return twins.get(target) ?? null;
+      }
+      if (
+        (source === '@glimmer/runtime' || source === runtimeEntry) &&
+        from !== runtimeTwin &&
+        from.includes('/@glimmer-workspace/integration-tests/')
+      ) {
+        return runtimeTwin;
+      }
+      return null;
+    },
+  };
+}
+
+/**
  * Native test pages: a loose-mode `precompileTemplate()` call of a test file
  * whose template names `<Input>` or `<Textarea>` gets the component from
  * `@ember/component` in its scope before the gxt compiler compiles the call,
@@ -899,7 +960,8 @@ function gxtNativeLooseBuiltIns() {
  * they are re-read on every load so an edit + reload is enough. An allow-list
  * entry that matches no file (main moved or deleted the test file) fails the
  * load, as a native-skip.json key that skips no test fails the run
- * (native.html).
+ * (native.html). So does a file the allow-list records as excluded (`excluded`:
+ * file → reason) that does not exist or that the list loads.
  */
 function gxtNativeTestModules() {
   const ID = 'virtual:gxt-native-tests';
@@ -917,10 +979,22 @@ function gxtNativeTestModules() {
       if (id !== RESOLVED) return null;
       this.addWatchFile(listPath);
       this.addWatchFile(skipPath);
-      const entries = JSON.parse(readFileSync(listPath, 'utf8')).modules;
-      const dead = entries.filter((entry) => globSync(entry, { cwd: projectRoot }).length === 0);
+      const { modules: entries, excluded = {} } = JSON.parse(readFileSync(listPath, 'utf8'));
+      const files = entries.map((entry) => globSync(entry, { cwd: projectRoot }));
+      const dead = entries.filter((_, i) => files[i].length === 0);
       if (dead.length > 0) {
         throw new Error(`native-modules.json entries that match no file: ${dead.join(', ')}`);
+      }
+      // An excluded file that main moved or deleted, or that the list loads
+      // after all, has a reason that says nothing.
+      const listed = new Set(files.flat());
+      const stale = Object.keys(excluded).filter(
+        (file) => listed.has(file) || !existsSync(resolve(projectRoot, file))
+      );
+      if (stale.length > 0) {
+        throw new Error(
+          `native-modules.json excludes files that do not exist or that it lists: ${stale.join(', ')}`
+        );
       }
       const globs = entries.map((g) => '/' + g);
       const skips = JSON.parse(readFileSync(skipPath, 'utf8')).skips;
