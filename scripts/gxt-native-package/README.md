@@ -500,8 +500,34 @@ written in it, and Babel leaves the syntax of the app's files as it is.
   of browsers; `es2022`, a later edition and `esnext` build.
 - The dev server serves the modules as they are, on both.
 
-The checks drive every page in the Chromium of Playwright: no browser that
-needs a lowered bundle runs one.
+The package checks drive their pages in the three browsers that Playwright
+bundles, headless, on Linux: its Chromium, its Firefox (a patched build of
+Firefox) and its WebKit (the engine of Safari, built for Linux: it is not
+Safari). Each is at the version of the Playwright release that the repository
+installs, a current one.
+
+| What is checked                                                                                    | Chromium           | Firefox            | WebKit             |
+| -------------------------------------------------------------------------------------------------- | ------------------ | ------------------ | ------------------ |
+| Ember's own test suite on this build                                                               | every pull request | nightly            | nightly            |
+| The repository's reference apps, built against the dist of this package: render, update, navigate  | every pull request | every pull request | every pull request |
+| The starter app with npm: production build, dev server, edits while it runs, tests                 | every pull request | every pull request | every pull request |
+| The rest of this guide: pnpm, engines, addons, the tests of [Tests](#tests), apps of the blueprint | every pull request | nightly            | nightly            |
+| Ember Inspector                                                                                    | every pull request | no                 | no                 |
+
+Every test and every check passes in all three: none is skipped or expected
+to fail for one browser. Four things run in Chromium only. Ember Inspector is
+an extension of Chromium. The Yarn commands run the tests of the starter app
+in Chromium. The runs on Vite 7 and on Node 24 are in Chromium: Firefox and
+WebKit get this guide on Vite 8 and Node 20. And the `test` script of an app
+of the app blueprint is run by testem, in the Chrome of the CI machine; the
+same tests also run on the test page of the dev server, in each of the three
+browsers.
+
+Not checked: Safari itself, on macOS or on iOS; Firefox, Chrome and Edge as
+people install them, in any release channel; a browser on a phone or a
+tablet; and a version of an engine older than the one Playwright bundles, so
+no browser near the targets above (Firefox 114, Safari 16.4), and none that
+needs a lowered bundle.
 
 ## 3. Move an existing Vite app
 
@@ -1156,6 +1182,19 @@ when a test fails. In `my-app`:
 npx playwright install chromium
 npm test
 ```
+
+`TEST_BROWSER` names another browser of Playwright for the run, once it is
+installed: `firefox`, or `webkit` in both commands.
+
+<!-- guide:run test-browser cwd=../gxt-native/my-app -->
+
+```sh
+npx playwright install firefox
+TEST_BROWSER=firefox npm test
+```
+
+These are the builds that Playwright ships, not the browsers people install:
+see [Node, Vite and browsers](#node-vite-and-browsers).
 
 What the two addons need from the build, in `vite.config.mjs`:
 
@@ -2469,9 +2508,10 @@ template compiled at runtime, which render an element and not the component.
 
 Not exercised by the package checks: engines with routes (`this.mount()` in
 the router map; Ember's own test suite covers them on this build); v2 addons
-other than the ones [Addons](#addons) lists; a browser other than the
-Chromium of Playwright. For package managers and for the
-versions of Node, Vite and TypeScript, see [Yarn](#yarn),
+other than the ones [Addons](#addons) lists; a browser other than the three
+that Playwright bundles (Safari, a release of Firefox or of Chrome, a mobile
+browser). For package managers, for browsers and for the versions of Node,
+Vite and TypeScript, see [Yarn](#yarn),
 [Node, Vite and browsers](#node-vite-and-browsers) and
 [Type checking](#type-checking).
 

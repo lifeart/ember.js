@@ -52,9 +52,13 @@ for (const r of results) {
   }
 }
 
+// The browser of the boot-checks (boot-check.mjs: Chromium, or the one that
+// GXT_BROWSER names), with its version.
+const browsers = [...new Set(results.map((r) => r.boot?.browser).filter(Boolean))];
+const inBrowser = browsers.length ? ` in ${browsers.join(', ')}` : '';
 const verdict = problems.length
-  ? [`FAIL: ${problems.length} problem(s)`, ...problems.map((p) => `- ${p}`)]
-  : ['OK: every variant boots with all checks passing'];
+  ? [`FAIL${inBrowser}: ${problems.length} problem(s)`, ...problems.map((p) => `- ${p}`)]
+  : [`OK: every variant boots with all checks passing${inBrowser}`];
 console.log([...rows, '', ...verdict].join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(

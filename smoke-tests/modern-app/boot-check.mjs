@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Boot + interaction check for a built modern-app variant (NOT a test-runner
-// invocation): static-serves dist/<variant>, loads it in headless Chromium and
+// invocation): static-serves dist/<variant>, loads it in a headless browser of
+// Playwright (Chromium; `--browser firefox | webkit` or GXT_BROWSER for another) and
 // asserts render, a tracked update, the tracked collection, the custom modifier,
 // URL sanitization of a bound attribute, LinkTo navigation across both routes,
 // and that the app's decorators need no `dt7948` global.
 //
 //   node smoke-tests/modern-app/boot-check.mjs <distDir> [--json out.json] [--flavor strict|loose|lists|mount]
+//     [--browser chromium|firefox|webkit]
 //   node smoke-tests/modern-app/boot-check.mjs --url <running app URL> [--json out.json]
 //     (--url: check an already-served app, e.g. a vite dev server, instead of
 //     static-serving a build)
@@ -24,7 +26,7 @@
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, extname, resolve } from 'node:path';
-import { chromium } from 'playwright';
+import { browserName, launchBrowser } from '../../scripts/gxt-test-runner/browser.mjs';
 
 const argOf = (name) => {
   const i = process.argv.indexOf(name);
@@ -33,6 +35,7 @@ const argOf = (name) => {
 const jsonOut = argOf('--json');
 const appUrl = argOf('--url');
 const flavor = argOf('--flavor') ?? 'strict';
+const browserKind = browserName(argOf('--browser'));
 if (!['strict', 'loose', 'lists', 'mount'].includes(flavor)) {
   console.error(`[boot-check] unknown --flavor ${flavor}; expected strict | loose | lists | mount`);
   process.exit(2);
@@ -74,7 +77,10 @@ function record(name, ok, detail) {
   console.log(`[boot-check] ${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
 }
 
-const browser = await chromium.launch();
+const browser = await launchBrowser(browserKind);
+// The name and the version of the build that Playwright launched.
+const browserVersion = `${browserKind} ${browser.version()}`;
+console.log(`[boot-check] browser: ${browserVersion}`);
 try {
   const page = await browser.newPage();
   page.on('pageerror', (e) => pageErrors.push(String(e.stack || e.message).slice(0, 1500)));
@@ -261,6 +267,7 @@ const failed = checks.filter((c) => !c.ok);
 const summary = {
   distDir,
   url: appUrl,
+  browser: browserVersion,
   passed: checks.length - failed.length,
   total: checks.length,
   checks,

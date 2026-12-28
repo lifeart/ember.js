@@ -17,9 +17,14 @@ inputs:
     default: "false" # We don't want to use the cache. It causes false passes of CI when updating actions and workflows.
 
   install-playwright:
-    description: "Install the Playwright chromium browser (used by the GXT browser-test workflows). Default off so the many non-browser jobs are unaffected."
+    description: "Install Playwright browsers (used by the GXT browser-test workflows). Default off so the many non-browser jobs are unaffected."
     required: false
     default: "false"
+
+  playwright-browsers:
+    description: "The Playwright browsers to install when install-playwright is true, separated by spaces: chromium, firefox, webkit."
+    required: false
+    default: "chromium"
 
 runs:
   using: "composite"
@@ -52,5 +57,7 @@ runs:
 
     - name: Install Playwright browsers
       if: ${{ inputs.install-playwright == 'true' }}
-      run: pnpm exec playwright install --with-deps chromium
+      run: pnpm exec playwright install --with-deps ${PLAYWRIGHT_BROWSERS}
+      env:
+        PLAYWRIGHT_BROWSERS: ${{ inputs.playwright-browsers }}
       shell: bash

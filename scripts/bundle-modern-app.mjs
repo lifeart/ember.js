@@ -289,6 +289,7 @@ function bootCheck(variant) {
   const summary = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : null;
   return {
     ok: r.status === 0,
+    browser: summary?.browser ?? null,
     passed: summary?.passed ?? 0,
     total: summary?.total ?? 0,
     firstFailure: summary?.checks.find((c) => !c.ok) ?? null,

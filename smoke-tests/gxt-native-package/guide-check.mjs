@@ -8,9 +8,10 @@
 //      what the guide adds to it: engine/ and addons/ in this directory), a
 //      `guide:run` block is run by this script exactly as written (bash, in
 //      the directory the guide names), a `guide:serve` block is started
-//      exactly as written and the app it serves is checked in headless
-//      Chromium, a `guide:example` block is listed as not run; an `sh` block
-//      without a marker fails the check;
+//      exactly as written and the app it serves is checked in a headless
+//      browser of Playwright (Chromium, or the one `--browser` names), a
+//      `guide:example` block is listed as not run; an `sh` block without a
+//      marker fails the check;
 //   2. the tarball the guide's build command packs holds that same guide and
 //      that same starter app (starter/ in this directory);
 //   3. the starter app, created, installed, built, served and tested by the
@@ -130,7 +131,7 @@
 //      addons that apps most often have (npm; on Vite 8 and on Vite 7), and
 //      with the files of more-addons/ in this directory the starter app has
 //      a route for each of them, with one use of the addon. For each addon
-//      the page is driven in headless Chromium, from the production build
+//      the page is driven in the headless browser, from the production build
 //      and from the dev server, and what it shows is read: a task of
 //      ember-concurrency runs, drops and is cancelled; ember-power-select
 //      opens, filters and selects; ember-intl translates and formats in two
@@ -210,11 +211,17 @@
 //      pane names the libraries. What the guide says is different from an
 //      app on the Glimmer VM, or does not work, is checked as well: the
 //      names of a production build and the build that keeps them (its
-//      second Vite config), the Routes pane, the message of the console.
+//      second Vite config), the Routes pane, the message of the console;
+//  19. with `--browser firefox` or `--browser webkit`: all of the above but
+//      17 and 18, with every page driven in that browser of Playwright and
+//      not in its Chromium. The block of the guide's Tests section that
+//      names a browser runs the tests of the starter app in it (as written
+//      for Firefox, and with the other name for WebKit, as the guide says),
+//      and from then on the `test` script of every app runs in it as well.
 //
 //   node smoke-tests/gxt-native-package/guide-check.mjs [--static] [--clean]
-//     [--vite 7] [--starter] [--gxt <@lifeart/gxt tarball>]
-//     [--json <result file>]
+//     [--vite 7] [--starter] [--browser firefox|webkit]
+//     [--gxt <@lifeart/gxt tarball>] [--json <result file>]
 //
 //   --static  only the checks that run nothing (1, and the quoted messages)
 //   --vite    the Vite major the new app is checked on: 8 (the default, the
@@ -223,7 +230,16 @@
 //             Ember Inspector are not run.
 //   --starter only the starter app: 1 to 3 and 14 with npm, then 17 (not 18). This is
 //             the run on another Node version than the one of the full runs.
-//             The Yarn commands are run here only.
+//             The Yarn commands are run here only. With `--browser firefox`
+//             or `--browser webkit` it is the run of every pull request in
+//             that browser, without 17.
+//   --browser the browser of Playwright that every page of the run is driven
+//             in: chromium (the default), firefox or webkit. With another
+//             browser than Chromium, the block of the guide's Tests section
+//             that names a browser is run as well, the `test` script of every
+//             app then runs in that browser (TEST_BROWSER), and neither the
+//             Yarn commands nor Ember Inspector are run. The tests that testem
+//             runs (the apps of the app blueprint) stay in Chrome.
 //   --clean   remove the directory the guide builds into (../gxt-native) first;
 //             without it an existing directory fails the guide's own `mkdir`
 //   --gxt     the package was built against a @lifeart/gxt that is not the npm
@@ -251,6 +267,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
+import { browserName, launchBrowser } from '../../scripts/gxt-test-runner/browser.mjs';
 import { fetchInspector, inspect, INSPECTOR } from './inspector.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -1151,10 +1168,22 @@ const STARTER_ONLY = flag('--starter');
 if (STARTER_ONLY && VITE !== '8') throw new Error('--starter is for the Vite of the starter app');
 // How the dev server names the file of a pre-bundled `<a> > <b>` entry.
 const ROLLDOWN_NESTED = VITE === '8';
+// The browser of Playwright that the pages of this check are driven in.
+const BROWSER = browserName(opt('--browser'));
 const GXT_TGZ = opt('--gxt') && resolve(opt('--gxt'));
 const JSON_OUT = opt('--json') && resolve(opt('--json'));
 
 const log = (msg) => process.stdout.write(`[guide-check] ${msg}\n`);
+// Launches the browser of the run; the first launch reports its version.
+let browserReported = false;
+async function launch() {
+  const browser = await launchBrowser(BROWSER);
+  if (!browserReported) {
+    browserReported = true;
+    log(`the pages are driven in ${BROWSER} ${browser.version()}, the build of Playwright`);
+  }
+  return browser;
+}
 const checks = [];
 function check(name, ok, detail = '') {
   checks.push({ name, ok, detail });
@@ -1496,13 +1525,15 @@ function runBlock(id, cwd, dir = resolve(ROOT, cwd)) {
 }
 
 // Runs a `guide:run` block as runBlock does and returns what it printed, or
-// null when it failed.
-function runBlockOutput(id, cwd) {
+// null when it failed. `rewrite`: the block is run with a change that the
+// guide describes in its text (a function of the block's commands).
+function runBlockOutput(id, cwd, rewrite = null) {
   const block = guideBlock(id, 'run', cwd);
   const dir = resolve(ROOT, cwd);
-  log(`RUN ${id} (in ${dir}):\n${block.code.trimEnd()}`);
+  const code = rewrite ? rewrite(block.code) : block.code;
+  log(`RUN ${id}${rewrite ? ', with the change the guide describes' : ''} (in ${dir}):\n${code.trimEnd()}`);
   const t0 = Date.now();
-  const r = spawnSync('bash', ['-euo', 'pipefail', '-c', block.code], {
+  const r = spawnSync('bash', ['-euo', 'pipefail', '-c', code], {
     cwd: dir,
     encoding: 'utf8',
     timeout: 900_000,
@@ -1590,8 +1621,7 @@ async function checkApp(
   } = {}
 ) {
   // The checkout's own Playwright (the static checks need none).
-  const { chromium } = await import('playwright');
-  const browser = await chromium.launch();
+  const browser = await launch();
   const errors = [];
   const consoleErrors = [];
   const scripts = [];
@@ -1960,8 +1990,7 @@ async function checkApp(
 // `query`): the result that tests/index.js leaves in `window.testRun`, or
 // null when the run did not end, and what the page wrote to its console.
 async function testPageRun(url, query = '') {
-  const { chromium } = await import('playwright');
-  const browser = await chromium.launch();
+  const browser = await launch();
   const written = [];
   try {
     const page = await browser.newPage();
@@ -1998,8 +2027,7 @@ async function checkColdStart(label, dir, script, pages = COLD_PAGES) {
   for (const [what, path, ready] of pages) {
     rmSync(join(dir, 'node_modules/.vite'), { recursive: true, force: true });
     await serve(`${label}: a cold dev server, for ${what}`, script, dir, async (url, output) => {
-      const { chromium } = await import('playwright');
-      const browser = await chromium.launch();
+      const browser = await launch();
       try {
         const page = await browser.newPage();
         const outdated = [];
@@ -2103,8 +2131,7 @@ async function checkEdits(
   cases,
   { state, start, always = {}, testPage = null }
 ) {
-  const { chromium } = await import('playwright');
-  const browser = await chromium.launch();
+  const browser = await launch();
   const errors = [];
   const consoleErrors = [];
   const results = [];
@@ -2854,10 +2881,37 @@ await checkColdStart('dev server', appDir, guideBlock('dev', 'serve', APP_DIR).c
 
 // 4. Tests.
 runBlock('test', APP_DIR);
+// The same tests in another browser of Playwright: the block of the guide
+// names Firefox, and the guide says that `webkit` is the other name.
+if (BROWSER === 'chromium') {
+  log(
+    'NOT RUN here (it is with --browser firefox and --browser webkit): the tests of the starter app in another browser'
+  );
+} else {
+  const named = guideBlock('test-browser', 'run', APP_DIR).code.split('firefox').length - 1;
+  const output = runBlockOutput(
+    'test-browser',
+    APP_DIR,
+    BROWSER === 'firefox' ? null : (code) => code.replaceAll('firefox', BROWSER)
+  );
+  const tests =
+    testsIn(join(STARTER, 'tests/counter-test.gjs')) + testsIn(join(STARTER, 'tests/navigation-test.js'));
+  // What the block printed, also when it failed.
+  const printed = runBlockOutput.printed;
+  const run = testRunOf(printed, TEST_MODULES, tests);
+  check(
+    `tests: with TEST_BROWSER=${BROWSER}, \`npm test\` runs the ${tests} tests of the starter app in that browser, and they pass`,
+    named === 2 && output !== null && run.ok && printed.includes(` in ${BROWSER}: `),
+    `the block names the browser ${named} times; ${run.detail}`
+  );
+  // From here on the `test` script of every app runs in that browser too.
+  process.env.TEST_BROWSER = BROWSER;
+}
 
 // With --starter the run ends here, after the Yarn commands of the guide.
 if (STARTER_ONLY) {
   if (GXT_TGZ) log('NOT RUN: the Yarn commands of the guide (--gxt)');
+  else if (BROWSER !== 'chromium') log(`NOT RUN with --browser ${BROWSER}: the Yarn commands of the guide (they are run in Chromium)`);
   else await checkYarn();
   finish();
 }
@@ -2871,8 +2925,7 @@ log('NOT RUN here (it is with --starter): the Yarn commands of the guide');
 // note was saved; `failure` when the page did not get that far.
 const FORM_NOTE = { draft: 'Call Zoey', details: 'At noon' };
 async function formPage(url) {
-  const { chromium } = await import('playwright');
-  const browser = await chromium.launch();
+  const browser = await launch();
   const errors = [];
   const states = {};
   let failure = null;
@@ -3883,8 +3936,7 @@ function expectedMacrosReport(dir) {
 // `testPage`, the position of the container that the tests render into, as
 // the style sheets of the test page set it.
 async function macrosPage(url, { testPage = false } = {}) {
-  const { chromium } = await import('playwright');
-  const browser = await chromium.launch();
+  const browser = await launch();
   const errors = [];
   try {
     const page = await browser.newPage();
@@ -4076,8 +4128,7 @@ async function addonUseSteps(page, base, steps) {
 // browser loads a module of the app once; a use that keeps something in the
 // browser's storage (`storage`: a session) gets a context of its own.
 async function checkAddonUses(label, url, uses) {
-  const { chromium } = await import('playwright');
-  const browser = await chromium.launch();
+  const browser = await launch();
   try {
     const shared = await browser.newContext();
     for (const { addon, path, what, steps, storage = false } of uses) {
@@ -4921,8 +4972,7 @@ async function checkBlueprintApp(
   steps,
   { scriptsFrom = null, testPage = null, what = "the app renders what the blueprint's suite expects of it" } = {}
 ) {
-  const { chromium } = await import('playwright');
-  const browser = await chromium.launch();
+  const browser = await launch();
   const errors = [];
   const consoleErrors = [];
   const scripts = [];
@@ -5996,6 +6046,8 @@ async function checkInspector(label, url, extension, { development, named = deve
 
 if (VITE === '7') {
   log("NOT RUN with --vite 7: Ember Inspector (it is run on the starter's Vite 8)");
+} else if (BROWSER !== 'chromium') {
+  log(`NOT RUN with --browser ${BROWSER}: Ember Inspector (the extension is loaded into Chromium)`);
 } else {
   const t0 = Date.now();
   let extension;

@@ -22,12 +22,12 @@
  *      harness could not run)
  */
 
-import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync, readFileSync, existsSync, unlinkSync } from 'node:fs';
 import { spawn, execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { BROWSERS, browserName, launchBrowser } from './browser.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -252,6 +252,8 @@ function parseArgs(argv) {
     headful: false,
     verbose: false,
     list: false,
+    // chromium | firefox | webkit (browser.mjs); GXT_BROWSER when not given.
+    browser: null,
   };
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
@@ -306,6 +308,9 @@ function parseArgs(argv) {
       case '--headful':
         args.headful = true;
         break;
+      case '--browser':
+        args.browser = next();
+        break;
       case '--verbose':
         args.verbose = true;
         break;
@@ -323,6 +328,7 @@ function parseArgs(argv) {
   if (!args.smoke && !args.full && !args.filter && !args.list) {
     args.smoke = true; // default
   }
+  args.browser = browserName(args.browser);
   return args;
 }
 
@@ -340,12 +346,15 @@ function printHelp() {
   --test-timeout <ms>     QUnit.config.testTimeout (default 20000)
   --per-test-timeout <ms> Abort module if no QUnit progress for this long (default 30000)
   --gc-interval <n>       Call window.gc() at each module's first test and every Nth test
-                          after it (default 50; 0 = never). Requires --expose-gc.
+                          after it (default 50; 0 = never). Chromium only: the runner
+                          launches it with --expose-gc; the other browsers have no gc().
   --url <url>             Dev server URL (default http://localhost:5180/;
                           gxt native page: http://localhost:5181/native.html)
   --min-modules <n>       Discovery waits for more than n modules (default 50)
   --auto-serve            Spawn "pnpm vite --port 5180" and wait for it
   --headful               Show the browser
+  --browser <name>        ${BROWSERS.join(' | ')}: the Playwright browser to run in
+                          (default: GXT_BROWSER, or chromium)
   --list                  Only list modules that would run
   --verbose               Verbose logging
 `);
@@ -640,7 +649,7 @@ async function installCollectorInitScript(ctx, opts) {
                 // didn't take. Test still runs; just no relief valve.
                 if (!window.__gxtGcWarned) {
                   window.__gxtGcWarned = true;
-                  console.debug('[gxt-runner] window.gc() unavailable; --expose-gc not active');
+                  console.debug('[gxt-runner] window.gc() unavailable in this browser');
                 }
               }
             } catch (e) {
@@ -963,25 +972,31 @@ async function main() {
   }
 
   acquireLock();
-  const browser = await chromium.launch({
+  // The switches are Chromium's own: Firefox and WebKit are launched as
+  // Playwright launches them. Neither exposes a gc() to the page, so the
+  // collector's periodic GC does nothing there (it says so once, at debug
+  // level) and the tab replaced every 50 modules is what bounds memory.
+  const chromiumArgs = [
+    '--disable-gpu',
+    '--disable-dev-shm-usage',
+    '--disable-extensions',
+    '--disable-software-rasterizer',
+    '--no-sandbox',
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+    '--disable-features=TranslateUI,IsolateOrigins,site-per-process',
+    '--disable-audio-output',
+    // Expose window.gc() so cumulative test pages can release GXT pipeline
+    // pressure between tests. Without this, the render canary (which has a
+    // setTimeout(100ms)→assert(+200ms) race) hangs at 100% CPU after ~800
+    // cumulative tests because GXT revalidation can't keep up.
+    '--js-flags=--expose-gc',
+  ];
+  const browser = await launchBrowser(args.browser, {
     headless: !args.headful,
-    args: [
-      '--disable-gpu',
-      '--disable-dev-shm-usage',
-      '--disable-extensions',
-      '--disable-software-rasterizer',
-      '--no-sandbox',
-      '--disable-background-timer-throttling',
-      '--disable-renderer-backgrounding',
-      '--disable-features=TranslateUI,IsolateOrigins,site-per-process',
-      '--disable-audio-output',
-      // Expose window.gc() so cumulative test pages can release GXT pipeline
-      // pressure between tests. Without this, the render canary (which has a
-      // setTimeout(100ms)→assert(+200ms) race) hangs at 100% CPU after ~800
-      // cumulative tests because GXT revalidation can't keep up.
-      '--js-flags=--expose-gc',
-    ],
+    args: args.browser === 'chromium' ? chromiumArgs : [],
   });
+  process.stdout.write(`[runner] browser: ${args.browser} ${browser.version()}\n`);
   browserRef = browser;
   serverChildRef = serverChild;
   let hardExit = 0;
