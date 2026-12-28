@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-28T12:40:49.087Z",
-    "gxtVersion": "0.0.98",
-    "emberCommit": "8c4844d",
-    "totalTests": 9198,
-    "totalModules": 896,
+    "capturedAt": "2026-12-28T19:32:04.326Z",
+    "gxtVersion": "0.0.99",
+    "emberCommit": "1abb83a",
+    "totalTests": 10196,
+    "totalModules": 958,
     "quarantinedTests": 0,
-    "totalAssertions": 47750,
-    "totalAssertionsPassing": 47750
+    "totalAssertions": 57050,
+    "totalAssertionsPassing": 57050
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -3837,6 +3837,36 @@
       "assertionsPassing": 6,
       "failingTests": []
     },
+    "[integration] jit :: #each": {
+      "total": 25,
+      "passing": 25,
+      "assertionsTotal": 1842,
+      "assertionsPassing": 1842,
+      "failingTests": [],
+      "skippedTests": [
+        "When re-iterated via swap #1, the original references are updated",
+        "When re-iterated via swap #2, the original references are updated",
+        "When re-iterated via swap #3, the original references are updated",
+        "When re-iterated via swap #4, the original references are updated",
+        "When re-iterated via swap #5, the original references are updated",
+        "When re-iterated via swap #6, the original references are updated",
+        "When re-iterated via swap #7, the original references are updated",
+        "When re-iterated via swap #8, the original references are updated",
+        "When re-iterated via swap #9, the original references are updated"
+      ]
+    },
+    "[integration] jit :: #in-element": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 301,
+      "assertionsPassing": 301,
+      "failingTests": [],
+      "skippedTests": [
+        "It works with AST transforms",
+        "Changing to falsey",
+        "With pre-existing content"
+      ]
+    },
     "[integration] jit :: <math>": {
       "total": 4,
       "passing": 4,
@@ -3856,6 +3886,430 @@
       "passing": 48,
       "assertionsTotal": 519,
       "assertionsPassing": 519,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: -with-dynamic-vars and -get-dynamic-var": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable",
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable",
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable"
+      ]
+    },
+    "[integration] jit :: Components :: -with-dynamic-vars and -get-dynamic-var > [integration] Curly": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable"
+      ]
+    },
+    "[integration] jit :: Components :: -with-dynamic-vars and -get-dynamic-var > [integration] Dynamic": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable"
+      ]
+    },
+    "[integration] jit :: Components :: -with-dynamic-vars and -get-dynamic-var > [integration] Glimmer": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable"
+      ]
+    },
+    "[integration] jit :: Components :: Debugger": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 51,
+      "assertionsPassing": 51,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: Debugger > [integration] Glimmer": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: Debugger > [integration] TemplateOnly": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 27,
+      "assertionsPassing": 27,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: Glimmer": {
+      "total": 42,
+      "passing": 42,
+      "assertionsTotal": 180,
+      "assertionsPassing": 180,
+      "failingTests": [],
+      "skippedTests": [
+        "invoking dynamic component (path) via angle brackets does not support implicit `this` fallback",
+        "invoking dynamic component (path) via angle brackets does not work for string",
+        "throwing an error during rendering gives a readable error stack",
+        "throwing an error during component construction does not put result into a bad state with nested components",
+        "throwing an error during component construction does not put result into a bad state with multiple prior nodes"
+      ]
+    },
+    "[integration] jit :: Components :: Glimmer > [integration] Glimmer": {
+      "total": 38,
+      "passing": 38,
+      "assertionsTotal": 175,
+      "assertionsPassing": 175,
+      "failingTests": [],
+      "skippedTests": [
+        "invoking dynamic component (path) via angle brackets does not support implicit `this` fallback",
+        "invoking dynamic component (path) via angle brackets does not work for string"
+      ]
+    },
+    "[integration] jit :: Components :: Glimmer > [integration] TemplateOnly": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": [],
+      "skippedTests": [
+        "throwing an error during rendering gives a readable error stack",
+        "throwing an error during component construction does not put result into a bad state with nested components",
+        "throwing an error during component construction does not put result into a bad state with multiple prior nodes"
+      ]
+    },
+    "[integration] jit :: Components :: Invocation": {
+      "total": 19,
+      "passing": 19,
+      "assertionsTotal": 169,
+      "assertionsPassing": 169,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: Invocation > [integration] Curly": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 50,
+      "assertionsPassing": 50,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: Invocation > [integration] Dynamic": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 50,
+      "assertionsPassing": 50,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: Invocation > [integration] Glimmer": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 69,
+      "assertionsPassing": 69,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: Scope": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 48,
+      "assertionsPassing": 48,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: Scope > [integration] Curly": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: Scope > [integration] Dynamic": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: Scope > [integration] Glimmer": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: Shadowing": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 103,
+      "assertionsPassing": 103,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: Shadowing > [integration] Glimmer": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 103,
+      "assertionsPassing": 103,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: TemplateOnly": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: TemplateOnly > [integration] TemplateOnly": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: has-block": {
+      "total": 69,
+      "passing": 69,
+      "assertionsTotal": 544,
+      "assertionsPassing": 544,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: has-block > [integration] Curly": {
+      "total": 21,
+      "passing": 21,
+      "assertionsTotal": 168,
+      "assertionsPassing": 168,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: has-block > [integration] Dynamic": {
+      "total": 21,
+      "passing": 21,
+      "assertionsTotal": 168,
+      "assertionsPassing": 168,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: has-block > [integration] Glimmer": {
+      "total": 27,
+      "passing": 27,
+      "assertionsTotal": 208,
+      "assertionsPassing": 208,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: has-block-params": {
+      "total": 76,
+      "passing": 76,
+      "assertionsTotal": 604,
+      "assertionsPassing": 604,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: has-block-params > [integration] Curly": {
+      "total": 25,
+      "passing": 25,
+      "assertionsTotal": 200,
+      "assertionsPassing": 200,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: has-block-params > [integration] Dynamic": {
+      "total": 25,
+      "passing": 25,
+      "assertionsTotal": 200,
+      "assertionsPassing": 200,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: has-block-params > [integration] Glimmer": {
+      "total": 26,
+      "passing": 26,
+      "assertionsTotal": 204,
+      "assertionsPassing": 204,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: -with-dynamic-vars and -get-dynamic-var": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable",
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable"
+      ]
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: -with-dynamic-vars and -get-dynamic-var > [integration] Curly": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable"
+      ]
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: -with-dynamic-vars and -get-dynamic-var > [integration] Dynamic": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        "Can shadow existing dynamic variable",
+        "Can get and set dynamic variable with bound names",
+        "Can get and set dynamic variable"
+      ]
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: Invocation": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 100,
+      "assertionsPassing": 100,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: Invocation > [integration] Curly": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 50,
+      "assertionsPassing": 50,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: Invocation > [integration] Dynamic": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 50,
+      "assertionsPassing": 50,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: Scope": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 32,
+      "assertionsPassing": 32,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: Scope > [integration] Curly": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: Scope > [integration] Dynamic": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: has-block": {
+      "total": 42,
+      "passing": 42,
+      "assertionsTotal": 336,
+      "assertionsPassing": 336,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: has-block > [integration] Curly": {
+      "total": 21,
+      "passing": 21,
+      "assertionsTotal": 168,
+      "assertionsPassing": 168,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: has-block > [integration] Dynamic": {
+      "total": 21,
+      "passing": 21,
+      "assertionsTotal": 168,
+      "assertionsPassing": 168,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: has-block-params": {
+      "total": 50,
+      "passing": 50,
+      "assertionsTotal": 400,
+      "assertionsPassing": 400,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: has-block-params > [integration] Curly": {
+      "total": 25,
+      "passing": 25,
+      "assertionsTotal": 200,
+      "assertionsPassing": 200,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: has-block-params > [integration] Dynamic": {
+      "total": 25,
+      "passing": 25,
+      "assertionsTotal": 200,
+      "assertionsPassing": 200,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: yield": {
+      "total": 30,
+      "passing": 30,
+      "assertionsTotal": 260,
+      "assertionsPassing": 260,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: yield > [integration] Curly": {
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 130,
+      "assertionsPassing": 130,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: non-strict-mode-templates: yield > [integration] Dynamic": {
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 130,
+      "assertionsPassing": 130,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: yield": {
+      "total": 45,
+      "passing": 45,
+      "assertionsTotal": 390,
+      "assertionsPassing": 390,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: yield > [integration] Curly": {
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 130,
+      "assertionsPassing": 130,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: yield > [integration] Dynamic": {
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 130,
+      "assertionsPassing": 130,
+      "failingTests": []
+    },
+    "[integration] jit :: Components :: yield > [integration] Glimmer": {
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 130,
+      "assertionsPassing": 130,
       "failingTests": []
     },
     "[integration] jit :: Helper Managers": {
@@ -4506,6 +4960,73 @@
       "assertionsPassing": 10,
       "failingTests": []
     },
+    "[integration] jit :: strict mode: dynamic template values": {
+      "total": 45,
+      "passing": 45,
+      "assertionsTotal": 291,
+      "assertionsPassing": 291,
+      "failingTests": [],
+      "skippedTests": [
+        "Throws an error if a non-modifier is used as a modifier",
+        "Throws an error if a non-component is used as a component",
+        "Throws an error if a non-helper is used as a helper"
+      ]
+    },
+    "[integration] jit :: strict mode: general properties": {
+      "total": 17,
+      "passing": 17,
+      "assertionsTotal": 30,
+      "assertionsPassing": 30,
+      "failingTests": [],
+      "skippedTests": [
+        "Undefined references is an error",
+        "{{component}} throws an error if a string is used in strict (append position)",
+        "{{component}} throws an error if a string is used indirectly in strict (append position)",
+        "{{component.foo}} throws an error (append position)",
+        "{{component}} throws an error if a string is used indirectly in strict after first render (append position)",
+        "{{component}} throws an error if a string is used in strict (block position)",
+        "{{component}} throws an error if a string is used indirectly in strict (block position)",
+        "{{component}} throws an error if a string is used indirectly in strict after first render (block position)",
+        "{{component}} throws an error if a string is used in strict (expression position)",
+        "{{component}} throws an error if a string is used indirectly in strict (expression position)",
+        "{{component}} throws an error if a string is used indirectly in strict after first render (expression position)"
+      ]
+    },
+    "[integration] jit :: strict mode: static template values": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 53,
+      "assertionsPassing": 53,
+      "failingTests": [],
+      "skippedTests": [
+        "Can shadow keywords",
+        "Throws an error if component is not in scope",
+        "Throws an error if value in append position is not in scope",
+        "Throws an error if component or helper in append position is not in scope",
+        "Throws an error if a value in argument position is not in scope",
+        "Throws an error if a value in attribute position is not in scope",
+        "Throws an error if helper in argument position (with args) is not in scope",
+        "Throws an error if helper in attribute position (with args) is not in scope",
+        "Throws an error if helper in subexpression position is not in scope",
+        "Throws an error if modifier is not in scope",
+        "Throws an error if a non-component is used as a component",
+        "Throws an error if a non-helper is used as a helper"
+      ]
+    },
+    "[integration] jit :: trackedMap() (rendering)": {
+      "total": 22,
+      "passing": 22,
+      "assertionsTotal": 175,
+      "assertionsPassing": 175,
+      "failingTests": []
+    },
+    "[integration] jit :: trackedObject() (rendering)": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 70,
+      "assertionsPassing": 70,
+      "failingTests": []
+    },
     "[integration] jit :: trackedSet() (rendering)": {
       "total": 21,
       "passing": 21,
@@ -4543,6 +5064,13 @@
       "skippedTests": [
         "each with undefined item https://github.com/emberjs/ember.js/issues/20786"
       ]
+    },
+    "[integration] jit :: {{log}} keyword": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 39,
+      "assertionsPassing": 39,
+      "failingTests": []
     },
     "[integration] sanitized values: URL protocol": {
       "total": 5,
@@ -4922,6 +5450,13 @@
       "assertionsPassing": 29,
       "failingTests": []
     },
+    "gxt-native | a keyed list gets new objects with the same keys": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
     "gxt-native | attributes": {
       "total": 14,
       "passing": 14,
@@ -4990,6 +5525,13 @@
       "passing": 22,
       "assertionsTotal": 74,
       "assertionsPassing": 74,
+      "failingTests": []
+    },
+    "gxt-native | keyword helpers in a build-time strict template": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
       "failingTests": []
     },
     "gxt-native | keywords in an each row": {

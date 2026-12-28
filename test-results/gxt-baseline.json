@@ -1,9 +1,9 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-28T09:27:00.341Z",
-    "gxtVersion": "0.0.98",
-    "emberCommit": "b4bd86e",
+    "capturedAt": "2026-12-28T19:31:44.366Z",
+    "gxtVersion": "0.0.99",
+    "emberCommit": "1abb83a",
     "totalTests": 15553,
     "totalModules": 1475,
     "quarantinedTests": 0,
