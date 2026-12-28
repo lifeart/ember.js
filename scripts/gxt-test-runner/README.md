@@ -79,6 +79,21 @@ node scripts/gxt-test-runner/merge-runs.mjs --shards 4 --out-dir test-results \
 `merge-runs.mjs` fails when a shard is missing, when the shards ran
 different code or when a module ran in two shards.
 
+### Another browser
+
+```bash
+node scripts/gxt-test-runner/runner.mjs --full --browser firefox
+```
+
+`--browser` (or `GXT_BROWSER`) names the Playwright browser of the run:
+`chromium` (the default), `firefox` or `webkit`; install it first
+(`pnpm exec playwright install firefox`). The runner prints the version it
+launched. The launch switches and the periodic `gc()` of the page are
+Chromium's: Firefox and WebKit are launched as Playwright launches them and
+expose no `gc()`. The baselines are captured in Chromium. The native suite
+passes with the same result in the other two, so the nightly workflow gates it
+there against the same `test-results/native-baseline.json`.
+
 ### Baseline gating
 
 ```bash
@@ -128,6 +143,11 @@ git add test-results/gxt-baseline.json
   `GXT full suite` job merges them with `merge-runs.mjs`, gates the merged run
   without `--subset` (so every baseline module must have run in some shard),
   and uploads the merged files as `gxt-full-run` / `gxt-candidate-baseline`.
+  On the schedule, and on a manual run with its `other-browsers` input, it
+  also runs the native suite in Firefox and in WebKit (`--browser`, 4 shards
+  each, merged and gated per browser against
+  `test-results/native-baseline.json`; artifacts `gxt-native-suite-firefox`
+  and `gxt-native-suite-webkit`).
 - `.github/workflows/gxt-native.yml` — every PR: the native suite
   (`--url http://localhost:5181/native.html`, `EMBER_RENDER_BACKEND=gxt-native`)
   against `test-results/native-baseline.json`, in 4 shards merged the same way

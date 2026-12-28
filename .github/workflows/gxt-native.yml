@@ -6,7 +6,9 @@ name: GXT native
 # packages it, follows the package's guide, and runs its test suite. The
 # modern-app job also boots the same app on the compat build
 # (EMBER_RENDER_BACKEND=gxt). Everything resolves the @lifeart/gxt pinned in
-# package.json devDependencies (one copy in the install).
+# package.json devDependencies (one copy in the install). The browser is the
+# Chromium of Playwright; the `other-browsers` jobs boot the apps and follow
+# the guide for the starter app in its Firefox and its WebKit.
 
 on:
   push:
@@ -290,6 +292,87 @@ jobs:
         with:
           name: gxt-native-package-guide-${{ matrix.id }}
           path: ${{ runner.temp }}/guide-check.json
+          if-no-files-found: ignore
+
+  # Firefox and WebKit, as Playwright bundles them: a patched build of Firefox,
+  # and the engine of Safari built for Linux. Neither is the browser that
+  # people install. Every other job of this workflow drives its pages in the
+  # Chromium of Playwright. One job per browser: the four modern apps (strict,
+  # loose, lists, mount) are built against the gxt-native dist and against the
+  # classic one and boot-checked in that browser (render, tracked updates,
+  # lists, the mounted engine, navigation; the classic build is the control
+  # that tells a defect of the browser or of the app from one of the build),
+  # and the package guide is followed for the starter app with npm in it
+  # (guide-check.mjs --starter --browser): the production build, the dev
+  # server, the edits of a file while the dev server runs and a dev server
+  # that starts cold are driven in that browser, and the app's tests run in
+  # it, on the test page of the dev server and by the block of the guide's
+  # Tests section that names a browser (`TEST_BROWSER=firefox npm test`; with
+  # `webkit` in the WebKit job, as the guide says). The whole test suite and
+  # the whole guide run in these two browsers in the nightly workflow
+  # (gxt-full.yml).
+  other-browsers:
+    name: gxt-native in ${{ matrix.name }} (modern apps + starter app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: firefox
+            name: Firefox
+          - browser: webkit
+            name: WebKit
+    env:
+      GXT_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      # Chromium as well: the guide's `npm test` runs in it, as written.
+      - uses: ./.github/actions/setup
+        with:
+          install-playwright: 'true'
+          playwright-browsers: chromium ${{ matrix.browser }}
+      # boot-check.mjs drives the browser that GXT_BROWSER names.
+      - name: Modern app from dist, strict (build dists, boot-check in ${{ matrix.name }})
+        run: |
+          node scripts/bundle-modern-app.mjs --from-dist --build-dists --boot \
+            --json "$RUNNER_TEMP/modern-app-strict.json"
+      - name: Modern app from dist, loose (boot-check in ${{ matrix.name }})
+        run: |
+          node scripts/bundle-modern-app.mjs --from-dist --flavor loose --boot \
+            --json "$RUNNER_TEMP/modern-app-loose.json"
+      - name: Modern app from dist, lists (boot-check in ${{ matrix.name }})
+        run: |
+          node scripts/bundle-modern-app.mjs --from-dist --flavor lists --boot \
+            --json "$RUNNER_TEMP/modern-app-lists.json"
+      - name: Modern app from dist, mount (boot-check in ${{ matrix.name }})
+        run: |
+          node scripts/bundle-modern-app.mjs --from-dist --flavor mount --boot \
+            --json "$RUNNER_TEMP/modern-app-mount.json"
+      - name: Boot-check gate (job summary)
+        run: |
+          node scripts/bundle-modern-app-gate.mjs \
+            "$RUNNER_TEMP/modern-app-strict.json" "$RUNNER_TEMP/modern-app-loose.json" \
+            "$RUNNER_TEMP/modern-app-lists.json" "$RUNNER_TEMP/modern-app-mount.json"
+      - name: Follow the guide for the starter app in ${{ matrix.name }} (build the tarball; new app with npm; build, preview, dev, test)
+        run: |
+          node smoke-tests/gxt-native-package/guide-check.mjs \
+            --starter --browser "$GXT_BROWSER" \
+            --json "$RUNNER_TEMP/guide-check.json"
+      - name: Upload run artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gxt-native-other-browsers-${{ matrix.browser }}
+          path: |
+            ${{ runner.temp }}/modern-app-strict.json
+            ${{ runner.temp }}/modern-app-loose.json
+            ${{ runner.temp }}/modern-app-lists.json
+            ${{ runner.temp }}/modern-app-mount.json
+            smoke-tests/modern-app/dist/*-boot.json
+            ${{ runner.temp }}/guide-check.json
           if-no-files-found: ignore
 
   # The suite runs in 4 shards in parallel (runner.mjs --shard i/4: every 4th
