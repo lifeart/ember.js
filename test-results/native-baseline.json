@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-28T09:27:15.292Z",
+    "capturedAt": "2026-12-28T12:40:49.087Z",
     "gxtVersion": "0.0.98",
-    "emberCommit": "b4bd86e",
-    "totalTests": 8465,
-    "totalModules": 797,
+    "emberCommit": "8c4844d",
+    "totalTests": 9198,
+    "totalModules": 896,
     "quarantinedTests": 0,
-    "totalAssertions": 42983,
-    "totalAssertionsPassing": 42983
+    "totalAssertions": 47750,
+    "totalAssertionsPassing": 47750
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -3837,6 +3837,720 @@
       "assertionsPassing": 6,
       "failingTests": []
     },
+    "[integration] jit :: <math>": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 28,
+      "assertionsPassing": 28,
+      "failingTests": []
+    },
+    "[integration] jit :: <rendering>": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "[integration] jit :: Attributes": {
+      "total": 48,
+      "passing": 48,
+      "assertionsTotal": 519,
+      "assertionsPassing": 519,
+      "failingTests": []
+    },
+    "[integration] jit :: Helper Managers": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 63,
+      "assertionsPassing": 63,
+      "failingTests": []
+    },
+    "[integration] jit :: Inherited from Handlebars (legacy behavior): raw blocks": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": []
+    },
+    "[integration] jit :: Inherited from Handlebars (legacy behavior): {{&foo}}": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "[integration] jit :: Inherited from Handlebars (legacy behavior): {{^foo}} with {{else}}": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: Inherited from Handlebars (legacy behavior): {{^}} as {{else}}": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: Updating Element Modifier": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 27,
+      "assertionsPassing": 27,
+      "failingTests": []
+    },
+    "[integration] jit :: [components] appendable components": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 57,
+      "assertionsPassing": 57,
+      "failingTests": []
+    },
+    "[integration] jit :: [components] closure components": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: [components] dynamic components": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "[integration] jit :: [components] glimmer components": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
+      "failingTests": []
+    },
+    "[integration] jit :: [components] scope": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "[integration] jit :: [components] teardown": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 42,
+      "assertionsPassing": 42,
+      "failingTests": []
+    },
+    "[integration] jit :: [emberjs/ember.js#15675] Template <input type=\"range\" value={{this.value}} min={{this.min}} max={{this.max}} />": {
+      "total": 53,
+      "passing": 53,
+      "assertionsTotal": 534,
+      "assertionsPassing": 534,
+      "failingTests": []
+    },
+    "[integration] jit :: [owner]": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": [],
+      "skippedTests": [
+        "owner can be changed by a component with the hasSubOwner capability"
+      ]
+    },
+    "[integration] jit :: a[href] attribute": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 66,
+      "assertionsPassing": 66,
+      "failingTests": []
+    },
+    "[integration] jit :: area[href] attribute": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 66,
+      "assertionsPassing": 66,
+      "failingTests": []
+    },
+    "[integration] jit :: argument-less helper paren-less invoke": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": [],
+      "skippedTests": [
+        "invoking an argument-less helper without parens in named argument position is a syntax error"
+      ]
+    },
+    "[integration] jit :: button[formaction] attribute": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 66,
+      "assertionsPassing": 66,
+      "failingTests": []
+    },
+    "[integration] jit :: duplicate attributes and named arguments": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": [],
+      "skippedTests": [
+        "a duplicate attribute is a syntax error",
+        "a duplicate component argument is a syntax error",
+        "a duplicate named argument in a mustache, block, sub-expression or modifier is a syntax error"
+      ]
+    },
+    "[integration] jit :: dynamic helpers in resolution mode": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "[integration] jit :: dynamic modifiers in resolution mode": {
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 76,
+      "assertionsPassing": 76,
+      "failingTests": [],
+      "skippedTests": [
+        "Cannot invoke a modifier definition based on this fallback lookup in resolution mode"
+      ]
+    },
+    "[integration] jit :: img[src] attribute": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 66,
+      "assertionsPassing": 66,
+      "failingTests": []
+    },
+    "[integration] jit :: input[formaction] attribute": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 66,
+      "assertionsPassing": 66,
+      "failingTests": []
+    },
+    "[integration] jit :: integration - GlimmerComponent - [emberjs/ember.js#15675] ...attributes <input type=\"range\" value=\"%x\" min=\"-5\" max=\"50\" />": {
+      "total": 53,
+      "passing": 53,
+      "assertionsTotal": 534,
+      "assertionsPassing": 534,
+      "failingTests": []
+    },
+    "[integration] jit :: integration - GlimmerComponent - [emberjs/ember.js#15675] ...attributes first <input type=\"range\" value=\"%x\" min=\"-5\" max=\"50\" />": {
+      "total": 53,
+      "passing": 53,
+      "assertionsTotal": 534,
+      "assertionsPassing": 534,
+      "failingTests": []
+    },
+    "[integration] jit :: integration - GlimmerComponent - [emberjs/ember.js#15675] ...attributes last <input type=\"range\" value=\"%x\" min=\"-5\" max=\"50\" />": {
+      "total": 53,
+      "passing": 53,
+      "assertionsTotal": 534,
+      "assertionsPassing": 534,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: and": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 25,
+      "assertionsPassing": 25,
+      "failingTests": [],
+      "skippedTests": [
+        "throws if called with less than two arguments"
+      ]
+    },
+    "[integration] jit :: keyword helper: and (runtime)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: array": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: array (runtime)": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: element": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: element (runtime)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: eq": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": [],
+      "skippedTests": [
+        "throws if not called with exactly two arguments"
+      ]
+    },
+    "[integration] jit :: keyword helper: eq (runtime)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: fn": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: fn (runtime)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: gt": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: gt (runtime)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: gte": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: gte (runtime)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: hash": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: hash (runtime)": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 24,
+      "assertionsPassing": 24,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: lt": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: lt (runtime)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: lte": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: lte (runtime)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: neq": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: neq (runtime)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: not": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": [],
+      "skippedTests": [
+        "throws if called with more than one argument"
+      ]
+    },
+    "[integration] jit :: keyword helper: not (runtime)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword helper: or": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 28,
+      "assertionsPassing": 28,
+      "failingTests": [],
+      "skippedTests": [
+        "throws if called with less than two arguments"
+      ]
+    },
+    "[integration] jit :: keyword helper: or (runtime)": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword modifier: on": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "[integration] jit :: keyword modifier: on (runtime)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: loose mode: lexical scope": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: modifiers": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 54,
+      "assertionsPassing": 54,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: Attributes": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: Inherited from Handlebars (legacy behavior): raw blocks": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: Inherited from Handlebars (legacy behavior): {{&foo}}": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: Inherited from Handlebars (legacy behavior): {{^foo}} with {{else}}": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: Inherited from Handlebars (legacy behavior): {{^}} as {{else}}": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: Updating": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: [components] dynamic components": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: [owner]": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `component` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `debugger` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `each-in` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `each` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `has-block-params` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `has-block` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `helper` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `if` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `in-element` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `let` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `log` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `modifier` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `mount` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `mut` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `outlet` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `readonly` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `unbound` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `unless` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: `yield` keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: argument-less helper paren-less invoke": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": [],
+      "skippedTests": [
+        "invoking an argument-less helper without parens in named argument position is a syntax error"
+      ]
+    },
+    "[integration] jit :: non-strict-mode-templates: dynamic helpers in resolution mode": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: dynamic modifiers in resolution mode": {
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 76,
+      "assertionsPassing": 76,
+      "failingTests": [],
+      "skippedTests": [
+        "Cannot invoke a modifier definition based on this fallback lookup in resolution mode"
+      ]
+    },
+    "[integration] jit :: non-strict-mode-templates: loose mode: lexical scope": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "[integration] jit :: non-strict-mode-templates: strict mode: general properties": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "[integration] jit :: trackedSet() (rendering)": {
+      "total": 21,
+      "passing": 21,
+      "assertionsTotal": 170,
+      "assertionsPassing": 170,
+      "failingTests": []
+    },
+    "[integration] jit :: trackedValue() (rendering)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 28,
+      "assertionsPassing": 28,
+      "failingTests": []
+    },
+    "[integration] jit :: trackedWeakMap() (rendering)": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 84,
+      "assertionsPassing": 84,
+      "failingTests": []
+    },
+    "[integration] jit :: trackedWeakSet() (rendering)": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 63,
+      "assertionsPassing": 63,
+      "failingTests": []
+    },
+    "[integration] jit :: {{#each}} keyword": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        "each with undefined item https://github.com/emberjs/ember.js/issues/20786"
+      ]
+    },
+    "[integration] sanitized values: URL protocol": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 107,
+      "assertionsPassing": 107,
+      "failingTests": []
+    },
     "addObserver": {
       "total": 12,
       "passing": 12,
@@ -4446,6 +5160,20 @@
         " @test works with native decorators",
         " @test uses the decorated property key if not provided"
       ]
+    },
+    "integration - Render Tests: I-N-U-R": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "integration - Render Tests: buildComponent": {
+      "total": 27,
+      "passing": 27,
+      "assertionsTotal": 79,
+      "assertionsPassing": 79,
+      "failingTests": []
     },
     "internal-test-helpers": {
       "total": 1,
