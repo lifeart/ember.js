@@ -327,6 +327,13 @@ const textsOf = (selector) =>
 // (addonUseSteps). `plain`: not a v2 addon. `transitive`: the v2 addons it
 // brings that the app does not list. `storage`: the use keeps something in
 // the browser's storage.
+//
+// Three uses have a step that must happen while the page waits: a second
+// click while a task of ember-concurrency runs, a message of ember-cli-flash
+// read before its timeout, a component removed before its timer of
+// ember-lifeline. The page waits one second in each. Two clicks and a read
+// take Playwright about 100 ms in Chromium and in WebKit and up to 250 ms in
+// Firefox, on a machine that does nothing else.
 const MORE_ADDON_USES = [
   {
     addon: 'ember-concurrency',
@@ -340,7 +347,7 @@ const MORE_ADDON_USES = [
       ['text', '[data-test-state]', 'saving'],
       ['text', '[data-test-result]', 'saved 2'],
       ['text', '[data-test-state]', 'idle'],
-      ['still', '[data-test-result]', 'saved 2', 500],
+      ['still', '[data-test-result]', 'saved 2', 1300],
       ['click', '[data-test-stop]'],
       ['count', '[data-test-ticker]', 0],
       ['frozen', '[data-test-ticks]', 200],
@@ -672,7 +679,7 @@ const MORE_ADDON_USES = [
       ['click', '[data-test-start-removed]'],
       ['click', '[data-test-remove]'],
       ['count', '[data-test-timer]', 1],
-      ['still', '[data-test-removed]', 'pending', 600],
+      ['still', '[data-test-removed]', 'pending', 1300],
     ],
   },
   {
@@ -4059,8 +4066,13 @@ async function addonUseSteps(page, base, steps) {
       (s) => document.querySelector(s)?.textContent.replace(/\s+/g, ' ').trim() ?? null,
       selector
     );
+  // How long each step took, for the report of a step that failed: some
+  // steps must fit into a time that the page sets (a second click while a
+  // task runs).
+  const took = [];
   for (const [index, step] of steps.entries()) {
     const [kind, a, b, c] = step;
+    const begun = Date.now();
     let failure = null;
     try {
       if (kind === 'text') {
@@ -4118,7 +4130,10 @@ async function addonUseSteps(page, base, steps) {
       if (error.name !== 'TimeoutError') throw error;
       failure = 'the element is not in the page';
     }
-    if (failure !== null) return `step ${index + 1} of ${steps.length}, ${JSON.stringify(step)}: ${failure}`;
+    took.push(Date.now() - begun);
+    if (failure !== null) {
+      return `step ${index + 1} of ${steps.length}, ${JSON.stringify(step)}: ${failure}; the steps took ${took.join(', ')} ms`;
+    }
   }
   return null;
 }

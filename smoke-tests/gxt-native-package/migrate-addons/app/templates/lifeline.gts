@@ -8,11 +8,11 @@ interface TimerSignature {
   Args: { onDone: () => void };
 }
 
-// Calls back 300 ms after it was rendered, unless it is gone by then.
+// Calls back a second after it was rendered, unless it is gone by then.
 class Timer extends Component<TimerSignature> {
   constructor(owner: Owner, args: TimerSignature['Args']) {
     super(owner, args);
-    runTask(this, () => this.args.onDone(), 300);
+    runTask(this, () => this.args.onDone(), 1000);
   }
 
   <template>

@@ -36,7 +36,7 @@ export class Concurrency extends Component {
 
   // `drop`: a click while the task runs starts no second run.
   save = task({ drop: true }, async (amount: number) => {
-    await timeout(300);
+    await timeout(1000);
     this.saved += amount;
     return `saved ${this.saved}`;
   });

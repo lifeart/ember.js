@@ -12,7 +12,7 @@ export class Notices extends Component {
   };
 
   warn = () => {
-    this.flashMessages.warning('Careful', { timeout: 300 });
+    this.flashMessages.warning('Careful', { timeout: 1000 });
   };
 
   <template>

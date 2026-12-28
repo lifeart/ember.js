@@ -3,11 +3,11 @@ import { tracked } from '@glimmer/tracking';
 import { on } from '@ember/modifier';
 import { runTask } from 'ember-lifeline';
 
-// Calls back 300 ms after it was rendered, unless it is gone by then.
+// Calls back a second after it was rendered, unless it is gone by then.
 class Timer extends Component {
   constructor(owner, args) {
     super(owner, args);
-    runTask(this, () => this.args.onDone(), 300);
+    runTask(this, () => this.args.onDone(), 1000);
   }
 
   <template>
