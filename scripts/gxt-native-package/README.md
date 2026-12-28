@@ -27,7 +27,8 @@ The package is not on npm. Its dependencies are: `@lifeart/gxt`
 ### Build it
 
 You need a checkout of ember.js that has
-`scripts/build-gxt-native-package.mjs`, Node 20.19 or newer, and pnpm 10 (the
+`scripts/build-gxt-native-package.mjs`, a Node version that the repository's
+`package.json` allows (`engines`), and pnpm 10 (the
 `packageManager` field of the repository's `package.json` names the exact
 version). In the checkout:
 
@@ -465,7 +466,9 @@ Vite 8 only.
 
 ### Node, Vite and browsers
 
-Node: 20.19 or newer, which is what Vite 7 and Vite 8 ask for. The package
+Node: 20.19 or newer of Node 20, 22.13 or newer of Node 22, or Node 24 or
+newer. That is the `engines` field of the package, which is ember-source's;
+Vite 7 and Vite 8 ask for 20.19 or 22.12. The package
 checks run all of this guide on Node 20, and the starter app on Node 24: with
 npm (install, production build, dev server, tests), and with Yarn. What the
 checks run on Node 20 passes on Node 22 and on Node 24 too, and the Yarn
