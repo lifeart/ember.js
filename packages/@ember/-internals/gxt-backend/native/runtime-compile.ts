@@ -44,6 +44,7 @@ import Input from './input';
 import { $_mut, $_mutGet, $_readonly, $_set, $_setGet, $_unbound } from './keywords';
 import { setComponentTemplate } from './manager-api';
 import { $_mount } from './mount';
+import { gt, gte, lt, lte, neq } from './runtime-helpers';
 import {
   factoryForTemplate,
   markLooseTemplate,
@@ -210,6 +211,37 @@ function looseScope(source: string, scope: Record<string, unknown>): Record<stri
   return result;
 }
 
+// Ember's keyword helpers that the gxt compiler has no built-in for. A
+// strict-mode template calls them without importing them: Ember's template
+// compiler gives it the helper as a value of its scope (`auto-import-builtins`),
+// and so does this one, unless the scope has the name. A loose-mode template
+// finds them by name (native/resolver.ts).
+const STRICT_KEYWORDS: Readonly<Record<string, unknown>> = { neq, gt, gte, lt, lte };
+const STRICT_KEYWORD = /\b(?:neq|gte?|lte?)\b/;
+
+// The keyword helpers a strict-mode template `source` gets: the ones whose
+// names `isBound` does not report as names of the template's scope.
+function strictKeywords(
+  source: string,
+  isBound: (name: string) => boolean
+): Record<string, unknown> {
+  const keywords: Record<string, unknown> = {};
+  if (!STRICT_KEYWORD.test(source)) return keywords;
+  for (const name of Object.keys(STRICT_KEYWORDS)) {
+    if (!isBound(name)) keywords[name] = STRICT_KEYWORDS[name];
+  }
+  return keywords;
+}
+
+// The scope of the strict-mode template `source`: `scope` and the keyword
+// helpers (see STRICT_KEYWORDS), unless `scope` has the name.
+function strictScope(source: string, scope: Record<string, unknown>): Record<string, unknown> {
+  const keywords = strictKeywords(source, (name) =>
+    Object.prototype.hasOwnProperty.call(scope, name)
+  );
+  return Object.keys(keywords).length === 0 ? scope : { ...keywords, ...scope };
+}
+
 /**
  * `internal-test-helpers/lib/compile`: compile a template string to a native
  * TemplateFactory. Loose by default (`strictMode: false`, the classic test
@@ -222,7 +254,9 @@ export default function compile(
 ): NativeTemplateFactory {
   const moduleName = options.moduleName ?? options.meta?.moduleName ?? '(unknown template module)';
   const strictMode = options.strictMode === true;
-  const scope = strictMode ? scopeValues : looseScope(templateSource, scopeValues);
+  const scope = strictMode
+    ? strictScope(templateSource, scopeValues)
+    : looseScope(templateSource, scopeValues);
   const template = compileToFunction(templateSource, {
     moduleName,
     bindings: Object.keys(scope),
@@ -257,12 +291,18 @@ function evalScope(userEval: (source: string) => unknown): (name: string) => boo
   };
 }
 
-function evaluateWithEval(userEval: (source: string) => unknown): Evaluator {
+// `bound`: values the template gets besides the caller's scope, by name.
+function evaluateWithEval(
+  userEval: (source: string) => unknown,
+  bound: Record<string, unknown>
+): Evaluator {
+  const boundNames = Object.keys(bound);
+  const boundValues = boundNames.map((name) => bound[name]);
   return (source, names, values) => {
     const make = userEval(
-      `(function (${names.join(', ')}) { "use strict"; return ${source}; })`
+      `(function (${[...names, ...boundNames].join(', ')}) { "use strict"; return ${source}; })`
     ) as (...args: unknown[]) => GxtTemplate;
-    return make(...values);
+    return make(...values, ...boundValues);
   };
 }
 
@@ -278,12 +318,14 @@ export function template(templateString: string, options: TemplateOptions = {}):
   let explicitThis: { value: unknown } | null = null;
   const strictMode = options.strictMode !== false;
   if (typeof options.eval === 'function') {
+    const lexicalScope = evalScope(options.eval);
+    const keywords = strictMode ? strictKeywords(templateString, lexicalScope) : {};
     compiled = compileToFunction(templateString, {
       moduleName,
-      bindings: [],
-      lexicalScope: evalScope(options.eval),
+      bindings: Object.keys(keywords),
+      lexicalScope,
       strictMode,
-      evaluate: evaluateWithEval(options.eval),
+      evaluate: evaluateWithEval(options.eval, keywords),
     });
   } else {
     let scope: Record<string, unknown> = Object.assign({}, options.scope?.());
@@ -292,7 +334,7 @@ export function template(templateString: string, options: TemplateOptions = {}):
       explicitThis = { value: scope['this'] };
       delete scope['this'];
     }
-    if (!strictMode) scope = looseScope(templateString, scope);
+    scope = strictMode ? strictScope(templateString, scope) : looseScope(templateString, scope);
     compiled = compileToFunction(templateString, {
       moduleName,
       bindings: Object.keys(scope),
