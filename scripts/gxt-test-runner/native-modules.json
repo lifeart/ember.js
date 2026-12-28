@@ -334,7 +334,8 @@
     "packages/ember/tests/non-strict-mode-templates/@glimmer-workspace/integration-tests/owner-test.ts",
     "packages/ember/tests/non-strict-mode-templates/@glimmer-workspace/integration-tests/strict-mode-test.ts",
     "packages/ember/tests/non-strict-mode-templates/@glimmer-workspace/integration-tests/syntax/*-test.ts",
-    "packages/ember/tests/non-strict-mode-templates/@glimmer-workspace/integration-tests/updating-test.ts"
+    "packages/ember/tests/non-strict-mode-templates/@glimmer-workspace/integration-tests/updating-test.ts",
+    "packages/ember/tests/non-strict-mode-templates/@glimmer-workspace/integration-tests/jit-suites-test.ts"
   ],
   "excluded": {
     "packages/@glimmer-workspace/integration-tests/test/chaos-rehydration-test.ts": "Rehydration: the gxt-native build renders from scratch (no rehydrating builder).",
