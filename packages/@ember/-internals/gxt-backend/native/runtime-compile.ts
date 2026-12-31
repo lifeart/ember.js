@@ -40,6 +40,7 @@ import { $SELF, $_tpl } from '@lifeart/gxt';
 import { compileTemplateSource, type TemplateSource } from '@lifeart/gxt/runtime-compiler';
 // The ONE flag constant shared with the AOT vite plugin (vite.config.mjs).
 import { NATIVE_DEBUG_FLAGS, NATIVE_FLAGS } from '../../../../../scripts/gxt-alias-map.mjs';
+import LinkTo from '@ember/-internals/glimmer/lib/components/link-to';
 import Input from './input';
 import { $_mut, $_mutGet, $_readonly, $_set, $_setGet, $_unbound } from './keywords';
 import { setComponentTemplate } from './manager-api';
@@ -191,12 +192,13 @@ function evaluateWithScope(scope: Record<string, unknown>): Evaluator {
 }
 
 // Ember's built-in components that a loose-mode template names without
-// importing them. Nothing registers them by name (an app that uses neither
-// ships neither), so a loose template that has the tag gets the component as
-// a value of its scope, as a strict-mode template that imports it has it.
+// importing them. Nothing registers them by name (an app ships only the ones
+// it uses), so a loose template that has the tag gets the component as a
+// value of its scope, as a strict-mode template that imports it has it.
 const BUILT_INS: ReadonlyArray<readonly [name: string, tag: RegExp, definition: object]> = [
   ['Input', /<Input[\s/>]/, Input],
   ['Textarea', /<Textarea[\s/>]/, Textarea],
+  ['LinkTo', /<LinkTo[\s/>]/, LinkTo],
 ];
 
 // The scope of the loose-mode template `source`: `scope` and the built-in

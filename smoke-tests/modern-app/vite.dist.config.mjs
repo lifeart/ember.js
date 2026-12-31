@@ -32,6 +32,10 @@ import { babel } from '@rollup/plugin-babel';
 import { templateTag } from '@embroider/vite';
 import { compiler } from '@lifeart/gxt/compiler';
 import { NATIVE_COMPILER_OPTIONS, NATIVE_FLAGS } from '../../scripts/gxt-alias-map.mjs';
+import {
+  mayNameBuiltIns,
+  transformLooseBuiltIns,
+} from '../../scripts/gxt-native-package/loose-built-ins.mjs';
 import { EMBER_ROOT, bundleStats, strictResolverEntry } from './harness-shared.mjs';
 
 const APP_DIR = join(EMBER_ROOT, 'smoke-tests/modern-app');
@@ -78,6 +82,34 @@ function emberDistResolver(distDir, mode) {
 }
 
 const pkgDir = (name) => realpathSync(join(EMBER_ROOT, 'node_modules', name));
+
+// As the package's Vite preset gives a loose-mode template the built-in
+// components it names (`<LinkTo>`, `<Input>`, `<Textarea>`): the gxt-native
+// build registers none of them by name, and a `precompileTemplate()` call
+// whose template has the tag gets the component in its scope, before the gxt
+// compiler compiles the call (scripts/gxt-native-package/loose-built-ins.mjs).
+function looseBuiltIns(include) {
+  const babelCore = require('@babel/core');
+  // @glimmer/syntax as the gxt compiler loads it (a dependency of @lifeart/gxt).
+  let syntax = null;
+  const gxtSyntax = () =>
+    (syntax ??= createRequire(join(pkgDir('@lifeart/gxt'), 'dist/gxt.compiler.es.js'))(
+      '@glimmer/syntax'
+    ));
+  const prefixes = include.map((pattern) => pattern.replace(/\*\*$/, ''));
+  return {
+    name: 'modern-app-loose-built-ins',
+    enforce: 'pre',
+    transform(code, id) {
+      const file = id.split('?')[0];
+      if (!/\.(js|ts)$/.test(file) || !prefixes.some((prefix) => file.startsWith(prefix))) {
+        return null;
+      }
+      if (!mayNameBuiltIns(code)) return null;
+      return transformLooseBuiltIns(babelCore, code, file, gxtSyntax);
+    },
+  };
+}
 
 /**
  * The from-dist vite config for one app dir (used by the default export below).
@@ -152,6 +184,7 @@ export function distAppConfig({ mode, appDir, input, outDir, statsDir, flavor, d
         : // As the package's Vite preset compiles them (decorators in .gjs
           // import decorator-transforms' runtime under the native flags).
           [
+            looseBuiltIns(include),
             compiler(mode, {
               ...NATIVE_COMPILER_OPTIONS,
               flags: { ...NATIVE_FLAGS },

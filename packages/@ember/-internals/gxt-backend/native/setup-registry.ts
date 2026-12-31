@@ -4,14 +4,16 @@
 // one; NO `service:-dom-builder` (VM tree builders) and NO
 // `template:-root` (the native renderer renders the outlet directly).
 //
-// `component:link-to` is the REUSED classic LinkTo class (its InternalComponent
-// base runs on native manager-api / reference / validator; its layout is the
-// AOT native/templates/link-to.gts, rendered by the internal-component adapter
-// in native/managers.ts). `<Input>` and `<Textarea>` have no registration by
-// name: a template gets them from `@ember/component` (native/input.ts,
-// native/textarea.ts), so an app that uses neither ships neither.
+// The built-in components have no registration by name, so an app ships only
+// the ones it uses: a template gets `<LinkTo>` from `@ember/routing` (the
+// classic LinkTo class, whose InternalComponent base runs on native
+// manager-api / reference / validator, and whose layout is the AOT
+// native/templates/link-to.gts, rendered by the internal-component adapter in
+// native/managers.ts) and `<Input>` and `<Textarea>` from `@ember/component`
+// (native/input.ts, native/textarea.ts). A loose-mode template that writes one
+// of the tags gets the component from the build that compiles it
+// (scripts/gxt-native-package/loose-built-ins.mjs, native/runtime-compile.ts).
 import type Registry from '@ember/-internals/container/lib/registry';
-import LinkTo from '@ember/-internals/glimmer/lib/components/link-to';
 import { outletTemplateFactory } from './outlet';
 import { Renderer } from './renderer';
 
@@ -40,6 +42,4 @@ export function setupEngineRegistry(registry: Registry): void {
   registry.register('template:-outlet', outletTemplateFactory as any);
 
   registry.optionsForType('helper', { instantiate: false });
-
-  registry.register('component:link-to', LinkTo);
 }

@@ -2403,6 +2403,32 @@ production build and from the dev server, type into its fields and save the
 note, and require that the build of the starter app, which has no such
 field, holds none of the components.
 
+### `<LinkTo>`
+
+`<LinkTo>` follows the same rule as `<Input>` and `<Textarea>`: it is in the
+build of an app that uses it, and in no other, and nothing registers it by
+name. A strict-mode template imports it:
+
+```gjs
+import { LinkTo } from '@ember/routing';
+
+<template>
+  <LinkTo @route='about'>About</LinkTo>
+</template>
+```
+
+A loose-mode template that writes `<LinkTo>` needs no import: the preset
+gives a `precompileTemplate()` call (and a template tagged with `hbs`) whose
+template has the tag the component in its `scope`, and the runtime compiler
+does the same.
+
+What differs from Ember on the Glimmer VM: an app has no `component:link-to`.
+`{{component "link-to"}}` and `owner.factoryFor('component:link-to')` find
+none, unless the app registers one under that name
+(`import { LinkTo } from '@ember/routing'`), and neither does the curly form
+`{{#link-to route="about"}}…{{/link-to}}`, which the preset refuses in a
+template it compiles (see [Not supported](#not-supported)).
+
 ### `mut`, `readonly` and `unbound`
 
 A template has the three keywords without an import, as in Ember:
@@ -2488,9 +2514,10 @@ Refused loudly:
   build.
 - A template tagged with `hbs` in a `.gjs` / `.gts` file, or with a `${}`
   placeholder: the preset fails the build.
-- The curly forms `{{input …}}` and `{{textarea …}}` in a loose-mode template
-  that the preset compiles (a `precompileTemplate()` call, a template tagged
-  with `hbs`): the preset fails the build. Write `<Input>` and `<Textarea>`.
+- The curly forms `{{input …}}`, `{{textarea …}}` and `{{link-to …}}` (also
+  as a block, `{{#link-to …}}`) in a loose-mode template that the preset
+  compiles (a `precompileTemplate()` call, a template tagged with `hbs`): the
+  preset fails the build. Write `<Input>`, `<Textarea>` and `<LinkTo>`.
 - Glimmer VM packages (`@glimmer/opcode-compiler`, `@glimmer/vm`,
   `@glimmer/node`, …) and the wire-format template compiler
   (`ember-template-compiler`): not shipped; the preset refuses the import and
@@ -2510,7 +2537,9 @@ No native implementation: FastBoot / SSR; the forms of `mut` that
 [`mut`, `readonly` and `unbound`](#mut-readonly-and-unbound) lists as
 different from Ember; the curly forms `{{input …}}` and `{{textarea …}}`
 where the preset does not refuse them, in a `<template>` tag and in a
-template compiled at runtime, which render an element and not the component.
+template compiled at runtime, which render an element and not the component;
+the curly form `{{link-to …}}` in a template compiled at runtime, which
+throws, because no component is registered as `link-to`.
 
 Known gaps, which are defects of this build:
 
@@ -2566,9 +2595,12 @@ The template has a `${}` placeholder. Pass the value through the test:
 > … the template writes `{{…}}`, the curly form of `<…>`, which the gxt-native build does not have. …
 
 A loose-mode template (a `precompileTemplate()` call, or a template tagged
-with `hbs`) writes `{{input …}}` or `{{textarea …}}`. Write the component:
-`<Input @value={{this.text}} />` for `{{input value=this.text}}`, with HTML
-attributes as attributes (`<Input @value={{this.text}} placeholder="Name" />`).
+with `hbs`) writes `{{input …}}`, `{{textarea …}}` or `{{link-to …}}`. Write
+the component: `<Input @value={{this.text}} />` for
+`{{input value=this.text}}`, with HTML attributes as attributes
+(`<Input @value={{this.text}} placeholder="Name" />`), and
+`<LinkTo @route="about">About</LinkTo>` for
+`{{#link-to route="about"}}About{{/link-to}}`.
 
 > … is a v1 addon (its package.json does not say `"ember-addon": { "version": 2 }`), which only ember-cli can build, and … imports …
 

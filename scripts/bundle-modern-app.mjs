@@ -926,6 +926,52 @@ function assertNative(result) {
       `[assert-native] ${result.variant}: \`<Input>\` / \`<Textarea>\` in the closure: ${pulled.length ? 'yes' : 'no'} (forbidden: no file of the app imports them; the dist holds them in ${builtInChunks.map((id) => relative(prodDir, id)).join(', ') || 'no chunk'})`
     );
   }
+  // `<LinkTo>` (the class, with the base of Ember's internal components, and
+  // its template) ships only with an app that has a link: the strict app
+  // imports it from `@ember/routing`, and the templates of the loose app
+  // write the tag, which the build gives them (loose-built-ins.mjs). The
+  // mount and lists apps have no link. Nothing registers the component by
+  // name. Checked both ways.
+  if (distPrefix) {
+    const prodDir = join(distPrefix, 'prod');
+    const { chunks } = JSON.parse(readFileSync(join(prodDir, 'gxt-native-manifest.json'), 'utf8'));
+    const linkToChunks = Object.entries(chunks)
+      .filter(([, chunk]) =>
+        Object.keys(chunk.modules).some((id) => /glimmer\/lib\/components\/link-to\.ts$/.test(id))
+      )
+      .map(([file]) => join(prodDir, file));
+    if (linkToChunks.length === 0) {
+      violations.push({
+        id: '@ember/-internals/glimmer/lib/components/link-to',
+        reason: 'no chunk of the dist holds the `<LinkTo>` class',
+        shipped: 0,
+        rendered: 0,
+      });
+    }
+    const hasLinks = result.flavor === 'strict' || result.flavor === 'loose';
+    const pulled = linkToChunks.filter((id) => (rendered.get(id) ?? 0) > 0);
+    if (hasLinks && pulled.length === 0) {
+      violations.push({
+        id: '@ember/-internals/glimmer/lib/components/link-to',
+        reason: `the ${result.flavor} flavor renders \`<LinkTo>\`, but the component is not in its closure`,
+        shipped: 0,
+        rendered: 0,
+      });
+    }
+    if (!hasLinks) {
+      for (const id of pulled) {
+        violations.push({
+          id,
+          reason: '`<LinkTo>` ships although no template of the app has a link',
+          shipped: 0,
+          rendered: rendered.get(id) ?? 0,
+        });
+      }
+    }
+    console.log(
+      `[assert-native] ${result.variant}: \`<LinkTo>\` in the closure: ${pulled.length ? 'yes' : 'no'} (flavor ${result.flavor}: ${hasLinks ? 'required' : 'forbidden'}; the dist holds it in ${linkToChunks.map((id) => relative(prodDir, id)).join(', ') || 'no chunk'})`
+    );
+  }
   // What captures the debug render tree (the dist entry of the native layer
   // and gxt's own capture, which only that entry imports) ships with what
   // loads Ember for Ember Inspector, and none of these apps has that.

@@ -57,17 +57,28 @@ function notFound(name: string, kind: string): Error {
   );
 }
 
+// The built-in components, which have no registration by name
+// (native/setup-registry.ts): the tag and the module that exports it.
+const BUILT_IN_COMPONENTS: Readonly<Record<string, readonly [tag: string, module: string]>> = {
+  input: ['Input', '@ember/component'],
+  textarea: ['Textarea', '@ember/component'],
+  'link-to': ['LinkTo', '@ember/routing'],
+};
+
 /**
- * Glimmer's resolveComponent miss. DEBUG: for `input` and `textarea`, which
- * have no registration by name (native/input.ts, native/textarea.ts), the
- * error also says how a template gets the built-in component.
+ * Glimmer's resolveComponent miss. DEBUG: for `input`, `textarea` and
+ * `link-to`, which have no registration by name, the error also says how a
+ * template gets the built-in component.
  */
 export function componentNotFound(name: string): Error {
   const error = notFound(name, 'component');
   if (DEBUG) {
-    const tag = name === 'input' ? 'Input' : name === 'textarea' ? 'Textarea' : undefined;
-    if (tag !== undefined) {
-      error.message += ` The gxt-native build registers no \`component:${name}\`: a strict-mode template imports \`${tag}\` from \`@ember/component\`, and a loose-mode template that writes \`<${tag}>\` gets it from the build that compiles it. A lookup by name (\`{{component "${name}"}}\`) finds it once the app registers it as \`component:${name}\`.`;
+    const builtIn = Object.prototype.hasOwnProperty.call(BUILT_IN_COMPONENTS, name)
+      ? BUILT_IN_COMPONENTS[name]
+      : undefined;
+    if (builtIn !== undefined) {
+      const [tag, module] = builtIn;
+      error.message += ` The gxt-native build registers no \`component:${name}\`: a strict-mode template imports \`${tag}\` from \`${module}\`, and a loose-mode template that writes \`<${tag}>\` gets it from the build that compiles it. A lookup by name (\`{{component "${name}"}}\`) finds it once the app registers it as \`component:${name}\`.`;
     }
   }
   return error;

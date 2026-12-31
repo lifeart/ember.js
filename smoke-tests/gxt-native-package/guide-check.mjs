@@ -3236,6 +3236,12 @@ if (runBlock('test-waiters', APP_DIR)) {
         "import { precompileTemplate } from '@ember/template-compilation';\n\nexport default precompileTemplate('<p>{{textarea value=this.text}}</p>');\n",
         'the curly form of `<Textarea>`, which the gxt-native build does not have',
       ],
+      [
+        'refused: a build with the curly form `{{#link-to …}}` in a `precompileTemplate()` call fails, and names the file',
+        'tests/guide-check-test.js',
+        "import { precompileTemplate } from '@ember/template-compilation';\n\nexport default precompileTemplate('{{#link-to route=\"about\"}}About{{/link-to}}');\n",
+        'the curly form of `<LinkTo>`, which the gxt-native build does not have',
+      ],
     ]) {
       writeFileSync(join(appDir, file), source);
       try {

@@ -26,11 +26,12 @@
 //      the app, a template tagged with `hbs` (ember-cli-htmlbars) becomes a
 //      `precompileTemplate(…)` call first: the rendering tests of a suite
 //      written for ember-cli render such templates. A loose-mode
-//      `precompileTemplate(…)` call whose template names `<Input>` or
-//      `<Textarea>` gets the component from `@ember/component` in its scope
-//      (loose-built-ins.mjs): the package registers neither by name, so only
-//      an app that uses one ships it. Their curly forms (`{{input …}}`,
-//      `{{textarea …}}`) in such a template fail the build. A template
+//      `precompileTemplate(…)` call whose template names `<Input>`,
+//      `<Textarea>` or `<LinkTo>` gets the component in its scope, from
+//      `@ember/component` or `@ember/routing` (loose-built-ins.mjs): the
+//      package registers none of them by name, so only an app that uses one
+//      ships it. The curly forms `{{input …}}` and `{{textarea …}}` in such
+//      a template fail the build. A template
 //      that calls `mut`, `readonly` or `unbound` imports the helper from the
 //      keywords module of the dist (the compiler's `keywordRuntime`): the
 //      package registers none of them by name either;
@@ -1716,8 +1717,8 @@ export function emberGxtNative(options = {}) {
       },
     },
     {
-      // A loose-mode template finds `<Input>` and `<Textarea>` without
-      // importing them. The package registers neither by name: a
+      // A loose-mode template finds `<Input>`, `<Textarea>` and `<LinkTo>`
+      // without importing them. The package registers none by name: a
       // `precompileTemplate()` call whose template has one of the tags (one
       // the plugin above made of an `hbs` tag, one a file of the app or of
       // an addon wrote) gets the component in its scope, and its module the

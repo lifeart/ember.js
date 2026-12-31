@@ -6,11 +6,12 @@
 // preset (`vite/index.mjs`) imports it. ember.js imports it from here for its
 // own gxt-native test pages (vite.config.mjs).
 //
-// A loose-mode template writes `<Input>` and `<Textarea>` without importing
-// them, and Ember finds them by name: every app has a `component:input` and a
-// `component:textarea`. The gxt-native build registers neither, so that an
-// app that uses neither ships neither. A build gives the template the
-// component instead, as a value of its scope:
+// A loose-mode template writes `<Input>`, `<Textarea>` and `<LinkTo>` without
+// importing them, and Ember finds them by name: every app has a
+// `component:input`, a `component:textarea` and a `component:link-to`. The
+// gxt-native build registers none of them, so that an app ships only the
+// ones it uses. A build gives the template the component instead, as a value
+// of its scope (`<LinkTo>` from `@ember/routing`):
 //
 //   precompileTemplate('<Input @value={{this.name}} />')
 //
@@ -25,27 +26,37 @@
 // it compiles one of a strict-mode template that imports the component. Only
 // a module with such a template gets the import.
 //
-// The curly forms `{{input …}}` and `{{textarea …}}` are not part of the
-// build. The gxt compiler reads one as an element named `Input` (or, in a
-// template whose scope has `Input`, as the component), so a loose-mode
-// template that writes one is refused here, with the file and what to write
-// instead.
+// The curly forms `{{input …}}`, `{{textarea …}}` and `{{link-to …}}` (also
+// as a block, `{{#link-to …}}`) are not part of the build. The gxt compiler
+// reads one of the first two as an element named `Input` (or, in a template
+// whose scope has `Input`, as the component), and `link-to` is a name that
+// nothing is registered under, so a loose-mode template that writes one is
+// refused here, with the file and what to write instead.
 
 const TEMPLATE_COMPILATION = '@ember/template-compilation';
 const COMPONENT_MODULE = '@ember/component';
+const ROUTING_MODULE = '@ember/routing';
 
-// The built-in components: the export of `@ember/component`, which is also
-// the tag, and what the text of a template that has the tag holds.
+// The built-in components: the export, which is also the tag, what the text
+// of a template that has the tag holds, and the module that exports it.
 const BUILT_INS = [
-  ['Input', /<Input[\s/>]/],
-  ['Textarea', /<Textarea[\s/>]/],
+  ['Input', /<Input[\s/>]/, COMPONENT_MODULE],
+  ['Textarea', /<Textarea[\s/>]/, COMPONENT_MODULE],
+  ['LinkTo', /<LinkTo[\s/>]/, ROUTING_MODULE],
 ];
+const MODULE_OF = new Map(BUILT_INS.map(([name, , module]) => [name, module]));
 
-// What the text of a template that may have a curly form holds: `{{input`
-// or `{{textarea`, and then no `.` (a path such as `{{input.value}}` reads a
-// block parameter).
-const CURLY = /\{\{~?\s*(?:input|textarea)(?![\w.-])/;
-const CURLY_FORMS = { input: 'Input', textarea: 'Textarea' };
+// What the text of a template that may have a curly form holds: `{{input`,
+// `{{textarea`, `{{link-to` or `{{#link-to`, and then no `.` (a path such as
+// `{{input.value}}` reads a block parameter).
+const CURLY = /\{\{~?#?\s*(?:input|textarea|link-to)(?![\w.-])/;
+const CURLY_FORMS = { input: 'Input', textarea: 'Textarea', 'link-to': 'LinkTo' };
+// What to write instead of each.
+const TAG_FORMS = {
+  input: ['<Input … />', '<Input @value={{this.text}} />'],
+  textarea: ['<Textarea … />', '<Textarea @value={{this.text}} />'],
+  'link-to': ['<LinkTo …>…</LinkTo>', '<LinkTo @route="about">About</LinkTo>'],
+};
 
 /**
  * Whether the module `code` may hold a `precompileTemplate()` call whose
@@ -60,9 +71,10 @@ export function mayNameBuiltIns(code) {
 }
 
 // The curly form of a built-in component that the template `text` invokes
-// (`input` or `textarea`), or null: a `{{input …}}` in content position
-// whose `input` is neither a block parameter nor one of `bound`, the names
-// of the template's scope. `syntax` is `@glimmer/syntax`.
+// (`input`, `textarea` or `link-to`), or null: a `{{input …}}` in content
+// position, or a block `{{#link-to …}}`, whose name is neither a block
+// parameter nor one of `bound`, the names of the template's scope. `syntax`
+// is `@glimmer/syntax`.
 function curlyForm(syntax, text, bound) {
   const blockParams = [];
   const scoped = {
@@ -74,16 +86,20 @@ function curlyForm(syntax, text, bound) {
     },
   };
   let found = null;
+  const invoked = (node) => {
+    const name = node.path.type === 'PathExpression' ? node.path.original : null;
+    if (found !== null || !Object.hasOwn(CURLY_FORMS, name)) return;
+    if (bound.has(name) || blockParams.some((names) => names.includes(name))) return;
+    found = name;
+  };
   syntax.traverse(syntax.preprocess(text), {
     Block: scoped,
     ElementNode: scoped,
+    BlockStatement: invoked,
     MustacheStatement(node, path) {
-      const name = node.path.type === 'PathExpression' ? node.path.original : null;
-      if (found !== null || !Object.hasOwn(CURLY_FORMS, name)) return;
       const parent = path.parent?.node.type;
       if (parent === 'AttrNode' || parent === 'ConcatStatement') return;
-      if (bound.has(name) || blockParams.some((names) => names.includes(name))) return;
-      found = name;
+      invoked(node);
     },
   });
   return found;
@@ -92,16 +108,17 @@ function curlyForm(syntax, text, bound) {
 // The message for a loose-mode template that invokes the curly form `name`.
 function curlyFormMessage(name) {
   const tag = CURLY_FORMS[name];
+  const [form, example] = TAG_FORMS[name];
   return (
     'the template writes `{{' +
     name +
     ' …}}`, the curly form of `<' +
     tag +
-    '>`, which the gxt-native build does not have. Write `<' +
-    tag +
-    ' … />`, with its arguments as `@`-arguments (`<' +
-    tag +
-    ' @value={{this.text}} />`).'
+    '>`, which the gxt-native build does not have. Write `' +
+    form +
+    '`, with its arguments as `@`-arguments (`' +
+    example +
+    '`).'
   );
 }
 
@@ -164,7 +181,8 @@ function scopeObject(property) {
 /**
  * Babel plugin: a loose-mode `precompileTemplate()` call whose template has
  * the tag of a built-in component gets the component in its `scope`, and the
- * module imports it from `@ember/component`. A strict-mode call, a call whose
+ * module imports it from the module that exports it (`@ember/component`,
+ * `@ember/routing`). A strict-mode call, a call whose
  * template or options are not written out in it, and a scope that has the
  * name already stay as they are. A loose-mode call whose template invokes
  * the curly form of a built-in component fails the build.
@@ -183,13 +201,16 @@ export function looseBuiltIns({ types: t }) {
         },
         exit(program, state) {
           if (state.builtIns.size === 0) return;
+          const specifiers = new Map();
+          for (const [name, local] of state.builtIns) {
+            const module = MODULE_OF.get(name);
+            if (!specifiers.has(module)) specifiers.set(module, []);
+            specifiers.get(module).push(t.importSpecifier(t.cloneNode(local), t.identifier(name)));
+          }
           program.unshiftContainer(
             'body',
-            t.importDeclaration(
-              [...state.builtIns].map(([name, local]) =>
-                t.importSpecifier(t.cloneNode(local), t.identifier(name))
-              ),
-              t.stringLiteral(COMPONENT_MODULE)
+            [...specifiers].map(([module, imported]) =>
+              t.importDeclaration(imported, t.stringLiteral(module))
             )
           );
           state.file.metadata.looseBuiltIns = [...state.builtIns.keys()];
