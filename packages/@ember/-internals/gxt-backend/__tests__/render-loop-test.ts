@@ -27,6 +27,9 @@ import { setComponentTemplate } from '@glimmer/manager';
 import Component from '@glimmer/component';
 import EmberComponent from '@ember/component';
 import { tracked } from '@glimmer/tracking';
+import { DEBUG } from '@glimmer/env';
+
+declare const expectAssertion: (fn: () => unknown, expected?: RegExp | string) => void;
 
 moduleFor(
   'GXT writes during an update',
@@ -179,13 +182,34 @@ moduleFor(
       this.assertText('100');
     }
 
-    ['@test a modifier that updates again after its own write is destroyed with its block']() {
+    // Glimmer runs a modifier's install or update in a tracking frame: the
+    // write of a value it read there is the backtracking assertion.
+    ['@test a modifier that writes the value it read is the backtracking assertion'](
+      assert: QUnit['assert']
+    ) {
+      if (!DEBUG) {
+        assert.expect(0);
+        return;
+      }
+      let record = defineSimpleModifier((_element: Element, [count]: [number]) => {
+        if (count === 1) set(this.context, 'count', 2);
+      });
+      this.render('<p {{this.modifiers.record this.count}}>{{this.count}}</p>', {
+        count: 0,
+        modifiers: { record },
+      });
+      this.assertText('0');
+
+      expectAssertion(
+        () => runTask(() => set(this.context, 'count', 1)),
+        /You attempted to update `count` on `[^`]*`, but it had already been used previously in the same computation[\S\s]*modifier\)/
+      );
+    }
+
+    ['@test a modifier that updated several times is destroyed with its block']() {
       let steps: string[] = [];
-      // Its update with 1 sets the count to 2: the write renders in the same
-      // run loop, and the modifier, which reads the count, updates again.
       let record = defineSimpleModifier((_element: Element, [count]: [number]) => {
         steps.push(`run ${count}`);
-        if (count === 1) set(this.context, 'count', 2);
         return () => steps.push(`destroy ${count}`);
       });
       this.render(
@@ -195,8 +219,10 @@ moduleFor(
       this.assertText('0');
 
       runTask(() => set(this.context, 'count', 1));
+      this.assertText('1');
+      runTask(() => set(this.context, 'count', 2));
       this.assertText('2');
-      this.assert.ok(steps.includes('run 1'), `the modifier updated: ${steps.join(', ')}`);
+      this.assert.ok(steps.includes('run 2'), `the modifier updated: ${steps.join(', ')}`);
 
       runTask(() => set(this.context, 'show', false));
       this.assertText('');

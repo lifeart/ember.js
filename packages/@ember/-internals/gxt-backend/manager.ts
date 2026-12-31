@@ -3347,7 +3347,7 @@ function isElementLiveOrInElementHosted(el: Node | null | undefined): boolean {
  * takes only the errors captured after it, so it never re-throws an error that
  * an earlier, unrelated operation left in the queue.
  */
-const _renderErrors: { error: Error; capture: number }[] = [];
+const _renderErrors: { error: unknown; capture: number }[] = [];
 let _renderErrorCount = 0;
 
 // Whether a render pass is in progress (`beginRenderPass` / `endRenderPass`).
@@ -3436,6 +3436,13 @@ let _lastMemberReadFrame: unknown = null;
 // The name of each custom-managed component in the render tree, by the context
 // its template renders with (DEV): the name it was invoked by.
 let _debugComponentNames: WeakMap<object, string> | null = null;
+// The first use Glimmer names for what a modifier read, while that modifier's
+// install or update runs (DEV, `_modifierTransaction`), else `null`; the gxt
+// cells its invocation read; and whether it wrote one of them since the last
+// check (`checkBacktracking`).
+let _modifierFirstUse: string | null = null;
+let _modifierArgCells: Set<object> | null = null;
+let _modifierWroteArgCell = false;
 
 // DEV: a template of the render pass read `value` as `this.<key>`.
 function _noteThisPathRead(value: object, key: string): void {
@@ -3458,6 +3465,70 @@ function _recordMemberUse(obj: object, key: string, path: string): void {
   reads.set(key, { firstUse: { ..._renderTreeNow(), path }, uses: 1 });
 }
 
+// DEV: whether a read of a property through a proxy now is a use: one of the
+// render pass's reads (validator.ts `readsForRenderPass`). In a modifier's
+// install or update the render pass is over, and what the modifier's own code
+// reads from a plain property consumes nothing in Glimmer either.
+function _memberReadIsUse(): boolean {
+  return (
+    _modifierFirstUse === null && getGxtRenderer()?.backtracking.readsForRenderPass?.() === true
+  );
+}
+
+// DEV: `read()`, the read of an argument of a modifier while its install or
+// update runs: the gxt cells the argument reads are kept (Glimmer consumes the
+// tags of what an argument's path reads); the frame around it tracks them as
+// before.
+function _readModifierArg<T>(read: () => T): T {
+  if (_modifierArgCells === null) return read();
+  const frame = _gxtGetTracker();
+  const cells = new Set<any>();
+  _gxtSetTracker(cells);
+  try {
+    return read();
+  } finally {
+    _gxtSetTracker(frame);
+    for (const cell of cells) {
+      _modifierArgCells.add(cell);
+      if (frame !== null) frame.add(cell);
+    }
+  }
+}
+
+// DEV: the install or update of a modifier wrote or dirtied `cell`.
+function _noteModifierWrite(cell: object): void {
+  if (_modifierArgCells !== null && _modifierArgCells.has(cell)) _modifierWroteArgCell = true;
+}
+
+// DEV: `hook()`, the install or update of the modifier `name`, as Glimmer runs
+// it: at commit, after the render's tracking transaction, in a tracking frame of
+// its own. It does not assert for a value the render read, and a value it
+// reads (an argument, a tracked property) and then writes itself is the
+// backtracking assertion (DEV), which names the modifier as the first use.
+//
+// An update runs in the binding of the modifier's invocation, which has
+// evaluated the invocation again: the cells that binding read are what the
+// modifier's arguments read (`invocationCells`). An install reads its
+// arguments when the hook reads them (`_readModifierArg`).
+function _modifierTransaction<T>(name: string, hook: () => T, invocationCells = false): T {
+  const firstUse = `(instance of a \`${name}\` modifier)`;
+  const outerFirstUse = _modifierFirstUse;
+  const outerCells = _modifierArgCells;
+  const outerWrote = _modifierWroteArgCell;
+  _modifierFirstUse = firstUse;
+  _modifierArgCells = new Set(invocationCells ? _gxtGetTracker() : null);
+  _modifierWroteArgCell = false;
+  try {
+    const run = (): T => getGxtRenderer()!.backtracking.modifierReads!(firstUse, hook);
+    const observed = getGxtRenderer()?.compilePipeline.withCellWriteObserver;
+    return observed ? observed(_noteModifierWrite, run) : run();
+  } finally {
+    _modifierFirstUse = outerFirstUse;
+    _modifierArgCells = outerCells;
+    _modifierWroteArgCell = outerWrote;
+  }
+}
+
 // DEV: the path by which a template reads `key` of `obj`: `this.<key>` for
 // the object a template's `this` reads from (`self`), `<path>.<key>` for an
 // object a template of the pass read by a path, else the key.
@@ -3478,7 +3549,7 @@ function _noteMemberRead(obj: object, key: string, self = false): void {
   _lastMemberReadObj = obj;
   _lastMemberReadKey = key;
   _lastMemberReadFrame = _gxtGetTracker();
-  _lastMemberReadUsed = getGxtRenderer()?.backtracking.readsForRenderPass?.() === true;
+  _lastMemberReadUsed = _memberReadIsUse();
   if (_lastMemberReadUsed) _recordMemberUse(obj, key, _memberReadPath(obj, key, self));
 }
 
@@ -3489,12 +3560,7 @@ function _noteMemberRead(obj: object, key: string, self = false): void {
 // pass's (`readsForRenderPass`). The object the property holds, when reading
 // it runs no code, is read by this path next.
 function _noteTemplateRead(obj: object, key: string): void {
-  if (
-    _renderPassReadPaths === null ||
-    getGxtRenderer()?.backtracking.readsForRenderPass?.() !== true
-  ) {
-    return;
-  }
+  if (_renderPassReadPaths === null || !_memberReadIsUse()) return;
   const self = _templateSelves.get(obj);
   const raw = self ?? _proxyToRaw.get(obj) ?? obj;
   const path = _memberReadPath(raw, key, self !== undefined);
@@ -3657,11 +3723,11 @@ function _assertMemberBacktracking(
   }
   const { root, tree, path } = firstUse;
   const lines = tree.map((name, i) => ' '.repeat((i + 2) * 2) + name);
-  lines.push(' '.repeat((tree.length + 1) * 2) + path);
-  let msg = `You attempted to update \`${key}\` on \`${objName}\`, but it had already been used previously in the same computation. \`${key}\` was first used:\n\n- While rendering:\n  ${root}\n${lines.join('\n')}\n\nStack trace for the update:`;
+  if (path !== '') lines.push(' '.repeat((tree.length + 1) * 2) + path);
+  let msg = `You attempted to update \`${key}\` on \`${objName}\`, but it had already been used previously in the same computation. \`${key}\` was first used:\n\n- While rendering:\n  ${[root, ...lines].join('\n')}\n\nStack trace for the update:`;
   // compile.ts adds the template-only components of the pass to the tree.
   const transformMsg = getGxtRenderer()?.backtracking.transformBacktrackingMessage;
-  if (transformMsg) {
+  if (transformMsg && path !== '') {
     msg = transformMsg(msg);
   }
   // The current assert function, which `expectAssertion()` stubs: the
@@ -3726,7 +3792,17 @@ export function endRenderPass(): void {
  * the pass to the message's render tree.
  */
 export function checkBacktracking(targetObj: any, key: string): void {
-  if (!DEBUG || !_isInRenderPass) return;
+  if (!DEBUG) return;
+  if (_modifierFirstUse !== null) {
+    // The install or update of a modifier: the render pass's reads are closed,
+    // and a write of what one of the modifier's arguments read asserts.
+    if (_modifierWroteArgCell) {
+      _modifierWroteArgCell = false;
+      _assertMemberBacktracking(targetObj, key, { root: _modifierFirstUse, tree: [], path: '' });
+    }
+    return;
+  }
+  if (!_isInRenderPass) return;
   if (targetObj === null || (typeof targetObj !== 'object' && typeof targetObj !== 'function')) {
     return;
   }
@@ -3735,11 +3811,11 @@ export function checkBacktracking(targetObj: any, key: string): void {
   if (firstUse !== undefined) _assertMemberBacktracking(targetObj, key, firstUse);
 }
 
+// What was thrown is kept as it is, an Error or not: the render that takes it
+// throws that value, as Glimmer throws what user code threw (and as the
+// `expectAssertion` assert stub expects of the sentinel it throws).
 export function captureRenderError(err: unknown): void {
-  _renderErrors.push({
-    error: err instanceof Error ? err : new Error(String(err)),
-    capture: ++_renderErrorCount,
-  });
+  _renderErrors.push({ error: err, capture: ++_renderErrorCount });
 }
 
 /**
@@ -3751,7 +3827,7 @@ export function renderErrorMark(): number {
 }
 
 /** Remove the errors captured after `mark` from the queue and return them, oldest first. */
-function takeRenderErrors(mark: number): Error[] {
+function takeRenderErrors(mark: number): unknown[] {
   // The queue is in capture order, so these errors are its tail.
   let start = _renderErrors.length;
   while (start > 0 && _renderErrors[start - 1]!.capture > mark) {
@@ -9808,7 +9884,9 @@ const $_MANAGERS = {
             if (typeof prop === 'string' && isAllDigits(prop)) {
               const idx = Number(prop);
               if (idx < rawPositional.length) {
-                return unwrapGxtArg(rawPositional[idx]);
+                return DEBUG
+                  ? _readModifierArg(() => unwrapGxtArg(rawPositional[idx]))
+                  : unwrapGxtArg(rawPositional[idx]);
               }
               return undefined;
             }
@@ -9817,7 +9895,9 @@ const $_MANAGERS = {
               // eslint-disable-next-line disable-features/disable-generator-functions -- the proxy's iterator
               return function* () {
                 for (let i = 0; i < rawPositional.length; i++) {
-                  yield unwrapGxtArg(rawPositional[i]);
+                  yield DEBUG
+                    ? _readModifierArg(() => unwrapGxtArg(rawPositional[i]))
+                    : unwrapGxtArg(rawPositional[i]);
                 }
               };
             }
@@ -9831,9 +9911,8 @@ const $_MANAGERS = {
           get(target, prop, receiver) {
             if (typeof prop === 'string' && namedKeys().includes(prop)) {
               const val = source.hash[prop];
-              return typeof val === 'function' && !(val as any).__isCurriedComponent
-                ? (val as any)()
-                : val;
+              if (typeof val !== 'function' || (val as any).__isCurriedComponent) return val;
+              return DEBUG ? _readModifierArg(() => (val as any)()) : (val as any)();
             }
             return Reflect.get(target, prop, receiver);
           },
@@ -10022,7 +10101,16 @@ const $_MANAGERS = {
               self._updatedInstances.add(cached.instance);
               // Use lazy args for the actual update call so GXT tracks per-consumed-arg
               const lazyArgs = buildLazyArgs(argSource);
-              _modifierCommit(() => cached.manager.updateModifier(cached.instance, lazyArgs));
+              _modifierCommit(
+                DEBUG
+                  ? () =>
+                      _modifierTransaction(
+                        baseName,
+                        () => cached.manager.updateModifier(cached.instance, lazyArgs),
+                        true
+                      )
+                  : () => cached.manager.updateModifier(cached.instance, lazyArgs)
+              );
             }
             // Snapshot for next comparison
             cached._lastPositional = [...freshArgs.positional];
@@ -10340,16 +10428,16 @@ const $_MANAGERS = {
           }
           try {
             // Glimmer installs a modifier at commit, after the render's
-            // tracking transaction (see `outsideRenderPassReads`).
-            if (DEBUG) {
-              _modifierCommit(() =>
-                outsideRenderPassReads(() =>
-                  manager.installModifier(instance, element, trackedInstallArgs)
-                )
-              );
-            } else {
-              _modifierCommit(() => manager.installModifier(instance, element, trackedInstallArgs));
-            }
+            // tracking transaction, in a transaction of its own
+            // (`_modifierTransaction`).
+            _modifierCommit(
+              DEBUG
+                ? () =>
+                    _modifierTransaction(baseName, () =>
+                      manager.installModifier(instance, element, trackedInstallArgs)
+                    )
+                : () => manager.installModifier(instance, element, trackedInstallArgs)
+            );
           } catch (installErr) {
             // Glimmer installs modifiers at commit; an error thrown by a
             // modifier's install hook propagates to the caller but does NOT
@@ -10362,9 +10450,8 @@ const $_MANAGERS = {
             // This mirrors the didInsertElement recovery path, which already
             // routes its throw through `captureRenderError` + the after-insert
             // flush (same test, `didInsertElement` variant, is green).
-            // The channel carries Error objects only (it wraps any other value
-            // in a new Error), so a non-Error throw, such as the sentinel the
-            // `expectAssertion` assert stub throws, propagates now, as is.
+            // A value that is no Error, such as the sentinel the
+            // `expectAssertion` assert stub throws, propagates now.
             if (!(installErr instanceof Error)) throw installErr;
             try {
               captureRenderError(installErr);
@@ -10385,13 +10472,14 @@ const $_MANAGERS = {
           if (_selfSetDuringInstall && instance && typeof manager.updateModifier === 'function') {
             try {
               const lazyArgs = buildLazyArgs(installArgSource);
-              if (DEBUG) {
-                _modifierCommit(() =>
-                  outsideRenderPassReads(() => manager.updateModifier(instance, lazyArgs))
-                );
-              } else {
-                _modifierCommit(() => manager.updateModifier(instance, lazyArgs));
-              }
+              _modifierCommit(
+                DEBUG
+                  ? () =>
+                      _modifierTransaction(baseName, () =>
+                        manager.updateModifier(instance, lazyArgs)
+                      )
+                  : () => manager.updateModifier(instance, lazyArgs)
+              );
             } catch (err) {
               // Surface the error through the render-error channel so it is
               // visible to tests and users, but do NOT rethrow — the install

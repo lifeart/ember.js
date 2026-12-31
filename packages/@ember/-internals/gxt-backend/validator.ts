@@ -572,7 +572,8 @@ function _readsForRenderPass(): boolean {
     _renderPassReads !== null &&
     _localUntrackDepth === 0 &&
     _renderPassUntrackDepth === 0 &&
-    (_gxtGetTracker() !== null ||
+    (_modifierFirstUse !== null ||
+      _gxtGetTracker() !== null ||
       (_trackingTagStack !== null && _trackingTagStack.length > 0) ||
       _cacheTagTracker.length > 0)
   );
@@ -590,6 +591,10 @@ export function outsideRenderPassReads<T>(fn: () => T): T {
     _renderPassReads = reads;
   }
 }
+
+// The line of the render tree for a value a modifier read, while that
+// modifier's install or update runs (the bridge's `modifierReads`), else `null`.
+let _modifierFirstUse: string | null = null;
 
 // `fn()` untracked for the render pass: what Glimmer runs in an untrack frame
 // inside the render (its curly manager creates a classic component and runs
@@ -612,6 +617,24 @@ if (DEBUG) {
   installBacktrackingPart({
     readsForRenderPass: _readsForRenderPass,
     inRenderPassReads: () => _renderPassReads !== null,
+    // `fn()` as the install or update of a modifier. Glimmer runs it at
+    // commit, after the render transaction, in a tracking frame of its own
+    // with the modifier as its label: it neither consumes for the render nor
+    // asserts when it writes a value the render read, and a tracked value it
+    // reads and then writes itself is the backtracking assertion, first used
+    // by `firstUse`.
+    modifierReads<T>(firstUse: string, fn: () => T): T {
+      const reads = _renderPassReads;
+      const outer = _modifierFirstUse;
+      _renderPassReads = new WeakMap();
+      _modifierFirstUse = `    ${firstUse}`;
+      try {
+        return fn();
+      } finally {
+        _renderPassReads = reads;
+        _modifierFirstUse = outer;
+      }
+    },
   });
 }
 
@@ -655,7 +678,9 @@ export function recordTrackedCellRead(cell: any, key: string | symbol, obj: obje
   ) {
     _renderPassReads!.set(
       cell,
-      getGxtRenderer()?.backtracking.renderPassFirstUse?.(obj, String(key)) ?? UNKNOWN_FIRST_USE
+      _modifierFirstUse ??
+        getGxtRenderer()?.backtracking.renderPassFirstUse?.(obj, String(key)) ??
+        UNKNOWN_FIRST_USE
     );
   }
   // Debug tracking transaction: record the cell as consumed so a subsequent

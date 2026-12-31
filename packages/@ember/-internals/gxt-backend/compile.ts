@@ -4690,11 +4690,41 @@ function _gxtRecordCommitCell(cell: GxtCell, written: boolean): void {
   if (written || !_gxtPassCommitWrites.has(cell)) _gxtPassCommitWrites.set(cell, written);
 }
 
+// DEV: what is told each cell that is written or dirtied while the install or
+// update of a modifier runs (`_gxtWithCellWriteObserver`), else `null`.
+let _gxtCellWriteObserver: ((cell: GxtCell) => void) | null = null;
+
 // gxt's cell-update deferral hook while a commit runs: record the cell, and
 // decline the deferral, so the write applies as usual.
 function _gxtRecordCommitWrite(cell: GxtCell): boolean {
+  if (DEBUG && _gxtCellWriteObserver !== null) _gxtCellWriteObserver(cell);
   _gxtRecordCommitCell(cell, true);
   return false;
+}
+
+// gxt's cell-update deferral hook while an observer is set outside a commit
+// of a pass (DEV): tell the observer, and decline the deferral.
+function _gxtObserveCellWrite(cell: GxtCell): boolean {
+  if (_gxtCellWriteObserver !== null) _gxtCellWriteObserver(cell);
+  return false;
+}
+
+// DEV: run `fn` with `observer` told each cell that `fn` writes (`Cell.update`)
+// or dirties (`dirtyTagFor`). Exposed as the
+// `compilePipeline.withCellWriteObserver` bridge method: manager.ts checks
+// what the install or update of a modifier writes with it.
+function _gxtWithCellWriteObserver<T>(observer: (cell: object) => void, fn: () => T): T {
+  const outer = _gxtCellWriteObserver;
+  _gxtCellWriteObserver = observer;
+  // In a commit of a pass, the commit's own hook tells the observer.
+  const hooked = outer === null && !_gxtFlags.modifierCommit;
+  if (hooked) _gxtSetCellUpdateDeferralHook(_gxtObserveCellWrite);
+  try {
+    return fn();
+  } finally {
+    if (hooked) _gxtSetCellUpdateDeferralHook(null);
+    _gxtCellWriteObserver = outer;
+  }
 }
 
 // Run `fn` as a modifier manager's install or update, which is Glimmer's
@@ -4725,6 +4755,7 @@ function _gxtWithModifierCommit<T>(fn: () => T): T {
 // go through `Cell.update`): inside a commit, record it like a write. Exposed
 // as the `compilePipeline.noteDirtiedCell` bridge method.
 function _gxtNoteDirtiedCell(cell: GxtCell): void {
+  if (DEBUG && _gxtCellWriteObserver !== null) _gxtCellWriteObserver(cell);
   if (_gxtFlags.modifierCommit) _gxtRecordCommitCell(cell, false);
 }
 
@@ -14648,6 +14679,7 @@ installCompilePipelinePart({
   // `_modifierCommit`): `_gxtRevalidate` renders the cells it writes, and the
   // cells validator.ts's `dirtyTagFor` dirties in it.
   withModifierCommit: _gxtWithModifierCommit,
+  withCellWriteObserver: DEBUG ? _gxtWithCellWriteObserver : undefined,
   noteDirtiedCell: _gxtNoteDirtiedCell,
   // Save-restore wrapper + read predicate for the "currently rendering" flag
   // (distinct from the render-pass depth counter). The writer is manager.ts's

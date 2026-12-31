@@ -250,6 +250,15 @@ export interface GxtBacktrackingCapabilities {
   inRenderPassReads?(): boolean;
 
   /**
+   * DEV: run `fn` as the install or update of a modifier, which Glimmer runs
+   * after the render transaction in a tracking frame of its own: the render
+   * pass's reads are closed, and a tracked value `fn` reads and then writes is
+   * the backtracking assertion, first used by `firstUse`. validator.ts
+   * installs it; manager.ts runs the hooks of a modifier in it.
+   */
+  modifierReads?<T>(firstUse: string, fn: () => T): T;
+
+  /**
    * DEV: where the render pass uses `key` of `obj` now, as the lines of a
    * backtracking assertion's render tree below its root: the components
    * rendering and the template path read. manager.ts installs it; validator.ts
@@ -575,6 +584,13 @@ export interface GxtCompilePipelineCapabilities {
    * update hooks in it.
    */
   withModifierCommit?<T>(fn: () => T): T;
+
+  /**
+   * DEV: run `fn` with `observer` told each gxt cell that `fn` writes or
+   * dirties. manager.ts runs the install and update of a modifier in it, for
+   * the backtracking assertion of a modifier that writes what it read.
+   */
+  withCellWriteObserver?<T>(observer: (cell: object) => void, fn: () => T): T;
 
   /**
    * validator.ts's `dirtyTagFor` dirtied the gxt cell `cell`: inside
