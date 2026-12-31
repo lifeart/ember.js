@@ -141,9 +141,15 @@ export async function inspect(url, extension, { development, treeOnly = false })
         .split('\n')
         .slice(0, 3)
         .join(' ')}`;
+      seen.shown = await shown();
     }
     part(name);
   };
+  // What the page shows when a part cannot be finished: where it is, what the
+  // router says, the document, the render tree, how often the document was
+  // loaded (a reload by the dev server is a second load) and the last
+  // messages of its console. Set once the page is open.
+  let shown = async () => null;
   try {
     let [worker] = context.serviceWorkers();
     worker ??= await context.waitForEvent('serviceworker', { timeout: 30_000 });
@@ -164,6 +170,56 @@ export async function inspect(url, extension, { development, treeOnly = false })
     app.on('pageerror', (e) =>
       seen.console.push(`uncaught: ${String(e.stack || e).slice(0, 300)}`)
     );
+    const loads = [];
+    const messages = [];
+    const started = Date.now();
+    app.on('load', () => loads.push(Date.now() - started));
+    app.on('console', (m) => {
+      messages.push(`${Date.now() - started} ${m.type()}: ${m.text().split('\n')[0].slice(0, 160)}`);
+      if (messages.length > 12) messages.shift();
+    });
+    shown = async () => {
+      let page;
+      try {
+        page = await app.evaluate(async () => {
+          const listed = globalThis.emberInspectorApps?.[0];
+          const application = listed?.app;
+          const instance =
+            application?.__deprecatedInstance__ ?? [...(application?._applicationInstances ?? [])][0];
+          let route = null;
+          let tree = null;
+          try {
+            const router = instance?.lookup('service:router');
+            route = router ? `${router.currentRouteName} ${router.currentURL}` : null;
+          } catch (error) {
+            route = `error: ${error}`;
+          }
+          try {
+            const { Debug } = await listed.loadCompatInspector();
+            const names = (nodes) =>
+              nodes
+                .map((node) =>
+                  node.children.length > 0
+                    ? `${node.type}:${node.name}(${names(node.children)})`
+                    : `${node.type}:${node.name}`
+                )
+                .join(',');
+            tree = names(Debug.captureRenderTree(instance)).slice(0, 800);
+          } catch (error) {
+            tree = `error: ${error}`;
+          }
+          return {
+            url: location.href,
+            route,
+            tree,
+            body: document.body.innerHTML.replace(/\s+/g, ' ').slice(0, 1200),
+          };
+        });
+      } catch (error) {
+        page = { error: String(error.message ?? error).split('\n')[0] };
+      }
+      return { ...page, loads, messages };
+    };
     await app.goto(url, { waitUntil: 'load' });
     await app.waitForSelector('[data-test-count]', { timeout: 30_000 });
     const text = (selector) =>

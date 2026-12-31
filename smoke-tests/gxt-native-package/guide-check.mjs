@@ -5936,7 +5936,9 @@ async function checkInspector(label, url, extension, { development, named = deve
   check(
     `${label}: every part of the session with the panel was finished`,
     seen.failed === undefined,
-    seen.failed ?? Object.keys(seen.took).join(', ')
+    seen.failed === undefined
+      ? Object.keys(seen.took).join(', ')
+      : `${seen.failed}; the page then: ${JSON.stringify(seen.shown)}`
   );
   const [greetingClass, counterClass] = named
     ? ['Greeting', 'Counter']
