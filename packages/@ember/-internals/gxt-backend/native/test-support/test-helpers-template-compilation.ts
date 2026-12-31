@@ -7,7 +7,10 @@
 // templates). The gxt compiler does not process node_modules, so those strings
 // reach runtime, where the native build's `precompileTemplate` has no compiler
 // (template-compilation.ts). The test pages do carry the native runtime
-// compiler: compile them with it. Apps never load this module.
+// compiler: compile them with it. The regression tests under
+// gxt-backend/__tests__/ get this module too: they pass `precompileTemplate` a
+// string they build at run time, as the compat page allows. Apps never load
+// this module.
 import compile from '../runtime-compile';
 import { precompileTemplate as nativePrecompileTemplate } from '../template-compilation';
 

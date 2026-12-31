@@ -850,7 +850,10 @@ function gxtNativeRelativeRedirect() {
  * Native test pages: `@ember/test-helpers` (a node_modules dist the gxt compiler
  * does not process) gets `@ember/template-compilation` from
  * native/test-support/test-helpers-template-compilation.ts, which compiles its
- * module-level template strings with the native runtime compiler.
+ * module-level template strings with the native runtime compiler. So do the
+ * regression tests under gxt-backend/__tests__/: they were written for the
+ * compat page, whose `precompileTemplate` compiles a string it is given at
+ * run time, and several pass it a template they build in a helper method.
  */
 function gxtNativeTestHelpersTemplates() {
   const nativeEntry = fileURLToPath(
@@ -863,7 +866,10 @@ function gxtNativeTestHelpersTemplates() {
     name: 'gxt-native-test-helpers-templates',
     enforce: 'pre',
     resolveId(source, importer) {
-      if (!importer || !importer.split('?')[0].includes('/@ember/test-helpers/')) return null;
+      const from = importer?.split('?')[0];
+      if (!from?.includes('/@ember/test-helpers/') && !from?.includes('/gxt-backend/__tests__/')) {
+        return null;
+      }
       if (source === '@ember/template-compilation' || source === nativeEntry) return target;
       return null;
     },
