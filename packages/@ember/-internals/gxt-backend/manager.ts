@@ -8229,10 +8229,10 @@ function _drainPendingRerenderInstrumentFinalizers(): void {
 }
 
 /**
- * Whether `owner` has a component of the name `name` (a registered component,
- * or a template registered as `template:components/<name>`), as
- * `resolveComponent` finds one. It asks the registry only: the name may be a
- * helper's, whose lookup is no `render.getComponentDefinition` event.
+ * Whether `owner` has a component of the name `name` (a registered
+ * component), as `resolveComponent` finds one. It asks the registry only: the
+ * name may be a helper's, whose lookup is no `render.getComponentDefinition`
+ * event.
  */
 export function gxtIsComponentName(name: string, owner: any): boolean {
   const normalizedName = doubleColonToSlash(name);
@@ -8242,7 +8242,6 @@ export function gxtIsComponentName(name: string, owner: any): boolean {
     : [normalizedName];
   for (const candidate of names) {
     if (owner.factoryFor(`component:${candidate}`)) return true;
-    if (owner.lookup(`template:components/${candidate}`)) return true;
   }
   return false;
 }
@@ -8324,23 +8323,13 @@ function resolveComponent(
     }
   }
 
-  // Template can be:
-  // 1. Set on the ComponentClass via setComponentTemplate
-  // 2. Registered in the container as template:components/name
+  // The template set on the component class (`setComponentTemplate`). As in
+  // Ember, a template registered by the component's name
+  // (`template:components/<name>`) is not looked up.
   let template = null;
 
   if (factory?.class) {
     template = getComponentTemplate(factory.class);
-  }
-
-  if (!template) {
-    // Fallback to registry lookup
-    template = owner.lookup(`template:components/${normalizedName}`);
-    // Also try kebab-case for PascalCase names
-    if (!template && hasUpperCase(normalizedName)) {
-      const kebabName = pascalToKebab(normalizedName);
-      template = owner.lookup(`template:components/${kebabName}`);
-    }
   }
 
   if (factory || template) {

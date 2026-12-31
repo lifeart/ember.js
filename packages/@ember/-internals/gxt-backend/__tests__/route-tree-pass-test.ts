@@ -17,10 +17,6 @@
  *   (the VM installs none of the others, and the level whose modifier could
  *   not be created is missing).
  *
- * The classic components of four tests get their template by its name
- * (`template:components/<name>`), a lookup the compat backend has and Ember
- * removed.
- *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
 import {
@@ -247,8 +243,10 @@ moduleFor(
       assert: QUnit['assert']
     ) {
       expectClassicComponentDeprecation();
-      this.add('component:x-classic', class extends Component {});
-      this.add('template:components/x-classic', precompileTemplate('[{{yield}}]'));
+      this.add(
+        'component:x-classic',
+        setComponentTemplate(precompileTemplate('[{{yield}}]'), class extends Component {})
+      );
       this.add(
         'template:x',
         precompileTemplate(
@@ -273,8 +271,10 @@ moduleFor(
       assert: QUnit['assert']
     ) {
       expectClassicComponentDeprecation();
-      this.add('component:x-classic', class extends Component {});
-      this.add('template:components/x-classic', precompileTemplate('[{{yield}}]'));
+      this.add(
+        'component:x-classic',
+        setComponentTemplate(precompileTemplate('[{{yield}}]'), class extends Component {})
+      );
       this.add(
         'template:a',
         precompileTemplate('<XClassic {{seen "classic"}}>a:{{outlet}}</XClassic>')
@@ -524,14 +524,16 @@ moduleFor(
       let log = this.log;
       this.add(
         'component:x-hook',
-        class extends Component {
-          didInsertElement() {
-            log.push('hook');
-            return this;
+        setComponentTemplate(
+          precompileTemplate('<u {{seen "inner"}}></u>'),
+          class extends Component {
+            didInsertElement() {
+              log.push('hook');
+              return this;
+            }
           }
-        }
+        )
       );
-      this.add('template:components/x-hook', precompileTemplate('<u {{seen "inner"}}></u>'));
       this.add('template:a.b', precompileTemplate('<XHook /><i {{seen "b"}}>b</i>'));
 
       await this.visit('/x');
@@ -553,14 +555,16 @@ moduleFor(
       let log = this.log;
       this.add(
         'component:x-hook',
-        class extends Component {
-          didInsertElement() {
-            log.push('hook');
-            return this;
+        setComponentTemplate(
+          precompileTemplate('<u {{seen "inner"}}></u>'),
+          class extends Component {
+            didInsertElement() {
+              log.push('hook');
+              return this;
+            }
           }
-        }
+        )
       );
-      this.add('template:components/x-hook', precompileTemplate('<u {{seen "inner"}}></u>'));
       this.add('template:a.b', precompileTemplate('<XHook /><i {{seen "b"}}>b</i>'));
 
       await this.visit('/a/b');

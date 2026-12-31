@@ -22,10 +22,6 @@
  *   component of another render (the VM fails with "Maximum call stack size
  *   exceeded").
  *
- * The classic components of four tests get their template by its name
- * (`template:components/<name>`), a lookup the compat backend has and Ember
- * removed.
- *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
 import {
@@ -203,11 +199,13 @@ moduleFor(
       assert: QUnit['assert']
     ) {
       expectClassicComponentDeprecation();
-      this.owner.register('component:x-classic', class extends Component {});
       this.owner.register(
-        'template:components/x-classic',
-        precompileTemplate(
-          '<i {{seen "x"}}></i>{{#in-element @destination}}<i {{seen "y"}}>y</i>{{/in-element}}<i {{seen "z"}}></i>'
+        'component:x-classic',
+        setComponentTemplate(
+          precompileTemplate(
+            '<i {{seen "x"}}></i>{{#in-element @destination}}<i {{seen "y"}}>y</i>{{/in-element}}<i {{seen "z"}}></i>'
+          ),
+          class extends Component {}
         )
       );
       // After everything the test renders.
@@ -233,16 +231,15 @@ moduleFor(
       let log = this.log;
       this.owner.register(
         'component:x-hook',
-        class extends Component {
-          didInsertElement() {
-            log.push('hook');
-            return this;
+        setComponentTemplate(
+          precompileTemplate('<i {{seen "inner"}}></i>'),
+          class extends Component {
+            didInsertElement() {
+              log.push('hook');
+              return this;
+            }
           }
-        }
-      );
-      this.owner.register(
-        'template:components/x-hook',
-        precompileTemplate('<i {{seen "inner"}}></i>')
+        )
       );
 
       this.render('<XHook /><b {{seen "sibling"}}></b>');
@@ -260,16 +257,15 @@ moduleFor(
       let log = this.log;
       this.owner.register(
         'component:x-hook',
-        class extends Component {
-          didInsertElement() {
-            log.push('hook');
-            return this;
+        setComponentTemplate(
+          precompileTemplate('<i {{seen "inner"}}></i>'),
+          class extends Component {
+            didInsertElement() {
+              log.push('hook');
+              return this;
+            }
           }
-        }
-      );
-      this.owner.register(
-        'template:components/x-hook',
-        precompileTemplate('<i {{seen "inner"}}></i>')
+        )
       );
 
       this.render('{{#if this.show}}<XHook /><b {{seen "sibling"}}></b>{{/if}}', { show: false });
@@ -298,8 +294,10 @@ moduleFor(
       expectClassicComponentDeprecation();
       let log = this.log;
       this.owner.register('modifier:logging', loggingModifier(log));
-      this.owner.register('component:x-classic', class extends Component {});
-      this.owner.register('template:components/x-classic', precompileTemplate('[{{@title}}]'));
+      this.owner.register(
+        'component:x-classic',
+        setComponentTemplate(precompileTemplate('[{{@title}}]'), class extends Component {})
+      );
 
       this.render('<XClassic @title={{this.title}} {{logging this.value}} />', {
         title: 'one',

@@ -2914,10 +2914,9 @@ function _gxtCachedReference(factory: () => unknown): () => unknown {
         const validationOwner = getAmbientOwner();
         if (validationOwner && !validationOwner.isDestroyed && !validationOwner.isDestroying) {
           const factory = validationOwner.factoryFor?.(`component:${first}`);
-          const template = validationOwner.lookup?.(`template:components/${first}`);
           // Also check via lookup (resolver-based registrations may not show via factoryFor)
           const looked = !factory ? validationOwner.lookup?.(`component:${first}`) : factory;
-          if (!factory && !template && !looked) {
+          if (!factory && !looked) {
             // Stale-formula discriminator: if this name was previously resolved
             // (by some earlier owner in this runtime) and the CURRENT owner has
             // no record of it, the call is a reactive re-evaluation leaking from

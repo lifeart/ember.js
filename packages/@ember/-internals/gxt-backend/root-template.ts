@@ -305,15 +305,6 @@ function getTemplateForComponent(component: any, owner: any): any {
     }
   }
 
-  // Try component name lookup
-  const componentName = component._debugContainerKey?.replace('component:', '');
-  if (componentName && owner) {
-    const tpl = owner.lookup(`template:components/${componentName}`);
-    if (tpl) {
-      return tpl;
-    }
-  }
-
   return null;
 }
 
