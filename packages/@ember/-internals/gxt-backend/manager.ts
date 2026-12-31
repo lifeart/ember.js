@@ -3437,12 +3437,22 @@ let _lastMemberReadFrame: unknown = null;
 // its template renders with (DEV): the name it was invoked by.
 let _debugComponentNames: WeakMap<object, string> | null = null;
 // The first use Glimmer names for what a modifier read, while that modifier's
-// install or update runs (DEV, `_modifierTransaction`), else `null`; the gxt
-// cells its invocation read; and whether it wrote one of them since the last
-// check (`checkBacktracking`).
+// install or update runs (DEV, `_modifierTransaction`), else `null`.
 let _modifierFirstUse: string | null = null;
+// What the arguments the hook has read so far read (DEV, as Glimmer's lazy
+// arguments consume only what the hook reads):
+// - the gxt cells an argument that is a thunk read when the hook read it;
+// - for an update, whose binding has evaluated the positional arguments before
+//   the hook runs: the cells that binding read (the modifier itself and every
+//   argument, not told apart), and the property names of the paths of the
+//   positional arguments the hook has read.
 let _modifierArgCells: Set<object> | null = null;
+let _modifierBindingCells: Set<object> | null = null;
+let _modifierReadKeys: Set<string> | null = null;
+// Whether the hook wrote a cell of `_modifierArgCells`, and one of
+// `_modifierBindingCells`, since the last check (`checkBacktracking`).
 let _modifierWroteArgCell = false;
+let _modifierWroteBindingCell = false;
 
 // DEV: a template of the render pass read `value` as `this.<key>`.
 function _noteThisPathRead(value: object, key: string): void {
@@ -3478,8 +3488,10 @@ function _memberReadIsUse(): boolean {
 // DEV: `read()`, the read of an argument of a modifier while its install or
 // update runs: the gxt cells the argument reads are kept (Glimmer consumes the
 // tags of what an argument's path reads); the frame around it tracks them as
-// before.
-function _readModifierArg<T>(read: () => T): T {
+// before. An argument that reads no cell now is a value the binding of the
+// invocation evaluated: in an update, the properties of its path (`path`, the
+// argument's label, when it is one) are kept by name.
+function _readModifierArg<T>(read: () => T, path?: string): T {
   if (_modifierArgCells === null) return read();
   const frame = _gxtGetTracker();
   const cells = new Set<any>();
@@ -3492,12 +3504,24 @@ function _readModifierArg<T>(read: () => T): T {
       _modifierArgCells.add(cell);
       if (frame !== null) frame.add(cell);
     }
+    if (cells.size === 0 && path !== undefined && _modifierBindingCells !== null) {
+      // `this.a.b`, `@a.b`, `item.b`: the properties read are `a` and `b`,
+      // `a` and `b`, and `b`.
+      const names = path.split('.');
+      const first = names[0] === 'this' || !names[0]!.startsWith('@') ? 1 : 0;
+      for (let i = first; i < names.length; i++) {
+        (_modifierReadKeys ??= new Set()).add(i === 0 ? names[i]!.slice(1) : names[i]!);
+      }
+    }
   }
 }
 
 // DEV: the install or update of a modifier wrote or dirtied `cell`.
 function _noteModifierWrite(cell: object): void {
   if (_modifierArgCells !== null && _modifierArgCells.has(cell)) _modifierWroteArgCell = true;
+  if (_modifierBindingCells !== null && _modifierBindingCells.has(cell)) {
+    _modifierWroteBindingCell = true;
+  }
 }
 
 // DEV: `hook()`, the install or update of the modifier `name`, as Glimmer runs
@@ -3506,26 +3530,46 @@ function _noteModifierWrite(cell: object): void {
 // reads (an argument, a tracked property) and then writes itself is the
 // backtracking assertion (DEV), which names the modifier as the first use.
 //
-// An update runs in the binding of the modifier's invocation, which has
-// evaluated the invocation again: the cells that binding read are what the
-// modifier's arguments read (`invocationCells`). An install reads its
-// arguments when the hook reads them (`_readModifierArg`).
-function _modifierTransaction<T>(name: string, hook: () => T, invocationCells = false): T {
+// Only what the hook reads counts, as in Glimmer, whose arguments are lazy. An
+// argument that is a thunk (a named one) is read when the hook reads it, and
+// the cells it reads then are its own (`_readModifierArg`). The positional
+// arguments are values the binding of the invocation evaluated before it ran
+// the modifier, together with the modifier itself, so their cells are not told
+// apart. For an update, which runs in that binding (`inBinding`), a write
+// asserts when it is of a cell the binding read and of a property that the
+// path of a positional argument the hook has read names: a write of an
+// argument the hook did not read, or of what chose the modifier, does not.
+// (Two expressions of one invocation that read a property of the same name
+// from two objects are not told apart.)
+function _modifierTransaction<T>(name: string, hook: () => T, inBinding = false): T {
   const firstUse = `(instance of a \`${name}\` modifier)`;
-  const outerFirstUse = _modifierFirstUse;
-  const outerCells = _modifierArgCells;
-  const outerWrote = _modifierWroteArgCell;
+  const outer = [
+    _modifierFirstUse,
+    _modifierArgCells,
+    _modifierBindingCells,
+    _modifierReadKeys,
+    _modifierWroteArgCell,
+    _modifierWroteBindingCell,
+  ] as const;
   _modifierFirstUse = firstUse;
-  _modifierArgCells = new Set(invocationCells ? _gxtGetTracker() : null);
+  _modifierArgCells = new Set();
+  _modifierBindingCells = inBinding ? new Set(_gxtGetTracker()) : null;
+  _modifierReadKeys = null;
   _modifierWroteArgCell = false;
+  _modifierWroteBindingCell = false;
   try {
     const run = (): T => getGxtRenderer()!.backtracking.modifierReads!(firstUse, hook);
     const observed = getGxtRenderer()?.compilePipeline.withCellWriteObserver;
     return observed ? observed(_noteModifierWrite, run) : run();
   } finally {
-    _modifierFirstUse = outerFirstUse;
-    _modifierArgCells = outerCells;
-    _modifierWroteArgCell = outerWrote;
+    [
+      _modifierFirstUse,
+      _modifierArgCells,
+      _modifierBindingCells,
+      _modifierReadKeys,
+      _modifierWroteArgCell,
+      _modifierWroteBindingCell,
+    ] = outer;
   }
 }
 
@@ -3796,8 +3840,12 @@ export function checkBacktracking(targetObj: any, key: string): void {
   if (_modifierFirstUse !== null) {
     // The install or update of a modifier: the render pass's reads are closed,
     // and a write of what one of the modifier's arguments read asserts.
-    if (_modifierWroteArgCell) {
-      _modifierWroteArgCell = false;
+    const wroteArgument =
+      _modifierWroteArgCell ||
+      (_modifierWroteBindingCell && _modifierReadKeys !== null && _modifierReadKeys.has(key));
+    _modifierWroteArgCell = false;
+    _modifierWroteBindingCell = false;
+    if (wroteArgument) {
       _assertMemberBacktracking(targetObj, key, { root: _modifierFirstUse, tree: [], path: '' });
     }
     return;
@@ -9885,7 +9933,10 @@ const $_MANAGERS = {
               const idx = Number(prop);
               if (idx < rawPositional.length) {
                 return DEBUG
-                  ? _readModifierArg(() => unwrapGxtArg(rawPositional[idx]))
+                  ? _readModifierArg(
+                      () => unwrapGxtArg(rawPositional[idx]),
+                      labels?.positional?.[idx] ?? undefined
+                    )
                   : unwrapGxtArg(rawPositional[idx]);
               }
               return undefined;
@@ -9896,7 +9947,10 @@ const $_MANAGERS = {
               return function* () {
                 for (let i = 0; i < rawPositional.length; i++) {
                   yield DEBUG
-                    ? _readModifierArg(() => unwrapGxtArg(rawPositional[i]))
+                    ? _readModifierArg(
+                        () => unwrapGxtArg(rawPositional[i]),
+                        labels?.positional?.[i] ?? undefined
+                      )
                     : unwrapGxtArg(rawPositional[i]);
                 }
               };

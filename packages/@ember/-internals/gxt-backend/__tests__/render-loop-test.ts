@@ -212,6 +212,38 @@ moduleFor(
       );
     }
 
+    // Glimmer's arguments are lazy: a modifier consumes the arguments its hook
+    // reads, and neither the others nor what the template read to choose it.
+    ['@test a modifier that writes an argument it did not read does not assert']() {
+      let record = defineSimpleModifier((_element: Element, positional: unknown[]) => {
+        if (positional[0] === 1) set(this.context, 'b', 'written');
+      });
+      this.render('<p {{this.modifiers.record this.a this.b}}>{{this.b}}</p>', {
+        a: 0,
+        b: 'start',
+        modifiers: { record },
+      });
+      this.assertText('start');
+
+      runTask(() => set(this.context, 'a', 1));
+      this.assertText('written');
+    }
+
+    ['@test a modifier that writes what its invocation read to choose it does not assert']() {
+      let record = defineSimpleModifier((_element: Element, positional: unknown[]) => {
+        if (positional[0] === 1) set(this.context, 'on', 'still');
+      });
+      this.render('<p {{(if this.on this.modifiers.record) this.x}}>{{this.on}}</p>', {
+        on: 'yes',
+        x: 0,
+        modifiers: { record },
+      });
+      this.assertText('yes');
+
+      runTask(() => set(this.context, 'x', 1));
+      this.assertText('still');
+    }
+
     ['@test a modifier that updated several times is destroyed with its block']() {
       let steps: string[] = [];
       let record = defineSimpleModifier((_element: Element, [count]: [number]) => {
