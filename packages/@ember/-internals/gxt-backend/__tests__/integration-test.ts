@@ -357,13 +357,18 @@ gxtSuiteModule('Destroyable Integration', function () {
     assert.notOk(isDestroyed(obj), 'object is not destroyed before destroy()');
     assert.notOk(destructorCalled, 'destructor not called before destroy()');
 
-    destroy(obj);
+    run(() => {
+      destroy(obj);
+      assert.notOk(destructorCalled, 'destructor not called yet when destroy() returns');
+      assert.ok(isDestroying(obj), 'object is destroying when destroy() returns');
+      assert.notOk(isDestroyed(obj), 'object is not destroyed yet when destroy() returns');
+    });
 
-    assert.ok(destructorCalled, 'destructor was called');
-    assert.ok(isDestroyed(obj), 'object is destroyed after destroy()');
+    assert.ok(destructorCalled, 'destructor was called when the run loop ended');
+    assert.ok(isDestroyed(obj), 'object is destroyed when the run loop ended');
   });
 
-  QUnit.test('multiple destructors run in reverse order', function (assert: any) {
+  QUnit.test('multiple destructors run in registration order', function (assert: any) {
     const order: number[] = [];
     const obj = {};
 
@@ -371,9 +376,9 @@ gxtSuiteModule('Destroyable Integration', function () {
     registerDestructor(obj, () => order.push(2));
     registerDestructor(obj, () => order.push(3));
 
-    destroy(obj);
+    run(() => destroy(obj));
 
-    assert.deepEqual(order, [3, 2, 1], 'destructors run in reverse registration order');
+    assert.deepEqual(order, [1, 2, 3], 'destructors run in registration order');
   });
 
   QUnit.test('destroy is idempotent', function (assert: any) {
@@ -382,9 +387,11 @@ gxtSuiteModule('Destroyable Integration', function () {
 
     registerDestructor(obj, () => callCount++);
 
-    destroy(obj);
-    destroy(obj);
-    destroy(obj);
+    run(() => {
+      destroy(obj);
+      destroy(obj);
+      destroy(obj);
+    });
 
     assert.equal(callCount, 1, 'destructor only called once even with multiple destroy() calls');
   });
@@ -405,7 +412,7 @@ gxtSuiteModule('Destroyable Integration', function () {
       childDestroyed = true;
     });
 
-    destroy(parent);
+    run(() => destroy(parent));
 
     assert.ok(parentDestroyed, 'parent was destroyed');
     assert.ok(childDestroyed, 'child was destroyed with parent');

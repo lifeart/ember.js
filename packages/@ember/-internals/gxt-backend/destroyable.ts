@@ -30,19 +30,6 @@ import { getGxtRenderer } from './gxt-bridge';
 type Destroyable = object;
 type Destructor<T extends Destroyable> = (destroyable: T) => void;
 
-// The canonical @glimmer/destroyable test suite ("Destroyables" module) expects
-// two-phase destruction: destroy() sets DESTROYING and defers destructors via
-// scheduleDestroy; a subsequent run() (flush) processes them. All other callers
-// (compat tests, application code) expect synchronous destruction. The active
-// QUnit module name selects the correct path.
-let _deferredDestroyMode = false;
-if (typeof QUnit !== 'undefined') {
-  const Q = QUnit as { testStart?: (cb: (details: { module: string }) => void) => void };
-  Q.testStart?.((details) => {
-    _deferredDestroyMode = details.module === 'Destroyables';
-  });
-}
-
 const LIVE_STATE = 0;
 const DESTROYING_STATE = 1;
 const DESTROYED_STATE = 2;
@@ -218,10 +205,10 @@ export function unregisterDestructor<T extends Destroyable>(
 
 ////////////
 
-// Deferred destroy: uses scheduleDestroy/scheduleDestroyed for the classic
-// two-phase destruction (DESTROYING now, DESTROYED after flush). Used when
-// inside an active run loop or when the @glimmer/destroyable test suite is
-// running (it explicitly tests the two-phase split).
+// `destroy()` as @glimmer/destroyable has it: the destroyable is DESTROYING
+// now, its children are destroyed and its eager destructors run now, its other
+// destructors are scheduled (`scheduleDestroy`, in registration order), and it
+// is DESTROYED once they ran (`scheduleDestroyed`).
 function _destroyDeferred(destroyable: Destroyable): void {
   let meta = getDestroyableMeta(destroyable);
 
@@ -248,9 +235,9 @@ function _destroyDeferred(destroyable: Destroyable): void {
   });
 }
 
-// Synchronous destroy: runs ALL destructors (eager + non-eager) inline in
-// reverse registration order, then finalizes to DESTROYED immediately.
-// This matches what compat tests and application code expect.
+// Synchronous destroy (`destroySyncNow`, and `destroy()` before the runtime
+// has installed its schedulers): runs every destructor now, in reverse
+// registration order, and the destroyable is DESTROYED when it returns.
 function _destroySync(destroyable: Destroyable): void {
   let meta = getDestroyableMeta(destroyable);
 
@@ -290,109 +277,17 @@ function hasGlobalSchedulers(): boolean {
   );
 }
 
-// A destroyable is "Ember-runtime-backed" (as opposed to a bare object being
-// exercised by the low-level Destroyable Integration / Compat tests) when
-// eager destructors have been registered against it. Ember registers
-// `ensureDestroyCalled` as an eager destructor on every EmberObject and
-// `destroyObservers` eagerly on every observer target, so the presence of an
-// eager destructor is a reliable marker that teardown has to sequence through
-// the runloop (willDestroy running against a partially-torn-down object graph
-// would break observer semantics). Plain destroyables in compat tests never
-// register eager destructors — they get synchronous teardown so
-// `destroy(obj); isDestroyed(obj) === true` remains the contract.
-function requiresDeferredDestruction<T extends Destroyable>(meta: DestroyableMeta<T>): boolean {
-  return meta.eagerDestructors !== null;
-}
-
-// Whether a destroyable below `meta` (not `meta` itself) needs deferred
-// destruction. A synchronous destroy of a plain destroyable would run its own
-// destructors before the deferred ones of such a descendant, where Glimmer
-// runs every destructor of the tree in one queue, the descendants' first.
-// `seen` gets every destroyable the walk visits, so one reached twice (a
-// child of two parents, a cycle) is visited once.
-function descendantRequiresDeferredDestruction<T extends Destroyable>(
-  meta: DestroyableMeta<T>,
-  seen: Set<object>
-): boolean {
-  let found = false;
-  iterate(meta.children, (child) => {
-    if (found) return;
-    let childMeta = DESTROYABLE_META.get(child);
-    if (childMeta === undefined || childMeta.state >= DESTROYING_STATE || seen.has(childMeta)) {
-      return;
-    }
-    seen.add(childMeta);
-    found =
-      requiresDeferredDestruction(childMeta) ||
-      descendantRequiresDeferredDestruction(childMeta, seen);
-  });
-  return found;
-}
-
-// The plain destroyables that the synchronous destroy in progress found to
-// have no descendant that needs deferred destruction. `_destroySync` destroys
-// a destroyable's children through `destroy`, which finds them here instead of
-// walking each one's subtree again.
-let _plainTrees: Set<object> | null = null;
-
-// Destroy a plain destroyable outside a run loop: synchronously, unless a
-// destroyable below it needs deferred destruction.
-function _destroyPlain<T extends Destroyable>(destroyable: T, meta: DestroyableMeta<T>): void {
-  if (
-    meta.children === null ||
-    !hasGlobalSchedulers() ||
-    (_plainTrees !== null && _plainTrees.has(meta))
-  ) {
-    _destroySync(destroyable);
-    return;
-  }
-
-  let seen = new Set<object>([meta]);
-  if (descendantRequiresDeferredDestruction(meta, seen)) {
-    // A plain destroyable over an Ember-runtime-backed one (an `invokeHelper`
-    // context over its helper instance): the whole tree is destroyed in one
-    // run loop, so its destructors run as Glimmer runs them, a descendant's
-    // before its parent's, and are done when `destroy` returns.
-    _backburner.join(() => {
-      _destroyDeferred(destroyable);
-    });
-    return;
-  }
-
-  const outer = _plainTrees;
-  if (outer === null) {
-    _plainTrees = seen;
-  } else {
-    seen.forEach((item) => outer.add(item));
-  }
-  try {
-    _destroySync(destroyable);
-  } finally {
-    if (outer === null) _plainTrees = null;
-  }
-}
-
 export function destroy(destroyable: Destroyable): void {
-  let meta = getDestroyableMeta(destroyable);
-  if (_getCurrentRunLoop() !== null || _deferredDestroyMode) {
-    // Inside a run loop OR in the canonical Destroyables test suite:
-    // use deferred destruction so backburner sequences the flush.
-    _destroyDeferred(destroyable);
-  } else if (getGxtRenderer()?.compilePipeline.isSyncing?.()) {
-    // GXT's post-run() DOM sync phase: wrap in join to flush synchronously.
+  if (!hasGlobalSchedulers()) {
+    _destroySync(destroyable);
+  } else if (_getCurrentRunLoop() === null && getGxtRenderer()?.compilePipeline.isSyncing?.()) {
+    // GXT's DOM sync after a run loop: in a run loop of its own, so that what
+    // it schedules has run when the sync goes on.
     _backburner.join(() => {
       _destroyDeferred(destroyable);
     });
-  } else if (hasGlobalSchedulers() && requiresDeferredDestruction(meta)) {
-    // Ember-runtime-backed destroyable (has eager destructors). Defer so that
-    // when siblings are destroyed in sequence, every eager destructor (e.g.
-    // `destroyObservers`) has run before any non-eager destructor (e.g.
-    // `willDestroy`) fires. This matches classic Ember teardown and keeps
-    // observer fan-out from hitting a half-destroyed graph — see the
-    // destroy_test graph-teardown case.
-    _destroyDeferred(destroyable);
   } else {
-    _destroyPlain(destroyable, meta);
+    _destroyDeferred(destroyable);
   }
 }
 

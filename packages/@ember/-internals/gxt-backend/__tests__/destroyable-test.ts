@@ -3,7 +3,14 @@
  *
  * Covers: registerDestructor, destroy, isDestroyed, isDestroying,
  *         nested destruction, double-destroy idempotency.
+ *
+ * `destroy()` is @glimmer/destroyable's: an eager destructor runs at the call,
+ * the others are scheduled in the run loop and run in registration order, a
+ * child's before its parent's, and the destroyable is destroying at once and
+ * destroyed when they have run.
  */
+import { run } from '@ember/runloop';
+import { runLoopSettled } from 'internal-test-helpers';
 
 declare const QUnit: any;
 // GXT-only suite: under the classic VM backend these exercise gxt-backend
@@ -25,7 +32,9 @@ gxtSuiteModule('Compat: destroyable.ts', function () {
       });
       assert.notOk(called, 'not called before destroy');
       destroy(obj);
-      assert.ok(called, 'called after destroy');
+      assert.notOk(called, 'not called when destroy returns: it is scheduled');
+      await runLoopSettled();
+      assert.ok(called, 'called when the run loop has flushed');
     });
 
     QUnit.test('destructor receives the object as argument', async function (assert: any) {
@@ -35,7 +44,7 @@ gxtSuiteModule('Compat: destroyable.ts', function () {
       registerDestructor(obj, (o: any) => {
         received = o;
       });
-      destroy(obj);
+      run(() => destroy(obj));
       assert.strictEqual(received, obj, 'destructor received the object');
     });
 
@@ -46,10 +55,9 @@ gxtSuiteModule('Compat: destroyable.ts', function () {
       registerDestructor(obj, () => order.push(1));
       registerDestructor(obj, () => order.push(2));
       registerDestructor(obj, () => order.push(3));
-      destroy(obj);
+      run(() => destroy(obj));
       assert.strictEqual(order.length, 3, 'all three destructors ran');
-      // GXT runs destructors in reverse order
-      assert.deepEqual(order, [3, 2, 1], 'destructors ran in reverse registration order');
+      assert.deepEqual(order, [1, 2, 3], 'destructors ran in registration order');
     });
 
     QUnit.test(
@@ -67,7 +75,7 @@ gxtSuiteModule('Compat: destroyable.ts', function () {
           true
         );
         destroy(obj);
-        assert.ok(called, 'destructor ran even with eager flag');
+        assert.ok(called, 'an eager destructor runs when destroy is called');
       }
     );
   });
@@ -75,25 +83,36 @@ gxtSuiteModule('Compat: destroyable.ts', function () {
   // ----------------------------------------------------------------- destroy()
   QUnit.module('destroy()', function () {
     QUnit.test('marks the object as destroyed', async function (assert: any) {
-      const { registerDestructor, destroy, isDestroyed } = await import('../destroyable');
+      const { registerDestructor, destroy, isDestroyed, isDestroying } =
+        await import('../destroyable');
       const obj = {};
       registerDestructor(obj, () => {});
       assert.notOk(isDestroyed(obj), 'not destroyed before');
       destroy(obj);
-      assert.ok(isDestroyed(obj), 'destroyed after');
+      assert.ok(isDestroying(obj), 'destroying when destroy returns');
+      assert.notOk(isDestroyed(obj), 'not destroyed yet when destroy returns');
+      await runLoopSettled();
+      assert.ok(isDestroyed(obj), 'destroyed when the run loop has flushed');
     });
 
-    QUnit.test('runs destructors synchronously', async function (assert: any) {
-      const { registerDestructor, destroy } = await import('../destroyable');
-      let called = false;
-      const obj = {};
-      registerDestructor(obj, () => {
-        called = true;
-      });
-      destroy(obj);
-      // If destructors were async, called would still be false here
-      assert.ok(called, 'destructor already ran (synchronous)');
-    });
+    QUnit.test(
+      'runs destructors when the run loop flushes, not at the call',
+      async function (assert: any) {
+        const { registerDestructor, destroy } = await import('../destroyable');
+        let called = false;
+        let calledAtReturn: boolean | null = null;
+        const obj = {};
+        registerDestructor(obj, () => {
+          called = true;
+        });
+        run(() => {
+          destroy(obj);
+          calledAtReturn = called;
+        });
+        assert.false(calledAtReturn, 'the destructor had not run when destroy returned');
+        assert.ok(called, 'the destructor ran when the run loop ended');
+      }
+    );
   });
 
   // -------------------------------------------------------------- isDestroyed()
@@ -112,7 +131,7 @@ gxtSuiteModule('Compat: destroyable.ts', function () {
         registerDestructor(obj, () => {
           duringDestroy = isDestroyed(obj);
         });
-        destroy(obj);
+        run(() => destroy(obj));
         assert.false(duringDestroy, 'isDestroyed is false while destructors are running');
         assert.ok(isDestroyed(obj), 'isDestroyed is true after destroy completes');
       }
@@ -133,7 +152,7 @@ gxtSuiteModule('Compat: destroyable.ts', function () {
       registerDestructor(obj, () => {
         duringDestruction = isDestroying(obj);
       });
-      destroy(obj);
+      run(() => destroy(obj));
       assert.true(duringDestruction, 'isDestroying is true during destruction');
     });
 
@@ -167,7 +186,7 @@ gxtSuiteModule('Compat: destroyable.ts', function () {
         childDestroyed = true;
       });
 
-      destroy(parent);
+      run(() => destroy(parent));
 
       assert.ok(parentDestroyed, 'parent destructor ran');
       assert.ok(childDestroyed, 'child destructor ran');
@@ -190,11 +209,13 @@ gxtSuiteModule('Compat: destroyable.ts', function () {
       registerDestructor(parent, () => log.push('parent'));
       registerDestructor(child, () => log.push('child'));
 
-      destroy(grandparent);
+      run(() => destroy(grandparent));
 
-      assert.ok(log.includes('grandparent'), 'grandparent destroyed');
-      assert.ok(log.includes('parent'), 'parent destroyed');
-      assert.ok(log.includes('child'), 'child destroyed');
+      assert.deepEqual(
+        log,
+        ['child', 'parent', 'grandparent'],
+        "every destructor ran, a child's before its parent's"
+      );
       assert.ok(isDestroyed(child), 'child isDestroyed is true');
     });
   });
@@ -209,9 +230,11 @@ gxtSuiteModule('Compat: destroyable.ts', function () {
         callCount++;
       });
 
-      destroy(obj);
-      destroy(obj);
-      destroy(obj);
+      run(() => {
+        destroy(obj);
+        destroy(obj);
+        destroy(obj);
+      });
 
       assert.strictEqual(callCount, 1, 'destructor called exactly once');
     });

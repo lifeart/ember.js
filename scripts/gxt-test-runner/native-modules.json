@@ -389,6 +389,7 @@
     "packages/@ember/-internals/gxt-backend/__tests__/build-time-keywords-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/custom-element-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/debugger-test.ts",
+    "packages/@ember/-internals/gxt-backend/__tests__/destroy-timing-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/dirty-tag-for-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/dynamic-content-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/dynamic-element-block-test.ts",

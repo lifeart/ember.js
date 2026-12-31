@@ -8,6 +8,7 @@ import {
   RenderingTestCase,
   ApplicationTestCase,
   runTask,
+  runLoopSettled,
   ignoreDeprecation,
 } from 'internal-test-helpers';
 import { action, set } from '@ember/object';
@@ -55,7 +56,7 @@ QUnit.module('GXT correctness: CustomComponentManager', function () {
 
   QUnit.test(
     'destroying the destroyable runs the delegate destroyComponent',
-    function (assert: any) {
+    async function (assert: any) {
       const calls: string[] = [];
       const { manager, state } = managerFor({
         capabilities: componentCapabilities('3.13', { destructor: true }),
@@ -66,7 +67,9 @@ QUnit.module('GXT correctness: CustomComponentManager', function () {
       const destroyable = manager.getDestroyable(state);
       assert.strictEqual(destroyable, state, 'the bucket is the destroyable');
       destroy(destroyable);
+      assert.deepEqual(calls, [], 'not yet when destroy returns: it is scheduled');
 
+      await runLoopSettled();
       assert.deepEqual(calls, ['destroyComponent']);
     }
   );
