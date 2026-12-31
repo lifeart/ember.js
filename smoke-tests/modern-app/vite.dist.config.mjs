@@ -139,6 +139,14 @@ export function distAppConfig({ mode, appDir, input, outDir, statsDir, flavor, d
     base: './',
     logLevel: 'warn',
     esbuild: false,
+    // As the package's Vite preset defines it for an app that does not set
+    // Ember's `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag: off, as a
+    // constant, so the bundle holds one branch of each place Ember reads it.
+    // The classic build is measured as an app built without the preset.
+    define:
+      flavor === 'gxt-native'
+        ? { 'import.meta.env.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES': 'false' }
+        : {},
     plugins: [
       emberDistResolver(distDir, distMode),
       ...(flavor === 'classic'

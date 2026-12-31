@@ -682,6 +682,27 @@ for (const [mode, dir] of [
   for (const [flag, value] of Object.entries(NATIVE_FLAGS)) {
     if (config.define[flag] !== value) fail(`preset (${mode}) define.${flag} !== ${value}`);
   }
+  // Ember's `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` build flag is the constant
+  // `false` for an app that does not set it, and the app's own value where
+  // it does: in its `define`, or in the environment.
+  const classicFlag = 'import.meta.env.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES';
+  const hookEnv = { mode, command: mode === 'production' ? 'build' : 'serve' };
+  if (config.define[classicFlag] !== 'false') {
+    fail(`preset (${mode}) does not define ${classicFlag} as false`);
+  }
+  if (
+    classicFlag in emberGxtNative()[0].config({ define: { [classicFlag]: 'true' } }, hookEnv).define
+  ) {
+    fail(`preset (${mode}) defines ${classicFlag} over the app's own define`);
+  }
+  process.env.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES = 'true';
+  try {
+    if (classicFlag in emberGxtNative()[0].config({}, hookEnv).define) {
+      fail(`preset (${mode}) defines ${classicFlag} over the app's environment variable`);
+    }
+  } finally {
+    delete process.env.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES;
+  }
   const expect = async (specifier, file) => {
     const got = await resolver.resolveId(specifier);
     if (got !== file) fail(`preset (${mode}) resolves ${specifier} to ${got}, expected ${file}`);
@@ -746,7 +767,7 @@ for (const [mode, dir] of [
   if (!refusedWireFormat) fail(`preset (${mode}) did not refuse @glimmer/wire-format`);
 }
 log(
-  '  ok: the preset loads, takes the native flags and resolves / refuses as specified (dev + prod)'
+  '  ok: the preset loads, takes the native flags, folds the classic-features flag an app does not set, and resolves / refuses as specified (dev + prod)'
 );
 
 // Decorators in a compiled .gjs import decorator-transforms' runtime, so the

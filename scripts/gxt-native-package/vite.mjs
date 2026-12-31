@@ -77,6 +77,10 @@
 //      changes, and a style sheet is replaced in the page. A change of the
 //      app's config/ files, which no module imports, reloads the page as
 //      well.
+//   9. gives Ember's build flag `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` the
+//      value `false` when the app does not set it (CLASSIC_FEATURES_FLAG
+//      below), so that a production build holds one branch of each place
+//      Ember reads the flag, not both.
 import {
   createReadStream,
   existsSync,
@@ -89,7 +93,7 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseAst, version as VITE_VERSION } from 'vite';
+import { loadEnv, parseAst, version as VITE_VERSION } from 'vite';
 import { compiler as gxtCompiler } from '@lifeart/gxt/compiler';
 import { mayNameBuiltIns, transformLooseBuiltIns } from './loose-built-ins.mjs';
 
@@ -104,6 +108,27 @@ const LABEL = `${PKG.name}@${PKG.version}`;
 const ROLLDOWN = Number(VITE_VERSION.split('.')[0]) >= 8;
 const OWN_TRANSFORM = ROLLDOWN ? 'oxc' : 'esbuild';
 const BUNDLER_OPTIONS = ROLLDOWN ? 'rolldownOptions' : 'rollupOptions';
+// Ember reads its build flag `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES` as
+// `import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES`, in a condition each
+// time. An app turns the flag on with a `define` of this key, or with an
+// environment variable of that name and an `envPrefix` that lets it through.
+// In an app that does neither, Vite replaces `import.meta.env` with an object
+// that has no such property: the flag is off, but no minifier knows it, and
+// the bundle keeps both the classic branch and the one that drops it
+// (the plain classes of the services, routes, controllers and locations next
+// to the classic ones they would replace). With the key defined as `false`
+// the dead branches fold away, and nothing behaves differently.
+const CLASSIC_FEATURES_ENV = 'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES';
+const CLASSIC_FEATURES_FLAG = `import.meta.env.${CLASSIC_FEATURES_ENV}`;
+
+// Whether the app itself gives the flag a value: in its `define`, or in the
+// environment (a variable of the shell or of a `.env` file of `envDir`).
+function appSetsClassicFeaturesFlag(userConfig, root, mode) {
+  if (userConfig.define?.[CLASSIC_FEATURES_FLAG] !== undefined) return true;
+  const envDir = userConfig.envDir === false ? false : resolve(root, userConfig.envDir ?? '.');
+  const env = envDir === false ? process.env : loadEnv(mode, envDir, CLASSIC_FEATURES_ENV);
+  return env[CLASSIC_FEATURES_ENV] !== undefined;
+}
 // @glimmer/component, per dist mode (`{ dev, prod }`).
 const glimmerComponentFile = (mode) => join(PKG_ROOT, CONTRACT.glimmerComponent[mode]);
 
@@ -1423,6 +1448,11 @@ export function emberGxtNative(options = {}) {
             `the gxt compiler did not take the native flags: ${drift.map(([k]) => k).join(', ')}`
           );
         }
+        // `define` is the gxt compiler's own flags object: the flag of Ember
+        // goes into a copy.
+        const classicFeatures = appSetsClassicFeaturesFlag(userConfig, root, env.mode)
+          ? {}
+          : { [CLASSIC_FEATURES_FLAG]: 'false' };
         // Babel compiles the app's .js / .ts files, and lowers their
         // decorators as decorator-transforms does. Vite's own transform of
         // TypeScript runs before Babel and lowers decorators its own way
@@ -1444,7 +1474,7 @@ export function emberGxtNative(options = {}) {
           ...(ROLLDOWN && transformOff ? { moduleTypes: { '.ts': 'js' } } : {}),
         };
         return {
-          define,
+          define: { ...define, ...classicFeatures },
           resolve: { extensions: gxtConfig.resolve?.extensions },
           ...(transformOff ? { [OWN_TRANSFORM]: false } : {}),
           build: {

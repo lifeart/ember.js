@@ -2843,6 +2843,17 @@ const starterScriptBytes = existsSync(join(appDir, 'dist/assets')) ? scriptBytes
     bundles.length > 0 && held.length === 0,
     held.join(', ') || 'none of their class names'
   );
+  // The starter app does not set Ember's `UNSTABLE_EMBER_DROP_CLASSIC_FEATURES`
+  // build flag: the preset defines it as false, so no read of the flag (and
+  // neither branch behind one) is left for the page to evaluate.
+  const flagReads = bundles.filter((f) =>
+    readFileSync(join(assets, f), 'utf8').includes('UNSTABLE_EMBER_DROP_CLASSIC_FEATURES')
+  );
+  check(
+    `build: the production build reads Ember's \`UNSTABLE_EMBER_DROP_CLASSIC_FEATURES\` flag nowhere (the app does not set it; Vite ${VITE})`,
+    bundles.length > 0 && flagReads.length === 0,
+    flagReads.join(', ') || 'no read of the flag'
+  );
 }
 
 // The module a compiled template that writes `{{mount}}` imports the keyword
