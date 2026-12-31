@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-31T17:24:14.279Z",
+    "capturedAt": "2026-12-31T21:24:51.426Z",
     "gxtVersion": "0.0.101",
-    "emberCommit": "3b658f8",
-    "totalTests": 11430,
-    "totalModules": 1123,
+    "emberCommit": "a7140f5",
+    "totalTests": 11437,
+    "totalModules": 1124,
     "quarantinedTests": 0,
-    "totalAssertions": 63315,
-    "totalAssertionsPassing": 63315
+    "totalAssertions": 63329,
+    "totalAssertionsPassing": 63329
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -2567,10 +2567,10 @@
       "failingTests": []
     },
     "GXT writes during an update": {
-      "total": 8,
-      "passing": 8,
-      "assertionsTotal": 19,
-      "assertionsPassing": 19,
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 22,
+      "assertionsPassing": 22,
       "failingTests": [],
       "skippedTests": [
         " a write in didUpdate is rendered in the same run loop, however many renders it takes",
@@ -6819,6 +6819,13 @@
       "passing": 8,
       "assertionsTotal": 17,
       "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "gxt-native | the namespace an element takes from its parent": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
       "failingTests": []
     },
     "gxt-native | the namespace of trusted HTML": {

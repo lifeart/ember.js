@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-31T17:24:19.747Z",
+    "capturedAt": "2026-12-31T21:24:53.619Z",
     "gxtVersion": "0.0.101",
-    "emberCommit": "3b658f8",
-    "totalTests": 15560,
-    "totalModules": 1476,
+    "emberCommit": "a7140f5",
+    "totalTests": 15564,
+    "totalModules": 1477,
     "quarantinedTests": 0,
-    "totalAssertions": 91899,
-    "totalAssertionsPassing": 91702
+    "totalAssertions": 91906,
+    "totalAssertionsPassing": 91709
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -2350,6 +2350,13 @@
       "assertionsPassing": 3,
       "failingTests": []
     },
+    "GXT classic components: layoutName": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
     "GXT compat: a <template> compiled at build time as the value of a content mustache": {
       "total": 10,
       "passing": 10,
@@ -2869,10 +2876,10 @@
       "failingTests": []
     },
     "GXT writes during an update": {
-      "total": 8,
-      "passing": 8,
-      "assertionsTotal": 26,
-      "assertionsPassing": 26,
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 29,
+      "assertionsPassing": 29,
       "failingTests": []
     },
     "GXT {{#each}} rows": {
