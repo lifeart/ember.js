@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-31T10:36:48.225Z",
-    "gxtVersion": "0.0.100",
-    "emberCommit": "3026a30",
-    "totalTests": 11010,
-    "totalModules": 1087,
+    "capturedAt": "2026-12-31T13:40:47.353Z",
+    "gxtVersion": "0.0.101",
+    "emberCommit": "22803d0",
+    "totalTests": 11423,
+    "totalModules": 1122,
     "quarantinedTests": 0,
-    "totalAssertions": 61504,
-    "totalAssertionsPassing": 61504
+    "totalAssertions": 63287,
+    "totalAssertionsPassing": 63287
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -1188,6 +1188,32 @@
       "assertionsPassing": 8,
       "failingTests": []
     },
+    "Components test: curly components": {
+      "total": 57,
+      "passing": 57,
+      "assertionsTotal": 220,
+      "assertionsPassing": 220,
+      "failingTests": [],
+      "skippedTests": [
+        " non-block with properties access via attrs is asserted against",
+        " block with properties on attrs is asserted against",
+        " when a property is changed during children's rendering",
+        " when a shared dependency is changed during children's rendering",
+        " when a shared dependency is changed during children's rendering (tracked)"
+      ]
+    },
+    "Components test: dynamic components": {
+      "total": 19,
+      "passing": 19,
+      "assertionsTotal": 61,
+      "assertionsPassing": 61,
+      "failingTests": [],
+      "skippedTests": [
+        " it throws a useful assertion for an invalid dynamic component value in non-strict mode",
+        " it throws a useful assertion for an invalid dynamic component value in strict mode",
+        " component helper emits useful backtracking re-render assertion message"
+      ]
+    },
     "Components test: setComponentTemplate": {
       "total": 5,
       "passing": 5,
@@ -1810,6 +1836,46 @@
       "assertionsPassing": 38,
       "failingTests": []
     },
+    "GXT @glimmer/tracking: @cached (port)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 39,
+      "assertionsPassing": 39,
+      "failingTests": []
+    },
+    "GXT @glimmer/tracking: Component Tracked Properties (port)": {
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 36,
+      "assertionsPassing": 36,
+      "failingTests": []
+    },
+    "GXT @glimmer/tracking: DOM after writes": {
+      "total": 20,
+      "passing": 20,
+      "assertionsTotal": 74,
+      "assertionsPassing": 74,
+      "failingTests": [],
+      "skippedTests": [
+        " a classic component re-renders its own tracked property",
+        " a child writing a tracked property its Glimmer parent rendered asserts",
+        " a child setting a property its classic parent rendered to the value it has does not assert"
+      ]
+    },
+    "GXT @glimmer/tracking: Helper Tracked Properties (port)": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 38,
+      "assertionsPassing": 38,
+      "failingTests": []
+    },
+    "GXT @glimmer/tracking: the forms of metal tracked": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
     "GXT NaN arguments": {
       "total": 4,
       "passing": 4,
@@ -1919,11 +1985,93 @@
         " a root component leaves with the owner that rendered it"
       ]
     },
+    "GXT a dynamic component swap destroys the old render": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 165,
+      "assertionsPassing": 165,
+      "failingTests": []
+    },
     "GXT argument labels": {
       "total": 2,
       "passing": 2,
       "assertionsTotal": 2,
       "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "GXT backtracking: the key a Glimmer parent rendered": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": [],
+      "skippedTests": [
+        " a child setting the member of an EmberObject its parent rendered asserts",
+        " a classic child setting a default on an EmberObject its parent displays does not assert"
+      ]
+    },
+    "GXT backtracking: the key a classic parent rendered": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " a child setting another member of a plain object its parent rendered does not assert",
+        " a child setting the member of an EmberObject its parent rendered asserts",
+        " a classic child setting a default on an EmberObject its parent displays does not assert",
+        " a child setting a property of its parent that the parent did not render does not assert",
+        " a child setting a member of an object its parent only passed on does not assert",
+        " a child setting a member before its parent renders it does not assert",
+        " a child setting a member to the value it has does not assert",
+        " setting a rendered member after the render re-renders it"
+      ]
+    },
+    "GXT backtracking: the key a route template rendered": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": [],
+      "skippedTests": [
+        " a component setting the member of the model the template rendered asserts",
+        " a component setting a property of the controller the template did not render does not assert",
+        " a component setting the property of the controller the template rendered asserts"
+      ]
+    },
+    "GXT backtracking: the key a template compiled at build time rendered": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 13,
+      "assertionsPassing": 13,
+      "failingTests": [],
+      "skippedTests": [
+        " a child setting the member a path of `this` rendered in content asserts",
+        " a child setting the property of its parent that the parent rendered asserts"
+      ]
+    },
+    "GXT backtracking: the property of a classic component its template rendered": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " a child setting the property asserts"
+      ]
+    },
+    "GXT bindings: a getter that a binding reads": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "GXT bindings: a renderComponent root evaluates a binding once on creation": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
       "failingTests": []
     },
     "GXT block params": {
@@ -1963,6 +2111,20 @@
       "assertionsTotal": 8,
       "assertionsPassing": 8,
       "failingTests": []
+    },
+    "GXT compat: modifiers are installed when a render commits": {
+      "total": 16,
+      "passing": 16,
+      "assertionsTotal": 22,
+      "assertionsPassing": 22,
+      "failingTests": [],
+      "skippedTests": [
+        " the modifiers of the body of an {{#in-element}} are ordered with what is around its destination",
+        " the insert hook of a component of a first render runs before the modifiers are installed",
+        " the modifiers of a block that opens later are installed before the insert hook of its component runs",
+        " a modifier forwarded to a classic component is updated, not installed again",
+        " the debug render tree lists no modifier that is not installed yet"
+      ]
     },
     "GXT compat: the application template across transitions": {
       "total": 5,
@@ -2034,6 +2196,37 @@
       "assertionsPassing": 47,
       "failingTests": []
     },
+    "GXT component arguments": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "GXT components are destroyed with their block": {
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 47,
+      "assertionsPassing": 47,
+      "failingTests": [],
+      "skippedTests": [
+        " a tagless classic component is destroyed with its {{#if}} block",
+        " the tagless classic components in a component and in its block are destroyed with the {{#if}} block",
+        " the tagless classic components of removed {{#each}} rows are destroyed",
+        " a tagless classic component a {{component}} invocation renders is destroyed with its {{#if}} block",
+        " a tagless classic component is not destroyed while it stays rendered"
+      ]
+    },
+    "GXT custom component manager arguments": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " a component reads its changed named arguments"
+      ]
+    },
     "GXT custom elements": {
       "total": 4,
       "passing": 4,
@@ -2041,11 +2234,57 @@
       "assertionsPassing": 18,
       "failingTests": []
     },
+    "GXT debug render tree": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 51,
+      "assertionsPassing": 51,
+      "failingTests": []
+    },
     "GXT dirtyTagFor": {
       "total": 9,
       "passing": 9,
       "assertionsTotal": 20,
       "assertionsPassing": 20,
+      "failingTests": []
+    },
+    "GXT dynamic components follow their definition": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "GXT dynamic components replace content whose blocks changed": {
+      "total": 21,
+      "passing": 21,
+      "assertionsTotal": 146,
+      "assertionsPassing": 146,
+      "failingTests": []
+    },
+    "GXT dynamic components replace content whose values changed their kind": {
+      "total": 29,
+      "passing": 29,
+      "assertionsTotal": 237,
+      "assertionsPassing": 237,
+      "failingTests": []
+    },
+    "GXT dynamic components that start without a definition": {
+      "total": 27,
+      "passing": 27,
+      "assertionsTotal": 139,
+      "assertionsPassing": 139,
+      "failingTests": [],
+      "skippedTests": [
+        " {{component}} that is the template of a classic component without an element",
+        " {{component}} that is the template of a classic component with an element"
+      ]
+    },
+    "GXT dynamic components that start without a definition in a route template": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 25,
+      "assertionsPassing": 25,
       "failingTests": []
     },
     "GXT dynamic content": {
@@ -2262,6 +2501,13 @@
         " a computed property the template does not read is not computed"
       ]
     },
+    "GXT renderComponent root arguments": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
     "GXT route manager wrappers": {
       "total": 7,
       "passing": 7,
@@ -2314,6 +2560,18 @@
       "assertionsTotal": 61,
       "assertionsPassing": 61,
       "failingTests": []
+    },
+    "GXT writes during an update": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": [],
+      "skippedTests": [
+        " a write in didUpdate is rendered in the same run loop, however many renders it takes",
+        " didUpdate writes that keep invalidating stop at the rerender limit",
+        " a modifier that updates again after its own write is destroyed with its block"
+      ]
     },
     "GXT {{#each}} rows": {
       "total": 4,
@@ -3626,6 +3884,13 @@
       "assertionsPassing": 2,
       "failingTests": []
     },
+    "Route - template rendering": {
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 38,
+      "assertionsPassing": 38,
+      "failingTests": []
+    },
     "Route - the first visit renders each route once": {
       "total": 3,
       "passing": 3,
@@ -3825,6 +4090,16 @@
       "assertionsPassing": 33,
       "failingTests": []
     },
+    "Router Service - non application test": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": [],
+      "skippedTests": [
+        " RouterService#transitionTo with basic route"
+      ]
+    },
     "Router Service - recognize": {
       "total": 5,
       "passing": 5,
@@ -3886,6 +4161,13 @@
       "passing": 3,
       "assertionsTotal": 9,
       "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "Run loop and lifecycle hooks": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
       "failingTests": []
     },
     "SVG element tests": {
@@ -5954,6 +6236,13 @@
       "assertionsPassing": 28,
       "failingTests": []
     },
+    "block rerender destroyables": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
     "buildRouteInfoMetadata": {
       "total": 5,
       "passing": 5,
@@ -6316,6 +6605,20 @@
       "passing": 9,
       "assertionsTotal": 29,
       "assertionsPassing": 29,
+      "failingTests": []
+    },
+    "gxt-native | a dynamic component follows its path": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": []
+    },
+    "gxt-native | a getter is read once by the render that creates its binding": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
       "failingTests": []
     },
     "gxt-native | a keyed list gets new objects with the same keys": {
@@ -6741,6 +7044,32 @@
       "assertionsTotal": 14,
       "assertionsPassing": 14,
       "failingTests": []
+    },
+    "non-strict-mode-templates: Components test: curly components": {
+      "total": 57,
+      "passing": 57,
+      "assertionsTotal": 220,
+      "assertionsPassing": 220,
+      "failingTests": [],
+      "skippedTests": [
+        " non-block with properties access via attrs is asserted against",
+        " block with properties on attrs is asserted against",
+        " when a property is changed during children's rendering",
+        " when a shared dependency is changed during children's rendering",
+        " when a shared dependency is changed during children's rendering (tracked)"
+      ]
+    },
+    "non-strict-mode-templates: Components test: dynamic components": {
+      "total": 19,
+      "passing": 19,
+      "assertionsTotal": 61,
+      "assertionsPassing": 61,
+      "failingTests": [],
+      "skippedTests": [
+        " it throws a useful assertion for an invalid dynamic component value in non-strict mode",
+        " it throws a useful assertion for an invalid dynamic component value in strict mode",
+        " component helper emits useful backtracking re-render assertion message"
+      ]
     },
     "non-strict-mode-templates: Helpers test: argument-less helper invocation in named arguments position": {
       "total": 6,
