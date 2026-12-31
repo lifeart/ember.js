@@ -979,7 +979,11 @@ function gxtNativeTestModules() {
       if (id !== RESOLVED) return null;
       this.addWatchFile(listPath);
       this.addWatchFile(skipPath);
-      const { modules: entries, excluded = {} } = JSON.parse(readFileSync(listPath, 'utf8'));
+      const {
+        modules: entries,
+        excluded = {},
+        excludedGroups = {},
+      } = JSON.parse(readFileSync(listPath, 'utf8'));
       const files = entries.map((entry) => globSync(entry, { cwd: projectRoot }));
       const dead = entries.filter((_, i) => files[i].length === 0);
       if (dead.length > 0) {
@@ -994,6 +998,14 @@ function gxtNativeTestModules() {
       if (stale.length > 0) {
         throw new Error(
           `native-modules.json excludes files that do not exist or that it lists: ${stale.join(', ')}`
+        );
+      }
+      const gone = Object.keys(excludedGroups).filter(
+        (directory) => !directory.endsWith('/') || !existsSync(resolve(projectRoot, directory))
+      );
+      if (gone.length > 0) {
+        throw new Error(
+          `native-modules.json excludes groups that are not directories: ${gone.join(', ')}`
         );
       }
       const globs = entries.map((g) => '/' + g);
