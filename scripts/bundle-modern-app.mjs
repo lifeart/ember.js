@@ -61,7 +61,8 @@
 //       package dist); package.json is restored if rollup's packageMeta rewrote it.
 //     --assert-native on gxt-native-dist: scripts/assert-native-dist.mjs on the
 //       snapshot, plus "every dist chunk the app's bundle pulled is inside the
-//       asserted app closure".
+//       asserted app closure", plus "the shipped code reads no build flag"
+//       (NATIVE_BUILD_FLAGS).
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -75,7 +76,7 @@ import {
 import { dirname, join, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync, brotliCompressSync } from 'node:zlib';
-import { GXT_NATIVE_FORBIDDEN } from './gxt-alias-map.mjs';
+import { GXT_NATIVE_FORBIDDEN, NATIVE_FLAGS } from './gxt-alias-map.mjs';
 
 const EMBER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const APP_DIR = join(EMBER_ROOT, 'smoke-tests/modern-app');
@@ -648,6 +649,26 @@ function inventory(variant, files) {
 // (rollup) and absolute sourcemap sources.
 const FORBIDDEN_NATIVE = GXT_NATIVE_FORBIDDEN;
 
+// Build flags that the build of a native app replaces with their values: the
+// flags of gxt's compiler and runtime (the native ones and the ones the gxt
+// plugin defaults), the constants Ember's own dist build inlines, and Ember's
+// classic-features flag, which the package's Vite preset defines as false for
+// an app that does not set it. The name of one in the shipped code is a read
+// that nothing folded, with every branch behind it still in the bundle.
+const NATIVE_BUILD_FLAGS = [
+  ...Object.keys(NATIVE_FLAGS),
+  'IS_DEV_MODE',
+  'IS_GLIMMER_COMPAT_MODE',
+  'RUN_EVENT_DESTRUCTORS_FOR_SCOPED_NODES',
+  'SUPPORT_SHADOW_DOM',
+  'REACTIVE_MODIFIERS',
+  'WITH_CONTEXT_API',
+  'WITH_TYPE_CHECKER_HINTS',
+  '__GXT_MODE__',
+  '__GXT_CLASSIC_COMPONENTS__',
+  'UNSTABLE_EMBER_DROP_CLASSIC_FEATURES',
+];
+
 const shortId = (id) =>
   id
     .replace(/^\0/, '')
@@ -826,6 +847,30 @@ function assertNative(result) {
     }
     console.log(
       `[assert-native] ${result.variant}: keywords \`mut\` / \`readonly\` / \`unbound\` in the closure: ${keywordModules.length ? 'yes' : 'no'} (forbidden: no template of the app calls one; the dist holds them and the trace in ${traceChunks.map((id) => relative(prodDir, id)).join(', ') || 'no chunk'})`
+    );
+  }
+  // No build flag is read in the shipped code of an app built from a dist
+  // (the from-source variants read Ember's classic-features flag from the
+  // environment, as the repo's test pages do).
+  if (distPrefix) {
+    const unfolded = [];
+    for (const file of result.files) {
+      const code = readFileSync(join(DIST_ROOT, result.variant, file), 'utf8');
+      for (const flag of NATIVE_BUILD_FLAGS) {
+        const reads = code.match(new RegExp(`(?<![\\w$])${flag}(?![\\w$])`, 'g'));
+        if (reads !== null) unfolded.push({ file, flag, reads: reads.length });
+      }
+    }
+    for (const { file, flag, reads } of unfolded) {
+      violations.push({
+        id: `${file}: ${flag}`,
+        reason: `the build flag is read ${reads} time(s) in the shipped code: the build did not replace it with its value`,
+        shipped: 0,
+        rendered: 0,
+      });
+    }
+    console.log(
+      `[assert-native] ${result.variant}: build flags read in the shipped code: ${unfolded.length ? unfolded.map(({ flag, reads }) => `${flag} (${reads})`).join(', ') : 'none'} (forbidden: ${NATIVE_BUILD_FLAGS.length} flag names checked)`
     );
   }
   // `<Input>` and `<Textarea>` (the classic classes and their native
