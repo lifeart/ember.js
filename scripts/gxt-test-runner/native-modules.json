@@ -342,7 +342,9 @@
     "packages/@glimmer-workspace/integration-tests/test/keywords/log-test.ts",
     "packages/@glimmer-workspace/integration-tests/test/initial-render-test.ts",
     "packages/@glimmer-workspace/integration-tests/test/updating-test.ts",
-    "packages/@glimmer-workspace/integration-tests/test/updating-content-matrix-test.ts"
+    "packages/@glimmer-workspace/integration-tests/test/updating-content-matrix-test.ts",
+    "packages/@glimmer-workspace/integration-tests/test/updating-svg-test.ts",
+    "packages/@glimmer-workspace/integration-tests/test/collections/array-test.ts"
   ],
   "excluded": {
     "packages/@glimmer-workspace/integration-tests/test/chaos-rehydration-test.ts": "Rehydration: the gxt-native build renders from scratch (no rehydrating builder).",

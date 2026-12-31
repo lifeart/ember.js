@@ -2506,6 +2506,19 @@ different from Ember; the curly forms `{{input …}}` and `{{textarea …}}`
 where the preset does not refuse them, in a `<template>` tag and in a
 template compiled at runtime, which render an element and not the component.
 
+Known gaps, which are defects of this build:
+
+- A template rendered into an SVG element (`renderComponent` into an `<svg>`,
+  an `{{#in-element}}` whose destination is one) creates its top-level
+  elements, and the elements inside them, as HTML elements: a `<circle>`
+  written at the top of that template is not an SVG element and is not drawn.
+  An `<svg>` that the template itself writes, and what is inside it, are SVG
+  elements.
+- `{{value}}` whose first value is an array that holds a function renders the
+  array's other items one after the other (`foobar` where Ember renders
+  `foo,bar,() => {}`) and does not render again when the value changes. An
+  array of strings and numbers renders as in Ember.
+
 Not exercised by the package checks: engines with routes (`this.mount()` in
 the router map; Ember's own test suite covers them on this build); v2 addons
 other than the ones [Addons](#addons) lists; a browser other than the three
