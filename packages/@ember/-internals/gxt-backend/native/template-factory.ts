@@ -120,6 +120,20 @@ export function selfComponent(
   };
 }
 
+/**
+ * A classic route's loose template as the invokable a route manager's wrapper
+ * receives (upstream's `RouteTemplate`): the self of its `this` paths is the
+ * `@controller` it is invoked with, read once. A wrapper that passes none
+ * renders it with no self.
+ */
+export function controllerSelfComponent(
+  template: GxtTemplate
+): (args?: { controller?: unknown }) => object {
+  return function RouteTemplate(args?: { controller?: unknown }): object {
+    return { [COMPONENT_ID_PROPERTY]: cId(), [$SELF]: args?.controller, [$template]: template };
+  };
+}
+
 export default function templateFactory(serialized: unknown): NativeTemplateFactory {
   if (isTemplateFn(serialized)) return factoryForTemplate(serialized as GxtTemplate);
   return failingTemplateFactory(

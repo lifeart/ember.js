@@ -2,19 +2,25 @@
  * A route below the application whose template is a `<template>` compiled at
  * build time, rendered by the compat outlets (GXT_MODE).
  *
- * gxt compiles such a template to a function that returns its `this`, which
- * holds what the template rendered. The `this` of a route template is made
- * from the route's controller, so it holds more than that: the controller
- * keeps its model under a symbol of its own, and its class may define any
- * property. The route renders its template, whatever its controller holds.
+ * Such a template is a template-only component, as in Glimmer: it is rendered
+ * with `@model`, `@controller` and `@outlet`, and has no `this` (the last test;
+ * the Glimmer VM renders `[][Mail]` for it too). gxt compiles it to a function
+ * that returns its render context, which holds what the template rendered: the
+ * route renders its template, whatever its model or its controller holds.
  *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
 import { moduleFor, ApplicationTestCase, defineSimpleModifier } from 'internal-test-helpers';
 import Controller from '@ember/controller';
 import Route from '@ember/routing/route';
-// @ts-expect-error -- a `.gts` module has no type declarations; its exports are gxt template functions
-import { Application, Names, Title, listTemplate } from './route-template-tag-templates.gts';
+import {
+  Application,
+  Headings,
+  Names,
+  Title,
+  listTemplate,
+  // @ts-expect-error -- a `.gts` module has no type declarations; its exports are gxt template functions
+} from './route-template-tag-templates.gts';
 
 moduleFor(
   'GXT compat: a route template compiled from a <template>',
@@ -26,6 +32,7 @@ moduleFor(
         this.route('items');
         this.route('names');
         this.route('titled');
+        this.route('headed');
       });
       this.add('template:application', Application);
     }
@@ -125,6 +132,22 @@ moduleFor(
       let main = this.element!.querySelector('main')!;
       assert.strictEqual(main.textContent, 'Title');
       assert.strictEqual(main.querySelectorAll('h1').length, 1);
+    }
+
+    async ['@test the template has no `this`: it reads the controller as `@controller`'](
+      assert: QUnit['assert']
+    ) {
+      this.add(
+        'controller:headed',
+        class extends Controller {
+          heading = 'Mail';
+        }
+      );
+      this.add('template:headed', Headings);
+
+      await this.visit('/headed');
+
+      assert.strictEqual(this.element!.querySelector('main')!.textContent, '[][Mail]');
     }
   }
 );

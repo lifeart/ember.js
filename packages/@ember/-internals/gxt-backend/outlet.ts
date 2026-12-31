@@ -48,6 +48,7 @@ import {
   type GxtRender,
 } from './manager';
 import { OutletTemplate, routeComponentTemplate, routeWrapperTemplate } from './templates';
+import { markTemplateOnlySelf } from './utils';
 import {
   getClassicRouteWrapper,
   getGxtRenderer,
@@ -439,13 +440,15 @@ function outletInstrumentationPayload(level: GxtOutletState): { object: string }
 // `<ember-outlet>`: its controller's properties through the prototype chain,
 // with `@model`, `@controller` and `@outlet`.
 function classicLevelContext(nestedOutlet: GxtOutletState): any {
-  const { controller, model, owner } = nestedOutlet.render!;
+  const { controller, model, owner, templateOnly } = nestedOutlet.render!;
 
-  // Build context from controller via prototype chain.
-  const nestedContext: any = controller ? Object.create(controller) : {};
+  // Build context from controller via prototype chain. A `<template>` has no
+  // `this` (`GxtRenderState#templateOnly`).
+  const nestedContext: any = controller && !templateOnly ? Object.create(controller) : {};
   // `this.model`: the route's model, or the `model` the controller's class
   // defines (read through `defineControllerGetters` below).
-  setRouteContextModel(nestedContext, model);
+  if (templateOnly) markTemplateOnlySelf(nestedContext);
+  else setRouteContextModel(nestedContext, model);
   nestedContext.owner = owner || getAmbientOwner();
   nestedContext.outletState = nestedOutlet;
   nestedContext.args = withOutletArg({ model, controller, outletState: nestedOutlet });
@@ -464,7 +467,7 @@ function classicLevelContext(nestedOutlet: GxtOutletState): any {
 
   // The controller's getters, read with the controller as `this` when the
   // template reads them.
-  if (controller && cellFor) {
+  if (controller && cellFor && !templateOnly) {
     defineControllerGetters(nestedContext, controller, cellFor, new Set(GXT_CONTEXT_SKIP_KEYS));
   }
 
@@ -801,7 +804,7 @@ function updateRenderedLevel(rendered: RenderedLevel, level: GxtOutletState): vo
   // defines follows the controller), and the cell `@model` is read through (a
   // classic level's argument, or the `model` of the context a route component
   // is invoked with).
-  setRouteContextModel(context, model);
+  if (!render.templateOnly) setRouteContextModel(context, model);
   if (args !== null) args.model = model;
   // The model's own properties are followed through that cell.
   if (model && typeof model === 'object') {
@@ -868,6 +871,12 @@ export interface GxtRenderState {
   model: unknown;
   /** A GXT template, a component, or the `-outlet` template. */
   template: object | undefined;
+  /**
+   * Set when the route's template is a `<template>` compiled at build time: a
+   * template-only component. It is rendered with `@model`, `@controller` and
+   * `@outlet`, and has no `this`, as in Glimmer.
+   */
+  templateOnly?: boolean;
   /** Set when the route's manager provides its own wrapper: what renders the level. */
   wrapped?: GxtWrappedLevel;
   /**
@@ -1041,6 +1050,7 @@ function buildRenderState(route: ClassicRouteLike): GxtRenderState {
     | undefined;
 
   let template: object;
+  let templateOnly = false;
 
   if (templateFactoryOrComponent) {
     if (hasInternalComponentManager(templateFactoryOrComponent)) {
@@ -1090,6 +1100,7 @@ function buildRenderState(route: ClassicRouteLike): GxtRenderState {
         (templateFactoryOrComponent as Function).length === 0 &&
         (templateFactoryOrComponent as Function).prototype !== undefined;
 
+      templateOnly = isGxtTemplateFn;
       template = isGxtTemplateFn
         ? (templateForFunction(
             templateFactoryOrComponent as Function,
@@ -1110,6 +1121,7 @@ function buildRenderState(route: ClassicRouteLike): GxtRenderState {
     controller: route.controller,
     model: route.currentModel,
     template,
+    templateOnly,
   };
 }
 
@@ -1264,9 +1276,10 @@ const CLASSIC_ROUTE_INVOKABLES = new WeakMap<object, object>();
 const INVOKABLE_ROUTES = new WeakMap<object, ClassicRouteLike>();
 
 /**
- * Upstream's `RouteTemplate`: the route's template rendered with its
- * controller as `this` and the arguments the wrapper passes. A route whose
- * template is a component is invoked as that component.
+ * Upstream's `RouteTemplate`: the route's template rendered with the
+ * `@controller` its wrapper passes as `this` (none when the wrapper passes
+ * none) and the arguments the wrapper passes. A route whose template is a
+ * component is invoked as that component.
  */
 class ClassicRouteTemplate {}
 
@@ -1282,8 +1295,11 @@ function classicRouteInvokable(route: ClassicRouteLike): object {
   if (classicRouteTemplateManager === undefined) {
     let manager = {
       capabilities: componentCapabilities('3.13', {}),
-      createComponent(definition: object): unknown {
-        return INVOKABLE_ROUTES.get(definition)?.controller;
+      createComponent(definition: object, args: { named: { controller?: unknown } }): unknown {
+        let route = INVOKABLE_ROUTES.get(definition);
+        // A `<template>` has no `this` (`GxtRenderState#templateOnly`).
+        if (route !== undefined && ROUTE_RENDER_STATES.get(route)?.templateOnly) return undefined;
+        return args.named.controller;
       },
       getContext(controller: unknown): unknown {
         return controller;

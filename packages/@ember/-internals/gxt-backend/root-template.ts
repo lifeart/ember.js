@@ -24,6 +24,7 @@ import {
   type GxtLevelRender,
   type GxtWrappedLevelRender,
 } from './gxt-bridge';
+import { markTemplateOnlySelf } from './utils';
 // Lazy accessor for @lifeart/gxt symbols through the bridge. Avoiding a static
 // `import * as _gxt from '@lifeart/gxt'` keeps the GXT runtime out of the
 // classic bundle; classic mode never reaches these call sites.
@@ -487,6 +488,10 @@ export function createRootTemplate(_owner: any) {
       let routeTemplate = outletState.render.template;
       const controller = outletState.render.controller;
       const model = outletState.render.model;
+      // The `this` of the route template: the route's controller. A
+      // `<template>` (a template-only component) has none, as in Glimmer.
+      const templateOnly = outletState.render.templateOnly === true;
+      const self = templateOnly ? undefined : controller;
       // The owner of the level (an engine instance below a mount point).
       const outletOwner = outletState.render.owner || mainOutlet.render.owner || instance.owner;
 
@@ -588,15 +593,16 @@ export function createRootTemplate(_owner: any) {
         // instance as the render context so `this.message` reads from the
         // component. Pass @model and @controller through args.
         renderContext = componentInstance;
-      } else if (controller) {
+      } else if (self) {
         // Build render context via Object.create(controller) so property
         // reads fall through to the controller via prototype chain.
         // GXT cells are installed on this renderContext, and the
         // component-contexts map links the controller (prototype) to
         // this renderContext, so set(controller, key, val) updates propagate.
-        renderContext = Object.create(controller);
+        renderContext = Object.create(self);
       } else {
         renderContext = {};
+        if (templateOnly) markTemplateOnlySelf(renderContext);
       }
       renderContext.owner = outletOwner;
       renderContext.outletState = outletState;
@@ -615,7 +621,7 @@ export function createRootTemplate(_owner: any) {
       // newValue)). A controller whose class defines `model` as an accessor
       // keeps it, read through `defineControllerGetters` below
       // (`setRouteContextModel`).
-      if (!componentInstance) setRouteContextModel(renderContext, model);
+      if (!componentInstance && !templateOnly) setRouteContextModel(renderContext, model);
 
       // Register the renderContext in the component-contexts map (keyed by
       // the controller, i.e. its prototype) so the GXT re-render trigger for
@@ -684,8 +690,8 @@ export function createRootTemplate(_owner: any) {
       // chain they would run with the render context as `this`, where a
       // `@tracked` property has a fresh storage entry and its initial value.
       // Before renderTemplateWithContext, so the initial render reads them.
-      if (controller && _cellFor) {
-        defineControllerGetters(renderContext, controller, _cellFor, new Set<string>());
+      if (self && _cellFor) {
+        defineControllerGetters(renderContext, self, _cellFor, new Set<string>());
       }
 
       // Set the current outlet state for nested <ember-outlet> elements
@@ -698,7 +704,7 @@ export function createRootTemplate(_owner: any) {
       const _renderPass = getGxtRenderer()?.renderPass;
       _renderPass?.beginRenderPass();
       // DEV: what the template reads, for the backtracking check.
-      _renderPass?.noteRouteTemplate?.(renderContext, controller, model);
+      _renderPass?.noteRouteTemplate?.(renderContext, self, model);
       // Render inside `withInOutletRender` so `isInOutletRender()` is true for
       // the duration; the render pass ends regardless.
       const _cp110 = getGxtRenderer()?.compilePipeline;

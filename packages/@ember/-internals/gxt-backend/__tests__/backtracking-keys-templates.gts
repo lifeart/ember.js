@@ -87,11 +87,12 @@ export function modelTemplate(key: string, value: unknown) {
 }
 
 /**
- * A route template that renders `heading` of its controller, then a writer of
- * `key` of the controller.
+ * A route template that renders `heading` of its `@controller`, then a writer
+ * of `key` of the controller. (A `<template>` is a template-only component: it
+ * has no `this`.)
  */
 export function controllerTemplate(key: string, value: unknown) {
   return <template>
-    <p>{{this.heading}}</p><Writer @target={{@controller}} @key={{key}} @value={{value}} />
+    <p>{{@controller.heading}}</p><Writer @target={{@controller}} @key={{key}} @value={{value}} />
   </template>;
 }

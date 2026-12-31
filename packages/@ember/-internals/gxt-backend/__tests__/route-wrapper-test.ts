@@ -5,9 +5,10 @@
  * Upstream's outlet invokes a level's wrapper with `@Component` (the route's
  * invokable), `@bucket`, `@context` (the route's model) and `@outlet` (the
  * next level). For a classic route the invokable renders the route's template
- * with its controller as `this`. These tests cover what the route-manager
- * suite does not: a new model on the same route, the controller as `this`,
- * and a route without a template.
+ * with the `@controller` the wrapper passes as `this`, and with none when the
+ * wrapper passes none. These tests cover what the route-manager suite does
+ * not: a new model on the same route, the template's `this`, and a route
+ * without a template.
  *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
@@ -44,6 +45,24 @@ class WrapperRouteManager extends ClassicRouteManager {
 class WrappedRoute extends Route {}
 setRouteManager((owner) => new WrapperRouteManager(owner), WrappedRoute);
 
+// A wrapper that passes the route's controller, as the classic one does.
+const WrapWithController = setComponentTemplate(
+  precompileTemplate(
+    'wrap({{#if @bucket.hasRenderState}}<@Component @model={{@context}} @controller={{@bucket.controller}} @outlet={{@outlet}} />{{/if}})',
+    { strictMode: true }
+  ),
+  templateOnly()
+);
+
+class ControllerWrapperRouteManager extends ClassicRouteManager {
+  getRouteWrapper(): object {
+    return WrapWithController;
+  }
+}
+
+class ControllerWrappedRoute extends Route {}
+setRouteManager((owner) => new ControllerWrapperRouteManager(owner), ControllerWrappedRoute);
+
 moduleFor(
   'GXT route manager wrappers',
   class extends ApplicationTestCase {
@@ -74,7 +93,9 @@ moduleFor(
       this.assertText('app:wrap(post:1)');
     }
 
-    async ['@test a wrapped route template renders with its controller as this'](assert: any) {
+    async ['@test the `this` of a wrapped route template is the `@controller` its wrapper passes'](
+      assert: any
+    ) {
       class IndexController extends Controller {
         @tracked count = 0;
         name = 'a';
@@ -85,7 +106,7 @@ moduleFor(
         }
       }
       this.add('controller:index', IndexController);
-      this.add('route:index', class extends WrappedRoute {});
+      this.add('route:index', class extends ControllerWrappedRoute {});
       this.add('template:application', precompileTemplate('app:{{outlet}}'));
       this.add(
         'template:index',
@@ -107,6 +128,21 @@ moduleFor(
       runTask(() => set(controller, 'name', 'b'));
       // a controller property set with set() re-renders
       this.assertText('app:wrap(bumpb:1)');
+    }
+
+    async ['@test a wrapped route template has no `this` when its wrapper passes no `@controller`']() {
+      this.add(
+        'controller:index',
+        class extends Controller {
+          name = 'a';
+        }
+      );
+      this.add('route:index', class extends WrappedRoute {});
+      this.add('template:application', precompileTemplate('app:{{outlet}}'));
+      this.add('template:index', precompileTemplate('[{{this.name}}]'));
+
+      await this.visit('/');
+      this.assertText('app:wrap([])');
     }
 
     async ['@test a wrapped route without a template renders the next level']() {

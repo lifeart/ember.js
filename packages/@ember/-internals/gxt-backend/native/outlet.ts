@@ -79,6 +79,7 @@ import { hasInternalComponentManager } from './manager-api';
 import { isComponentNode, nameNode, OWNER } from './managers';
 import type { NativeRenderRoot, Renderer } from './renderer';
 import {
+  controllerSelfComponent,
   factoryForTemplate,
   isLooseTemplate,
   selfComponent,
@@ -295,7 +296,13 @@ export function Outlet(this: GxtNode): unknown {
     const liveModel = $_argThunk(() =>
       current === definition ? (model = ref.state?.render?.model) : model
     );
-    const routeComponent = loose ? selfComponent(template, definition.controller) : template;
+    // Rendered by a route manager's wrapper, its self is the `@controller`
+    // the wrapper passes (`controllerSelfComponent`).
+    const routeComponent = !loose
+      ? template
+      : definition.wrapper !== null
+        ? controllerSelfComponent(template)
+        : selfComponent(template, definition.controller);
     // `@outlet`, which upstream gives every route template: `null` while this
     // level has no child level, else the `{{outlet}}` template, which renders
     // the next level down wherever it is rendered below this level (an outlet
@@ -312,8 +319,9 @@ export function Outlet(this: GxtNode): unknown {
     if (definition.wrapper !== null) {
       // A route manager's wrapper (`getRouteWrapper()`) renders the level. It
       // gets what upstream's outlet-arg provider passes: the route's invokable
-      // as `@Component` (a classic route's template, bound to its controller),
-      // its `@bucket`, its live model as `@context`, and `@outlet`.
+      // as `@Component` (a classic route's template, whose `this` is the
+      // `@controller` the wrapper invokes it with), its `@bucket`, its live
+      // model as `@context`, and `@outlet`.
       const args = $_args(
         {
           Component: routeComponent,

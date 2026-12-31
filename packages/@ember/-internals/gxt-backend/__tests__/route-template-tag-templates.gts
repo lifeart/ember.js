@@ -27,3 +27,6 @@ export const Names = <template>{{#each @model as |name|}}<b>{{name}}</b>{{/each}
 
 /** A title read from `@model`. */
 export const Title = <template><h1>{{@model.title}}</h1></template>;
+
+/** What the template has as `this.heading` and as `@controller.heading`. */
+export const Headings = <template>[{{this.heading}}][{{@controller.heading}}]</template>;
