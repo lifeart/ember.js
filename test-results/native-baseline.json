@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-28T19:32:04.326Z",
-    "gxtVersion": "0.0.99",
-    "emberCommit": "1abb83a",
-    "totalTests": 10196,
-    "totalModules": 958,
+    "capturedAt": "2026-12-31T07:40:40.366Z",
+    "gxtVersion": "0.0.100",
+    "emberCommit": "46e90f4",
+    "totalTests": 10398,
+    "totalModules": 964,
     "quarantinedTests": 0,
-    "totalAssertions": 57050,
-    "totalAssertionsPassing": 57050
+    "totalAssertions": 59621,
+    "totalAssertionsPassing": 59621
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -4347,12 +4347,43 @@
       "assertionsPassing": 12,
       "failingTests": []
     },
+    "[integration] jit :: Updating": {
+      "total": 66,
+      "passing": 66,
+      "assertionsTotal": 792,
+      "assertionsPassing": 792,
+      "failingTests": [],
+      "skippedTests": [
+        "top-level bounds are correct when swapping order",
+        "top-level bounds are correct when toggling conditionals",
+        "top-level bounds are correct when changing innerHTML"
+      ]
+    },
+    "[integration] jit :: Updating - Content": {
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 630,
+      "assertionsPassing": 630,
+      "failingTests": []
+    },
     "[integration] jit :: Updating Element Modifier": {
       "total": 3,
       "passing": 3,
       "assertionsTotal": 27,
       "assertionsPassing": 27,
       "failingTests": []
+    },
+    "[integration] jit :: Updating SVG": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 189,
+      "assertionsPassing": 189,
+      "failingTests": [],
+      "skippedTests": [
+        "context.root <foreignObject> tag is SVG namespaced",
+        "<svg> tag and unsafe expression as sibling",
+        "unsafe expression nested inside a namespace"
+      ]
     },
     "[integration] jit :: [components] appendable components": {
       "total": 5,
@@ -4478,6 +4509,13 @@
       "passing": 6,
       "assertionsTotal": 66,
       "assertionsPassing": 66,
+      "failingTests": []
+    },
+    "[integration] jit :: initial render (client)": {
+      "total": 94,
+      "passing": 94,
+      "assertionsTotal": 727,
+      "assertionsPassing": 727,
       "failingTests": []
     },
     "[integration] jit :: input[formaction] attribute": {
@@ -5011,6 +5049,18 @@
         "Throws an error if modifier is not in scope",
         "Throws an error if a non-component is used as a component",
         "Throws an error if a non-helper is used as a helper"
+      ]
+    },
+    "[integration] jit :: trackedArray() (rendering)": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 226,
+      "assertionsPassing": 226,
+      "failingTests": [],
+      "skippedTests": [
+        "{{each-in}} works with new items",
+        "{{each-in}} works when updating old items",
+        "ARRAY_GETTER_METHODS"
       ]
     },
     "[integration] jit :: trackedMap() (rendering)": {
@@ -5644,6 +5694,13 @@
       "passing": 8,
       "assertionsTotal": 17,
       "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "gxt-native | the namespace of trusted HTML": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
       "failingTests": []
     },
     "gxt-native | {{#if}} block bounds (Glimmer DOM)": {
