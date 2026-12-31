@@ -75,6 +75,7 @@ import { createComputeRef, createConstRef, type Reference, valueForRef } from '.
 import { componentNotFound, lookupComponent } from './resolver';
 import ClassicComponentStub from './stubs/component';
 import { documentedDrop } from './not-implemented';
+import { destroyAfterModifiers } from './modifier-manager';
 import { TemplateOnlyComponentDefinition } from './template-only';
 import { templateFor, type GxtTemplate } from './template-factory';
 
@@ -215,6 +216,11 @@ export function nameNode(node: object, name: string): void {
 // `templateOnly()`), whose only name is its binding; a gjs template bakes the
 // name in itself. The first name wins, as Glimmer keeps the first it assigns.
 const LEXICAL_NAMES = new WeakMap<object, string>();
+
+/** The name a strict-mode template's scope gave `definition` (DEBUG), if any. */
+export function lexicalNameOf(definition: object): string | undefined {
+  return LEXICAL_NAMES.get(definition);
+}
 
 /** Record the names a strict-mode template's scope gives its values. */
 export function recordLexicalNames(scope: Readonly<Record<string, unknown>>): void {
@@ -490,7 +496,9 @@ function handle(
     }
     if (DEBUG && node === context) hideNodeProperties(node);
     if (delegate.capabilities.destructor && typeof delegate.destroyComponent === 'function') {
-      gxtRegisterDestructor(node, () => delegate.destroyComponent!(component));
+      gxtRegisterDestructor(node, () =>
+        destroyAfterModifiers(() => delegate.destroyComponent!(component))
+      );
     }
     DEFINITION_OF_NODE.set(node, definition);
     return node;

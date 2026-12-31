@@ -55,7 +55,7 @@ import {
   getInternalModifierManager,
   type ModifierDelegate,
 } from './manager-api';
-import { ownerOfContext } from './managers';
+import { lexicalNameOf, ownerOfContext } from './managers';
 import { lookupModifier, modifierNotFound } from './resolver';
 import { type InternalModifierManager } from './runtime-helpers';
 import { debug, untrack } from './validator';
@@ -254,6 +254,23 @@ function remove(instance: ModifierInstance): void {
   instance.stopTracking?.();
   instance.stopTracking = null;
   pendingDestroys.push(instance);
+  scheduleDestroys();
+}
+
+// Glimmer destroys the modifiers of a block before the destructors of its
+// components run (`willDestroy`): a component is destroyed by its manager's
+// destructor, which only starts the component's own destruction. So a
+// component's `destroyComponent` waits for the modifiers the same teardown
+// removed, whichever the walk reached first.
+let pendingComponents: Array<() => void> = [];
+
+/** Run `destroyComponent`, the destruction of a component, after the modifiers of this teardown. */
+export function destroyAfterModifiers(destroyComponent: () => void): void {
+  pendingComponents.push(destroyComponent);
+  scheduleDestroys();
+}
+
+function scheduleDestroys(): void {
   // Fallback for a destroy outside a render pass / root teardown (the two sync
   // points that drain the queue themselves): flush on the run loop's `actions`.
   // Scheduled once per run loop INSTANCE — `scheduleOnce` itself scans the
@@ -276,11 +293,17 @@ function remove(instance: ModifierInstance): void {
  */
 export function destroyPendingModifiers(): void {
   destroyScheduledIn = null;
-  if (pendingDestroys.length === 0) return;
-  const queue = pendingDestroys;
-  pendingDestroys = [];
-  for (const instance of inClosingOrder(queue)) {
-    destroy(instance.state);
+  if (pendingDestroys.length > 0) {
+    const queue = pendingDestroys;
+    pendingDestroys = [];
+    for (const instance of inClosingOrder(queue)) {
+      destroy(instance.state);
+    }
+  }
+  if (pendingComponents.length > 0) {
+    const components = pendingComponents;
+    pendingComponents = [];
+    for (const destroyComponent of components) destroyComponent();
   }
 }
 
@@ -354,9 +377,12 @@ function recordDebugModifier(
   const custom = manager instanceof CustomModifierManager;
   const entry: DebugModifier = {
     id: `modifier:${++debugModifierId}`,
-    // Glimmer: `definition.resolvedName ?? manager.getDebugName(definition.state)`.
+    // Glimmer: `definition.resolvedName ?? manager.getDebugName(definition.state)`,
+    // where a modifier that a strict-mode template takes from its scope is
+    // resolved under the scope's name for it (in DEBUG, which has the names).
     name:
       resolvedName ??
+      (DEBUG ? lexicalNameOf(definition) : undefined) ??
       (custom
         ? typeof definition === 'function'
           ? (definition as { name?: string }).name || definition.toString()
