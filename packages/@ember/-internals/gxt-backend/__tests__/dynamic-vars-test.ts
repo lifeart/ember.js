@@ -1,10 +1,17 @@
 /**
  * `-with-dynamic-vars` and `-get-dynamic-var` keys (compat, GXT_MODE).
  *
- * Glimmer semantics (`DynamicScope` of renderer.ts): `outletState` is the only
- * key. Setting or reading another key asserts when the block or the call
- * renders, not when the template compiles: what a render creates before it
- * gets there is created, and a branch that does not render asserts nothing.
+ * `outletState` is the only key of Ember's `DynamicScope` (renderer.ts), which
+ * asserts for another one. The compat backend raises that assertion when the
+ * block or the call renders, not when the template compiles: what a render
+ * creates before it gets there is created, and a branch that does not render
+ * asserts nothing.
+ *
+ * The three `asserts as it renders` tests state a compat check on these two
+ * private keywords. The Glimmer VM does not reach the assertion (checked on
+ * the classic test page): a `-with-dynamic-vars` block with another key
+ * renders its body, and `-get-dynamic-var` of another key throws "Expected
+ * value to be present".
  *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */

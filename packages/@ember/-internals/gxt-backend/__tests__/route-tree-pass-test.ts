@@ -6,6 +6,21 @@
  * content of its element in the document, the routes below it included, and
  * the modifiers are installed in the order their elements close.
  *
+ * The tests state what the compat outlets do. Where that is not what the
+ * Glimmer VM does (checked on the classic test page), it is compat's own:
+ *
+ * - its order: the modifiers of a root rendered during a route render are
+ *   installed when that root has rendered (the VM installs them after those
+ *   of the route tree);
+ * - a compat tolerance: after the install or the creation of a modifier
+ *   threw, the other modifiers are installed and the routes stay rendered
+ *   (the VM installs none of the others, and the level whose modifier could
+ *   not be created is missing).
+ *
+ * The classic components of four tests get their template by its name
+ * (`template:components/<name>`), a lookup the compat backend has and Ember
+ * removed.
+ *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
 import {

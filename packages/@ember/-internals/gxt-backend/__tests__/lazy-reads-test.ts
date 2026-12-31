@@ -9,6 +9,12 @@
  * that throws or has a side effect therefore runs only when the template
  * reads it.
  *
+ * For the `(fn)` callback that is Glimmer's production build. Its DEBUG build
+ * also reads the callback when the helper is created, to check that it is a
+ * function (checked on the classic test page: the callback is read once before
+ * the call). The compat backend makes no such check, and the `fn` test states
+ * what it does.
+ *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
 import {

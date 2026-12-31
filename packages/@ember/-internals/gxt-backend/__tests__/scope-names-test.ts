@@ -1,6 +1,6 @@
 /**
- * A runtime template's scope may name a value with any string (compat,
- * GXT_MODE).
+ * A runtime template's scope may name a value with any string (a compat-only
+ * tolerance, GXT_MODE).
  *
  * `template(source, { scope })` passes every name of its scope to the compile,
  * and the legacy template function declares each one, read from the scope by

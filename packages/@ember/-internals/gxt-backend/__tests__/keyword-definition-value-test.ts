@@ -12,6 +12,12 @@
  * - a string is not resolved: Ember asserts when the keyword is evaluated
  *   (`-disallow-dynamic-resolution`).
  *
+ * That assertion is one of loose-mode templates. For a strict-mode template
+ * the two `strict-mode … throws as it renders` tests state a compat check:
+ * the compat backend throws the same error, and the Glimmer VM renders such a
+ * modifier or helper as nothing (`<i></i>`, `[]`) without an error (checked on
+ * the classic test page).
+ *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
 import {

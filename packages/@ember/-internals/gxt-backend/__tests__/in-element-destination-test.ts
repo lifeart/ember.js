@@ -9,6 +9,11 @@
  * so the block reads its destination again when the pass ends and renders
  * into it then. A destination that is still missing is Glimmer's assertion.
  *
+ * The last assertion of the first test is a compat detail: destroying the
+ * render empties the destination. The Glimmer VM removes the destination with
+ * the render and leaves the block's nodes in it (checked on the classic test
+ * page).
+ *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
 import { AbstractStrictTestCase, buildOwner, moduleFor } from 'internal-test-helpers';

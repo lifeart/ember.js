@@ -11,6 +11,12 @@
  * A modifier is a destroyable child of its element's block: removing the block
  * destroys it, however many times it updated before.
  *
+ * A compat tolerance (checked on the classic test page): after the "infinite
+ * rendering invalidation detected" error the compat backend renders the next
+ * change, which the last assertions of the two rerender-limit tests state. The
+ * Glimmer VM renders nothing more for that root: its element is empty after
+ * the error.
+ *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
 import {

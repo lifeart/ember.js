@@ -1,6 +1,12 @@
 /**
  * Tests for the GXT compat validator.ts module.
  *
+ * They are tests of compat internals, not of `@glimmer/validator`: they check
+ * the module's own tag shapes (a tag has a numeric `value` and `dirty()`,
+ * `CONSTANT_TAG` is a number) and a compat-only tolerance for arguments
+ * Glimmer's module rejects (`getValue` and `isConst` of a value that is no
+ * cache, `validateTag` and `valueForTag` of `null`).
+ *
  * Covers: track, isTracking, tagFor, dirtyTagFor, consumeTag, validateTag,
  *         valueForTag, createUpdatableTag, createCache, getValue, isConst,
  *         trackedArray, trackedObject, untrack, createCell/cell helpers.

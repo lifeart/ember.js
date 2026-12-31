@@ -21,6 +21,18 @@
  * that calls one holding a string throws as it renders, and resolves no helper
  * by that string.
  *
+ * Two tests state what is the compat backend's own (checked on the classic
+ * test page):
+ *
+ * - the text of that last error, `not in scope: a-helper`. The Glimmer VM
+ *   throws too, with "Attempted to use a value as a component, but it was not
+ *   an object or function".
+ * - a compat-only tolerance: a loose-mode template with a scope compiles with
+ *   a modifier that is a path of a name of that scope (`<i {{x.foo}}></i>`
+ *   with `x` in scope, the last case of its test). Glimmer rejects it: "You
+ *   attempted to invoke a path (`{{x.foo}}`) as a modifier, but x was not in
+ *   scope".
+ *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
 import { defineSimpleModifier, moduleFor, RenderingTestCase } from 'internal-test-helpers';

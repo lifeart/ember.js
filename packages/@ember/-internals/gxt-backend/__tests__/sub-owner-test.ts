@@ -10,6 +10,12 @@
  * created with that owner, and components, helpers and services are looked up
  * in it. Destroying the render destroys the manager's destroyable.
  *
+ * The lookup by name is the compat backend's own for a template the component
+ * has by `setComponentTemplate` (the first test): the Glimmer VM resolves the
+ * names of such a template in the caller's owner, and creates what it renders
+ * with the manager's (`[root]<root>sub</root>`; checked on the classic test
+ * page).
+ *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
 import { AbstractStrictTestCase, assertHTML, buildOwner, moduleFor } from 'internal-test-helpers';

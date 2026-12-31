@@ -1,7 +1,13 @@
 /**
  * The block of a dynamic element is rendered once (compat, GXT_MODE).
  *
- * Glimmer semantics: `{{#let (element "section") as |Tag|}}<Tag>{{yield}}</Tag>{{/let}}`
+ * `(element "section")` is a compat extension: Ember has no `element` helper
+ * (an app gets one from an addon), and on the Glimmer VM these templates fail
+ * with "Attempted to resolve `element`, which was expected to be a helper, but
+ * nothing was found" (checked on the classic test page). The tests state how
+ * the compat backend renders the block of the element the helper makes.
+ *
+ * `{{#let (element "section") as |Tag|}}<Tag>{{yield}}</Tag>{{/let}}`
  * renders the block inside the element once. A change of a value the block read
  * while it rendered (the condition of an `{{#if}}`, what a component read while
  * it was constructed) updates what reads the value: the components of the

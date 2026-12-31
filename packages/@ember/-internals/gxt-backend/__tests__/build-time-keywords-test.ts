@@ -5,6 +5,12 @@
  * keywords by rewriting its AST, which the plugin does not take: these are
  * the ones the plugin's own output renders.
  *
+ * `(unique-id)` in such a template is a compat extension: a `<template>` is a
+ * strict-mode template, where Ember has no `unique-id` keyword (its helper is
+ * `uniqueId` of `@ember/helper`), and the classic build rejects the template
+ * with "Attempted to resolve a helper in a strict mode template, but that
+ * value was not in scope: unique-id".
+ *
  * Two of them need a gxt that has them, and are skipped without it:
  * `(has-block-params)` of an invocation without the block (gxt's
  * `$_hasBlockParams` is a boolean then), and the block form of a component an

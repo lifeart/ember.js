@@ -8,6 +8,24 @@
  * render of a root and for what a later render adds (a block that opens, a
  * row of a list, another component).
  *
+ * The tests state what the compat backend does. Where that is not what the
+ * Glimmer VM does (checked on the classic test page), it is compat's own:
+ *
+ * - its order: the modifier of the body of an `{{#in-element}}` is installed
+ *   after those around the block (the VM installs it where its element
+ *   closes: `x, y, z, p`), and the modifiers of a block that opens later are
+ *   installed before the insert hook of the block's component (the VM runs
+ *   the hook first, as it does on a first render);
+ * - a compat tolerance: after an install threw, the other modifiers of the
+ *   render are installed (the VM installs none of them);
+ * - a compat tolerance: a run loop that renders, run by the constructor of a
+ *   component of another render (the VM fails with "Maximum call stack size
+ *   exceeded").
+ *
+ * The classic components of four tests get their template by its name
+ * (`template:components/<name>`), a lookup the compat backend has and Ember
+ * removed.
+ *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
 import {

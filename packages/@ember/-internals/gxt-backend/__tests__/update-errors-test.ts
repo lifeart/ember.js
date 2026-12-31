@@ -6,6 +6,20 @@
  * re-render and carry on: the render, or the revalidation of the run loop,
  * throws it.
  *
+ * Two things the tests state are the compat backend's own (checked on the
+ * classic test page):
+ *
+ * - a compat tolerance: after an update threw, the next change renders (`the
+ *   next update after an update error renders and throws nothing`, `a
+ *   condition that threw is not evaluated again by the sync of another
+ *   change`). The Glimmer VM renders nothing more for that root: the text
+ *   stays `[a]`.
+ * - a compat extension: a class registered as a helper that has no helper
+ *   manager is created, so the error of its `init` is the one thrown (the
+ *   first two tests of `helpers resolved by name`). The Glimmer VM calls it
+ *   as a function and throws "Class constructor … cannot be invoked without
+ *   'new'".
+ *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
 import {
