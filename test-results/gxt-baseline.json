@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-31T13:40:46.360Z",
+    "capturedAt": "2026-12-31T17:24:19.747Z",
     "gxtVersion": "0.0.101",
-    "emberCommit": "22803d0",
-    "totalTests": 15553,
-    "totalModules": 1475,
+    "emberCommit": "3b658f8",
+    "totalTests": 15560,
+    "totalModules": 1476,
     "quarantinedTests": 0,
-    "totalAssertions": 91871,
-    "totalAssertionsPassing": 91674
+    "totalAssertions": 91899,
+    "totalAssertionsPassing": 91702
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -1051,15 +1051,15 @@
     "Compat: destroyable.ts": {
       "total": 16,
       "passing": 16,
-      "assertionsTotal": 28,
-      "assertionsPassing": 28,
+      "assertionsTotal": 30,
+      "assertionsPassing": 30,
       "failingTests": []
     },
     "Compat: destroyable.ts > destroy()": {
       "total": 2,
       "passing": 2,
-      "assertionsTotal": 3,
-      "assertionsPassing": 3,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
       "failingTests": []
     },
     "Compat: destroyable.ts > double-destroy": {
@@ -1086,15 +1086,15 @@
     "Compat: destroyable.ts > nested destruction": {
       "total": 2,
       "passing": 2,
-      "assertionsTotal": 8,
-      "assertionsPassing": 8,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
       "failingTests": []
     },
     "Compat: destroyable.ts > registerDestructor()": {
       "total": 4,
       "passing": 4,
-      "assertionsTotal": 6,
-      "assertionsPassing": 6,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
       "failingTests": []
     },
     "Compat: destroyable.ts > tracking stubs": {
@@ -1622,8 +1622,8 @@
     "Destroyable Integration": {
       "total": 5,
       "passing": 5,
-      "assertionsTotal": 13,
-      "assertionsPassing": 13,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
       "failingTests": []
     },
     "Destroyables": {
@@ -2358,10 +2358,10 @@
       "failingTests": []
     },
     "GXT compat: a route template compiled from a <template>": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 8,
-      "assertionsPassing": 8,
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
       "failingTests": []
     },
     "GXT compat: modifiers are installed when a render commits": {
@@ -2465,8 +2465,8 @@
     "GXT correctness: CustomComponentManager": {
       "total": 2,
       "passing": 2,
-      "assertionsTotal": 3,
-      "assertionsPassing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
       "failingTests": []
     },
     "GXT correctness: URL sanitization": {
@@ -2544,6 +2544,13 @@
       "passing": 6,
       "assertionsTotal": 51,
       "assertionsPassing": 51,
+      "failingTests": []
+    },
+    "GXT destroy(): when destructors run": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
       "failingTests": []
     },
     "GXT dirtyTagFor": {
@@ -2813,10 +2820,10 @@
       "failingTests": []
     },
     "GXT route manager wrappers": {
-      "total": 7,
-      "passing": 7,
-      "assertionsTotal": 20,
-      "assertionsPassing": 20,
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
       "failingTests": []
     },
     "GXT runtime templates: scope names": {
@@ -2862,10 +2869,10 @@
       "failingTests": []
     },
     "GXT writes during an update": {
-      "total": 5,
-      "passing": 5,
-      "assertionsTotal": 19,
-      "assertionsPassing": 19,
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 26,
+      "assertionsPassing": 26,
       "failingTests": []
     },
     "GXT {{#each}} rows": {

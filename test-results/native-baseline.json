@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-31T13:40:47.353Z",
+    "capturedAt": "2026-12-31T17:24:14.279Z",
     "gxtVersion": "0.0.101",
-    "emberCommit": "22803d0",
-    "totalTests": 11423,
-    "totalModules": 1122,
+    "emberCommit": "3b658f8",
+    "totalTests": 11430,
+    "totalModules": 1123,
     "quarantinedTests": 0,
-    "totalAssertions": 63287,
-    "totalAssertionsPassing": 63287
+    "totalAssertions": 63315,
+    "totalAssertionsPassing": 63315
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -2030,13 +2030,11 @@
     "GXT backtracking: the key a route template rendered": {
       "total": 6,
       "passing": 6,
-      "assertionsTotal": 6,
-      "assertionsPassing": 6,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
       "failingTests": [],
       "skippedTests": [
-        " a component setting the member of the model the template rendered asserts",
-        " a component setting a property of the controller the template did not render does not assert",
-        " a component setting the property of the controller the template rendered asserts"
+        " a component setting the member of the model the template rendered asserts"
       ]
     },
     "GXT backtracking: the key a template compiled at build time rendered": {
@@ -2106,10 +2104,10 @@
       "failingTests": []
     },
     "GXT compat: a route template compiled from a <template>": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 8,
-      "assertionsPassing": 8,
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
       "failingTests": []
     },
     "GXT compat: modifiers are installed when a render commits": {
@@ -2239,6 +2237,13 @@
       "passing": 6,
       "assertionsTotal": 51,
       "assertionsPassing": 51,
+      "failingTests": []
+    },
+    "GXT destroy(): when destructors run": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
       "failingTests": []
     },
     "GXT dirtyTagFor": {
@@ -2509,10 +2514,10 @@
       "failingTests": []
     },
     "GXT route manager wrappers": {
-      "total": 7,
-      "passing": 7,
-      "assertionsTotal": 20,
-      "assertionsPassing": 20,
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
       "failingTests": []
     },
     "GXT template order: a child writes what its parent rendered before it": {
@@ -2562,15 +2567,14 @@
       "failingTests": []
     },
     "GXT writes during an update": {
-      "total": 5,
-      "passing": 5,
-      "assertionsTotal": 7,
-      "assertionsPassing": 7,
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
       "failingTests": [],
       "skippedTests": [
         " a write in didUpdate is rendered in the same run loop, however many renders it takes",
-        " didUpdate writes that keep invalidating stop at the rerender limit",
-        " a modifier that updates again after its own write is destroyed with its block"
+        " didUpdate writes that keep invalidating stop at the rerender limit"
       ]
     },
     "GXT {{#each}} rows": {
