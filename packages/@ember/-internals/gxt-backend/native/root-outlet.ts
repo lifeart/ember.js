@@ -216,11 +216,11 @@ export class NativeRootOutletState {
         environment,
         owner,
         templateFor(outletTemplateFactory as never, owner) ?? outletTemplateFactory,
-        application
+        application,
+        legacyLevel(this.#current, owner) as never
       );
       this.#view = view;
       this.#owner = owner;
-      view.setOutletState(legacyLevel(this.#current, owner) as never);
     }
     return view;
   }

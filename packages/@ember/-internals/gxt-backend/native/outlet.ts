@@ -438,9 +438,15 @@ export default class OutletView {
     private _environment: BootEnvironment,
     public owner: InternalOwner,
     public template: unknown,
-    public namespace: unknown
+    public namespace: unknown,
+    // The state the view starts with. Given here and not with
+    // `setOutletState`: that is a write, which queues the state for the next
+    // render pass, and the pass after the view's first render would evaluate
+    // again every binding of the route tree that read the state, though it
+    // has not changed since they rendered.
+    initial?: OutletState
   ) {
-    const main = cell<OutletState | undefined>(undefined, 'ember-outlet-state');
+    const main = cell<OutletState | undefined>(initial, 'ember-outlet-state');
     this.#main = main;
     this.state = {
       render: { owner, name: TOP_LEVEL_NAME, controller: undefined, model: undefined, template },

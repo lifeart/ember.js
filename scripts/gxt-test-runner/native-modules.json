@@ -441,7 +441,8 @@
     "packages/@ember/-internals/gxt-backend/__tests__/render-loop-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/backtracking-keys-test.ts",
     "packages/ember/tests/routing/router_service_test/non_application_test_test.js",
-    "packages/@ember/-internals/glimmer/tests/integration/block-rerender-destroyables-test.gjs"
+    "packages/@ember/-internals/glimmer/tests/integration/block-rerender-destroyables-test.gjs",
+    "packages/ember/tests/routing/template_rendering_test.js"
   ],
   "excluded": {
     "packages/@glimmer-workspace/integration-tests/test/chaos-rehydration-test.ts": "Rehydration: the gxt-native build renders from scratch (no rehydrating builder).",
@@ -487,7 +488,8 @@
     "packages/@ember/-internals/gxt-backend/__tests__/render-component-root-test.ts": "Imports Ember's `BaseRenderer` class (`@ember/-internals/glimmer/lib/base-renderer`), the renderer over the Glimmer VM, which the gxt-native build does not have; native/__tests__/render-component-test.gjs covers `renderComponent` roots.",
     "packages/@ember/-internals/gxt-backend/__tests__/scope-names-test.ts": "The compat runtime compile accepts a scope name that is no identifier (a quote, a backslash). Native refuses such a name when the template is compiled, as classic `template()` does.",
     "packages/@ember/-internals/gxt-backend/__tests__/visit-render-mode-test.ts": "The compat backend's refusal of `_renderMode: 'serialize'` and `'rehydrate'`. The native renderer does not read `_renderMode` and renders as in the default mode (see the `Application - visit()` entries of native-skip.json).",
-    "packages/@ember/-internals/gxt-backend/__tests__/ember-integration-test.ts": "Classic components throughout: every component the file registers is a classic `@ember/component` Component (its `registerComponent` makes one where a test gives no class), and its tests expect the classic wrapper element. (On native.html the file registers no test: it defines its modules in compat builds only.)"
+    "packages/@ember/-internals/gxt-backend/__tests__/ember-integration-test.ts": "Classic components throughout: every component the file registers is a classic `@ember/component` Component (its `registerComponent` makes one where a test gives no class), and its tests expect the classic wrapper element. (On native.html the file registers no test: it defines its modules in compat builds only.)",
+    "packages/@ember/-internals/gxt-backend/__tests__/route-tree-pass-test.ts": "The compat outlets' render pass: the file checks the order in which the compat backend installs the modifiers of a route tree, what stays rendered when a modifier fails, and its `<ember-outlet>` element. 10 of its 17 tests fail on the Glimmer VM (checked on a classic run), the four that also fail on native among them; one of those reads the `<ember-outlet>` element, which neither the VM nor native renders."
   },
   "excludedGroups": {
     "packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/": "Main's copies of its test files from before they stopped using the classic APIs that the UNSTABLE_EMBER_DROP_CLASSIC_FEATURES build flag removes (classic `@ember/component` Components as the tested component or as the root of a render, `.extend()` classes, mixins), and the test files of those APIs (components/classic/). 'modules' lists the copies that run on native; the others are out as a group: where a copy has a current file beside it, that file is the one native runs or was audited as."
