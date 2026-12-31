@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-31T07:40:40.366Z",
+    "capturedAt": "2026-12-31T10:36:48.225Z",
     "gxtVersion": "0.0.100",
-    "emberCommit": "46e90f4",
-    "totalTests": 10398,
-    "totalModules": 964,
+    "emberCommit": "3026a30",
+    "totalTests": 11010,
+    "totalModules": 1087,
     "quarantinedTests": 0,
-    "totalAssertions": 59621,
-    "totalAssertionsPassing": 59621
+    "totalAssertions": 61504,
+    "totalAssertionsPassing": 61504
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -77,6 +77,17 @@
       "assertionsTotal": 36,
       "assertionsPassing": 36,
       "failingTests": []
+    },
+    "@action decorator": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
+      "failingTests": [],
+      "skippedTests": [
+        " action decorator works with parent native class actions",
+        " action decorator super works correctly when bound"
+      ]
     },
     "@cached decorator: get": {
       "total": 7,
@@ -526,6 +537,20 @@
       "assertionsPassing": 3,
       "failingTests": []
     },
+    "Application Lifecycle - Component Context": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "Application Lifecycle - Component Registration": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
     "Application Lifecycle - Helper Registration": {
       "total": 4,
       "passing": 4,
@@ -590,6 +615,13 @@
       "skippedTests": [
         " it emits a useful backtracking re-render assertion message"
       ]
+    },
+    "Application test: {{outlet}} inside a component": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
     },
     "Application when LOG_ACTIVE_GENERATION=false": {
       "total": 1,
@@ -1091,6 +1123,13 @@
       "assertionsPassing": 196,
       "failingTests": []
     },
+    "Components test: @glimmer/component": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 37,
+      "assertionsPassing": 37,
+      "failingTests": []
+    },
     "Components test: a <template> component invoked by name": {
       "total": 17,
       "passing": 17,
@@ -1119,6 +1158,17 @@
       "assertionsPassing": 12,
       "failingTests": []
     },
+    "Components test: argument names": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": [],
+      "skippedTests": [
+        " a classic component gets an argument named SymbolTable",
+        " a classic component invoked with curlies gets an argument named SymbolTable"
+      ]
+    },
     "Components test: contextual components": {
       "total": 43,
       "passing": 43,
@@ -1137,6 +1187,16 @@
       "assertionsTotal": 8,
       "assertionsPassing": 8,
       "failingTests": []
+    },
+    "Components test: setComponentTemplate": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 13,
+      "assertionsPassing": 13,
+      "failingTests": [],
+      "skippedTests": [
+        " calling it twice on the same object asserts"
+      ]
     },
     "Components test: template-only components (glimmer components)": {
       "total": 6,
@@ -1235,6 +1295,16 @@
       "assertionsPassing": 1,
       "failingTests": []
     },
+    "DataAdapter releaseMethods": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": [],
+      "skippedTests": [
+        " @test releaseMethods has no Ember array methods"
+      ]
+    },
     "Destroyables": {
       "total": 27,
       "passing": 27,
@@ -1327,10 +1397,10 @@
       "failingTests": []
     },
     "Ember Type Checking": {
-      "total": 4,
-      "passing": 4,
-      "assertionsTotal": 14,
-      "assertionsPassing": 14,
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 38,
+      "assertionsPassing": 38,
       "failingTests": []
     },
     "Ember.Array": {
@@ -1700,11 +1770,570 @@
       "assertionsPassing": 2,
       "failingTests": []
     },
+    "Errors thrown during render": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": [],
+      "skippedTests": [
+        " it can recover resets the transaction when an error is thrown during initial render",
+        " it can recover resets the transaction when an error is thrown during rerender",
+        " it can recover resets the transaction when an error is thrown during modifier installation"
+      ]
+    },
+    "EventDispatcher": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "EventDispatcher#setup": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
     "FrameworkObject": {
       "total": 1,
       "passing": 1,
       "assertionsTotal": 2,
       "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "GXT (modifier) and (helper) of a value": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 38,
+      "assertionsPassing": 38,
+      "failingTests": []
+    },
+    "GXT NaN arguments": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 27,
+      "assertionsPassing": 27,
+      "failingTests": [],
+      "skippedTests": [
+        " a classic component given NaN gets its update hooks once per change",
+        " a classic component given NaN that sets a property in didReceiveAttrs settles"
+      ]
+    },
+    "GXT a component and a helper of the same name": {
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "GXT a component instance belongs to its invocation": {
+      "total": 12,
+      "passing": 12,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
+      "failingTests": [],
+      "skippedTests": [
+        " a classic invocation rendered after a re-render gets its own instance",
+        " a classic invocation in the other branch of an {{#if}} gets its own instance",
+        " a classic row added after a re-render gets its own instance",
+        " a classic row of another {{#each}} over the same items gets its own instance",
+        " a {{component}} invocation rendered after a re-render gets its own classic instance",
+        " a {{component}} invocation in the other branch of an {{#if}} gets its own classic instance",
+        " a {{component}} row of another {{#each}} over the same items gets its own classic instance",
+        " a classic block invocation rendered after a re-render gets its own instance",
+        " a curried classic component invoked with angle brackets after a re-render gets its own instance",
+        " a classic block invocation rendered after a re-render renders its own arguments"
+      ]
+    },
+    "GXT a component's template is destroyed with the block it is invoked in": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": [],
+      "skippedTests": [
+        " a classic component in an {{#if}}"
+      ]
+    },
+    "GXT a curried component keeps its instance while its curried value stays": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " a classic component rendered by {{x}} is updated when a curried argument changes",
+        " a Glimmer component rendered by {{x}} is updated when a curried argument changes"
+      ]
+    },
+    "GXT a curried content region renders its own component": {
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": [],
+      "skippedTests": [
+        " two regions rendered by updates get their own classic instances",
+        " a region destroys the classic component of the curried value it replaces",
+        " a region destroys a tagless classic component of another definition it replaces",
+        " a region destroys the component it replaces with text",
+        " the component a region renders after a change leaves with the region",
+        " a region in an element destroys the component of the curried value it replaces",
+        " a let-bound curried classic component in an element is updated when a curried argument changes",
+        " a let-bound curried classic component is updated when a curried argument changes",
+        " a curried classic component of a yielded (hash) is updated when a curried argument changes",
+        " a block renders the component of a yielded (if) curried value and replaces it",
+        " a block renders a yielded (if) value that changes from a curried component to text",
+        " a block renders the component of a yielded (component this.name) and follows the name",
+        " a block renders the component of a yielded (if) curried value in an element"
+      ]
+    },
+    "GXT a definition invoked as another kind": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": [],
+      "skippedTests": [
+        " a component definition invoked as a helper throws"
+      ]
+    },
+    "GXT a destroyed application instance removes what it rendered": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "GXT a destroyed classic root component removes what it rendered": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " a tagless root component removed from its renderer leaves the element it was appended to",
+        " the element of a root component removed from its renderer leaves the element it was appended to",
+        " a root component leaves with the owner that rendered it"
+      ]
+    },
+    "GXT argument labels": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "GXT block params": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "GXT block params of an invocation": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 13,
+      "assertionsPassing": 13,
+      "failingTests": []
+    },
+    "GXT blocks by name": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 27,
+      "assertionsPassing": 27,
+      "failingTests": [],
+      "skippedTests": [
+        " a one-word block passes its positional params"
+      ]
+    },
+    "GXT compat: a <template> compiled at build time as the value of a content mustache": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "GXT compat: a route template compiled from a <template>": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "GXT compat: the application template across transitions": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 29,
+      "assertionsPassing": 29,
+      "failingTests": [],
+      "skippedTests": [
+        " a component of the application template keeps its instance beside one of its class in a child route"
+      ]
+    },
+    "GXT compat: the keywords of a <template> compiled at build time": {
+      "total": 12,
+      "passing": 12,
+      "assertionsTotal": 23,
+      "assertionsPassing": 23,
+      "failingTests": []
+    },
+    "GXT compat: the model of a route below the application": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 13,
+      "assertionsPassing": 13,
+      "failingTests": []
+    },
+    "GXT compat: the route levels across transitions": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 48,
+      "assertionsPassing": 48,
+      "failingTests": [],
+      "skippedTests": [
+        " a component of a route that is exited is destroyed, and one of its parent route stays",
+        " what the teardown of a route that is exited throws reaches the transition, and the next route renders"
+      ]
+    },
+    "GXT compat: the route levels of an application without a template": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "GXT compat: triple curlies in a <template> compiled at build time": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "GXT compat: when a LinkTo computes its href": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": []
+    },
+    "GXT compat: {{#each-in}} in a <template> compiled at build time": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "GXT component and helper values in content position": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 47,
+      "assertionsPassing": 47,
+      "failingTests": []
+    },
+    "GXT custom elements": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": []
+    },
+    "GXT dirtyTagFor": {
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": []
+    },
+    "GXT dynamic content": {
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 106,
+      "assertionsPassing": 106,
+      "failingTests": []
+    },
+    "GXT dynamic helper invocation: arguments": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "GXT dynamic helper invocation: curried helpers": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "GXT dynamic helper invocation: instances": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "GXT else blocks": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "GXT errors: a change of a route controller's model": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " what re-rendering the route template throws reaches the run loop"
+      ]
+    },
+    "GXT errors: attribute bindings of a classic component": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " what a bound property throws after a change reaches the run loop"
+      ]
+    },
+    "GXT errors: helpers resolved by name": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": [],
+      "skippedTests": [
+        " what creating a helper class without a helper manager throws reaches the render",
+        " ... also when the helper has arguments"
+      ]
+    },
+    "GXT errors: hook errors of an update": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " what an updated component's didReceiveAttrs throws reaches runTask",
+        " what an updated component's didReceiveAttrs throws reaches a bare run loop",
+        " what the constructor of a component in a new {{#if}} branch throws reaches runTask",
+        " the next update after an update error renders and throws nothing"
+      ]
+    },
+    "GXT errors: hook errors of an update of a route template": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " what an updated component's didReceiveAttrs throws reaches the change of the controller"
+      ]
+    },
+    "GXT errors: the DOM sync at the end of a run loop": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "GXT errors: {{#if}} conditions": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "GXT helper args: helper re-computation": {
+      "total": 13,
+      "passing": 13,
+      "assertionsTotal": 36,
+      "assertionsPassing": 36,
+      "failingTests": [],
+      "skippedTests": [
+        " a (fn) argument of a classic component is the same function while its inputs are unchanged"
+      ]
+    },
+    "GXT helper args: plain function helpers": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": []
+    },
+    "GXT helper args: renderComponent roots settle": {
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 22,
+      "assertionsPassing": 22,
+      "failingTests": []
+    },
+    "GXT helper call sites: calls without a positional argument": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "GXT helper call sites: instances": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 28,
+      "assertionsPassing": 28,
+      "failingTests": []
+    },
+    "GXT helper call sites: named args": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "GXT in-place updates": {
+      "total": 12,
+      "passing": 12,
+      "assertionsTotal": 43,
+      "assertionsPassing": 43,
+      "failingTests": []
+    },
+    "GXT reads: LinkTo": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "GXT reads: a contextual component in a (hash)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "GXT reads: a route template's controller": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "GXT reads: a value rendered as content": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "GXT reads: curried component arguments": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "GXT reads: the arguments of an internal component": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "GXT reads: the fn helper": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "GXT reads: the properties of a rendered component": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": [],
+      "skippedTests": [
+        " a computed property the template does not read is not computed"
+      ]
+    },
+    "GXT route manager wrappers": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": []
+    },
+    "GXT template order: a child writes what its parent rendered before it": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "GXT template order: a mustache is read before a later component is created": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "GXT template text": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "GXT templates: names that are not in scope": {
+      "total": 16,
+      "passing": 16,
+      "assertionsTotal": 83,
+      "assertionsPassing": 83,
+      "failingTests": [],
+      "skippedTests": [
+        " a strict-mode template throws for a name that is not in scope",
+        " a strict-mode template without a scope throws for a name that is not in scope",
+        " a template compiled with a name in its scope is not the template of its source",
+        " a strict-mode template throws for a string given to the `component` keyword",
+        " a strict-mode template throws for a path of a keyword",
+        " a strict-mode template resolves no helper by the string a name in its scope holds",
+        " a name that the `eval` of a template does not resolve is not in scope",
+        " a loose-mode template throws for an argument that is a name not in scope",
+        " a loose-mode template throws for a modifier that is a path of a name not in scope"
+      ]
+    },
+    "GXT the block of a dynamic element": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 61,
+      "assertionsPassing": 61,
+      "failingTests": []
+    },
+    "GXT {{#each}} rows": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "GXT {{#in-element}} destination of the same render": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "GXT {{debugger}}": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
       "failingTests": []
     },
     "HashLocation": {
@@ -1738,6 +2367,13 @@
       "assertionsPassing": 122,
       "failingTests": []
     },
+    "Helpers test: custom helpers (classic)": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 36,
+      "assertionsPassing": 36,
+      "failingTests": []
+    },
     "Helpers test: default helper manager": {
       "total": 9,
       "passing": 9,
@@ -1757,6 +2393,13 @@
       "passing": 101,
       "assertionsTotal": 514,
       "assertionsPassing": 514,
+      "failingTests": []
+    },
+    "Helpers test: inline {{if}} subexpression laziness": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
       "failingTests": []
     },
     "Helpers test: invokeHelper": {
@@ -1822,6 +2465,13 @@
       "assertionsPassing": 38,
       "failingTests": []
     },
+    "Helpers test: {{array}} reference identity": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
+      "failingTests": []
+    },
     "Helpers test: {{concat}}": {
       "total": 4,
       "passing": 4,
@@ -1855,6 +2505,13 @@
       "passing": 9,
       "assertionsTotal": 29,
       "assertionsPassing": 29,
+      "failingTests": []
+    },
+    "Helpers test: {{hash}} reference identity": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 0,
+      "assertionsPassing": 0,
       "failingTests": []
     },
     "Helpers test: {{if}} used in attribute position": {
@@ -1901,6 +2558,13 @@
       "skippedTests": [
         " helper form updates on parent re-render"
       ]
+    },
+    "Helpers test: {{unbound}} (classic)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
     },
     "Helpers test: {{unique-id}}": {
       "total": 4,
@@ -2776,6 +3440,13 @@
       "assertionsPassing": 237,
       "failingTests": []
     },
+    "Query Params - main (classic)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
     "Query Params - model-dependent state": {
       "total": 6,
       "passing": 6,
@@ -2805,6 +3476,13 @@
       "failingTests": []
     },
     "Query Params - paramless link-to": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "Query Params - shared service state": {
       "total": 2,
       "passing": 2,
       "assertionsTotal": 2,
@@ -2911,6 +3589,27 @@
       "passing": 5,
       "assertionsTotal": 5,
       "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "Route (classic)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "Route - classic routes render when the transition settles": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 21,
+      "assertionsPassing": 21,
+      "failingTests": []
+    },
+    "Route - classic routes render when the transition settles > a LinkTo that takes a dynamic segment from the current route": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
       "failingTests": []
     },
     "Route - model loading": {
@@ -3098,11 +3797,25 @@
       "assertionsPassing": 12,
       "failingTests": []
     },
+    "Router Service - currentURL | currentRouteName | currentRoute.name": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
     "Router Service - events": {
       "total": 13,
       "passing": 13,
       "assertionsTotal": 157,
       "assertionsPassing": 157,
+      "failingTests": []
+    },
+    "Router Service - isActive": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
       "failingTests": []
     },
     "Router Service - main": {
@@ -3140,6 +3853,13 @@
       "assertionsPassing": 5,
       "failingTests": []
     },
+    "Router Service - transitionTo": {
+      "total": 19,
+      "passing": 19,
+      "assertionsTotal": 32,
+      "assertionsPassing": 32,
+      "failingTests": []
+    },
     "Router Service - urlFor": {
       "total": 16,
       "passing": 16,
@@ -3152,6 +3872,13 @@
       "passing": 2,
       "assertionsTotal": 3,
       "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "Router: explicitly declared index routes (GH#18608)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
       "failingTests": []
     },
     "Routing query parameter utils - normalizeControllerQueryParams": {
@@ -3224,6 +3951,13 @@
       "assertionsPassing": 15,
       "failingTests": []
     },
+    "Strict Mode - Runtime Template Compiler (explicit `this`)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
     "Strict Mode - Runtime Template Compiler (explicit)": {
       "total": 12,
       "passing": 12,
@@ -3245,6 +3979,13 @@
       "assertionsPassing": 44,
       "failingTests": []
     },
+    "Strict Mode - Runtime Template Compiler (implicit scope)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
     "Strict Mode - Runtime Template Compiler (implicit)": {
       "total": 12,
       "passing": 12,
@@ -3264,6 +4005,13 @@
       "passing": 9,
       "assertionsTotal": 44,
       "assertionsPassing": 44,
+      "failingTests": []
+    },
+    "Strict Mode - Runtime Template Compiler (shadowed keywords)": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 12,
+      "assertionsPassing": 12,
       "failingTests": []
     },
     "Strict Mode - built ins": {
@@ -3296,6 +4044,13 @@
       "passing": 9,
       "assertionsTotal": 50,
       "assertionsPassing": 50,
+      "failingTests": []
+    },
+    "Strict Mode - the names a template reads from its scope": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
       "failingTests": []
     },
     "Strict Mode <-> Loose Mode - renderComponent": {
@@ -3339,6 +4094,24 @@
       "assertionsTotal": 23,
       "assertionsPassing": 23,
       "failingTests": []
+    },
+    "Syntax test: block params named like keywords": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 17,
+      "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "Syntax test: the head of a dotted path": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": [],
+      "skippedTests": [
+        " a dotted tag is checked whatever follows its name",
+        " after the block of a block param, a dotted tag with its name is not in scope"
+      ]
     },
     "Syntax test: the index of an {{#each}} row": {
       "total": 15,
@@ -3431,11 +4204,25 @@
       "assertionsPassing": 30,
       "failingTests": []
     },
+    "Syntax test: {{#each-in}} with whitespace control": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
     "Syntax test: {{#each}} keys and DOM identity": {
       "total": 11,
       "passing": 11,
       "assertionsTotal": 43,
       "assertionsPassing": 43,
+      "failingTests": []
+    },
+    "Syntax test: {{#each}} over a list that is no Array, by the path to the list": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
       "failingTests": []
     },
     "Syntax test: {{#each}} with array proxies, content is updated after init": {
@@ -3520,6 +4307,13 @@
       "passing": 105,
       "assertionsTotal": 601,
       "assertionsPassing": 601,
+      "failingTests": []
+    },
+    "Syntax test: {{#in-element}} destinations in a component": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
       "failingTests": []
     },
     "Syntax test: {{#let as}}": {
@@ -3646,6 +4440,13 @@
       "passing": 1,
       "assertionsTotal": 4,
       "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "View Integration": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
       "failingTests": []
     },
     "[GH#15675] Components test: <Input @type=\"range\" @value=\"%x\" min=\"-5\" max=\"50\" />": {
@@ -5129,6 +5930,16 @@
       "assertionsPassing": 107,
       "failingTests": []
     },
+    "`action` is not a keyword": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": [],
+      "skippedTests": [
+        " in strict mode, an unbound `action` is not in scope"
+      ]
+    },
     "addObserver": {
       "total": 12,
       "passing": 12,
@@ -5155,6 +5966,13 @@
       "passing": 2,
       "assertionsTotal": 9,
       "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "checkHasSuper": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
       "failingTests": []
     },
     "computed": {
@@ -5732,10 +6550,10 @@
       "failingTests": []
     },
     "inject": {
-      "total": 6,
-      "passing": 6,
-      "assertionsTotal": 8,
-      "assertionsPassing": 8,
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
       "failingTests": []
     },
     "inject - decorator": {
@@ -5858,9 +6676,40 @@
       "assertionsPassing": 8,
       "failingTests": []
     },
+    "non-strict-mode-templates: AngleBracket Invocation": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": [],
+      "skippedTests": [
+        " can not invoke curried components with an implicit `this` path"
+      ]
+    },
+    "non-strict-mode-templates: AngleBracket Invocation Nested Lookup": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
     "non-strict-mode-templates: Application - visit()": {
       "total": 2,
       "passing": 2,
+      "assertionsTotal": 4,
+      "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Application Lifecycle - Component Registration": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 3,
+      "assertionsPassing": 3,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Application Lifecycle - Helper Registration": {
+      "total": 4,
+      "passing": 4,
       "assertionsTotal": 4,
       "assertionsPassing": 4,
       "failingTests": []
@@ -5872,11 +6721,140 @@
       "assertionsPassing": 2,
       "failingTests": []
     },
+    "non-strict-mode-templates: Basic Custom Modifier Manager: 3.22": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
     "non-strict-mode-templates: Components test: <Textarea>": {
       "total": 1,
       "passing": 1,
       "assertionsTotal": 1,
       "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Components test: contextual components": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Helpers test: argument-less helper invocation in named arguments position": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 33,
+      "assertionsPassing": 33,
+      "failingTests": [],
+      "skippedTests": [
+        " invoking a helper with quotes in named argument position"
+      ]
+    },
+    "non-strict-mode-templates: Helpers test: custom helpers": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 20,
+      "assertionsPassing": 20,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Strict Mode <-> Loose Mode - renderComponent": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 15,
+      "assertionsPassing": 15,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Syntax test: Multiple {{#let as}} helpers": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Syntax test: {{#each}} with native arrays": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 10,
+      "assertionsPassing": 10,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: Syntax test: {{#let as}}": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 9,
+      "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: The {{link-to}} component - loading states and warnings": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: The {{link-to}} component - nested routes and link-to arguments": {
+      "total": 24,
+      "passing": 24,
+      "assertionsTotal": 85,
+      "assertionsPassing": 85,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: `action` is not a keyword": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 2,
+      "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component (rendering tests)": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component (rendering tests, without router)": {
+      "total": 1,
+      "passing": 1,
+      "assertionsTotal": 1,
+      "assertionsPassing": 1,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component (routing tests - location hooks)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component (routing tests)": {
+      "total": 12,
+      "passing": 12,
+      "assertionsTotal": 94,
+      "assertionsPassing": 94,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component with query params (routing)": {
+      "total": 18,
+      "passing": 18,
+      "assertionsTotal": 84,
+      "assertionsPassing": 84,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component with query-params (rendering)": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": []
+    },
+    "non-strict-mode-templates: {{link-to}} component: .transitioning-in .transitioning-out CSS classes": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 36,
+      "assertionsPassing": 36,
       "failingTests": []
     },
     "non-strict-mode-templates: {{mount}} params tests": {
@@ -6143,6 +7121,13 @@
       "passing": 1,
       "assertionsTotal": 5,
       "assertionsPassing": 5,
+      "failingTests": []
+    },
+    "watchProperty": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
       "failingTests": []
     },
     "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: A new EmberObject instance": {
