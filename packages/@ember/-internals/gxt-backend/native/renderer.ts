@@ -34,7 +34,6 @@ import './install';
 import { assert } from '@ember/debug';
 import { getOwner } from '@ember/-internals/owner';
 import {
-  cleanupFastContext,
   createRoot,
   destroyElementSync,
   initDOM,
@@ -74,9 +73,6 @@ if (DEBUG) setRenderTreeCapture(captureRoots);
 export { renderSettled };
 
 // ---------------------------------------------------------------- roots
-// The roots that are rendered and not torn down, of every owner.
-let liveRoots = 0;
-
 export class NativeRenderRoot {
   #destroyed = false;
   #tornDown = false;
@@ -115,7 +111,6 @@ export class NativeRenderRoot {
   teardown(): void {
     if (this.#tornDown) return;
     this.#tornDown = true;
-    liveRoots--;
     // gxt's teardown removes only CONNECTED nodes (descendants of an already
     // removed element are skipped — its fast clear path). A root rendered into
     // a DETACHED element (renderComponent RFC) would keep its top-level nodes,
@@ -236,7 +231,6 @@ export function renderRoot(
   provideContext(root as never, INTERACTIVE, interactive);
   for (const [key, value] of context) provideContext(root as never, key, value);
   const result = new NativeRenderRoot(owner, root, parent);
-  const shared = ++liveRoots > 1;
   rootsOf(owner).add(result);
   registerOwner(owner);
   try {
@@ -265,14 +259,6 @@ export function renderRoot(
       registerDestructor(owner, () => result.destroy());
     }
     throw error;
-  } finally {
-    // gxt hands the DOM API of the root it rendered last to every render
-    // context (its fast path), until a namespace provider (`<svg>`, `<math>`,
-    // `<foreignObject>`) is rendered. With another root alive that is not the
-    // API of each context: an element created later in an `<svg>` of the
-    // other root would be an HTML element. Without the fast path each context
-    // resolves its own API, from the providers above it.
-    if (shared) cleanupFastContext();
   }
   // The root's elements are in place: run custom-manager didCreate callbacks
   // and install its modifiers (Glimmer's environment commit). A root rendered
