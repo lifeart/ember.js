@@ -433,7 +433,12 @@
     "packages/@ember/-internals/gxt-backend/__tests__/dynamic-component-swap-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/dynamic-component-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/modifier-commit-test.ts",
-    "packages/@ember/-internals/gxt-backend/__tests__/glimmer-tracking-test.ts"
+    "packages/@ember/-internals/gxt-backend/__tests__/glimmer-tracking-test.ts",
+    "packages/@ember/-internals/gxt-backend/__tests__/component-args-test.ts",
+    "packages/@ember/-internals/gxt-backend/__tests__/debug-render-tree-test.ts",
+    "packages/@ember/-internals/gxt-backend/__tests__/render-loop-test.ts",
+    "packages/@ember/-internals/gxt-backend/__tests__/backtracking-keys-test.ts",
+    "packages/ember/tests/routing/router_service_test/non_application_test_test.js"
   ],
   "excluded": {
     "packages/@glimmer-workspace/integration-tests/test/chaos-rehydration-test.ts": "Rehydration: the gxt-native build renders from scratch (no rehydrating builder).",
