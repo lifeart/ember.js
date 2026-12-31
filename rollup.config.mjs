@@ -83,6 +83,9 @@ const RENDER_BACKEND = process.env.EMBER_RENDER_BACKEND || 'classic';
 // `node scripts/assert-native-dist.mjs` checks the result.
 const USE_GXT_BACKEND = RENDER_BACKEND === 'gxt';
 const USE_GXT_NATIVE = RENDER_BACKEND === 'gxt-native';
+// Helpers of `@ember/helper` that the native dist emits as files of their own
+// (esmInputs).
+const GXT_NATIVE_OWN_FILE_HELPERS = ['element', 'unique-id'];
 
 // Build-time toggle for the CLASSIC @ember/component emulation inside the
 // gxt-backend manager. Default TRUE: the compat GXT build (and the classic
@@ -238,6 +241,22 @@ function esmInputs() {
       join('packages', NATIVE_KEYWORDS_MODULE),
       `entry ${NATIVE_KEYWORDS_MODULE}`
     );
+    // The modules of the `element` and `unique-id` helpers: files of their
+    // own. Each registers a manager when it loads (the element helper's
+    // component manager, the helper manager of both), and `@ember/helper` is
+    // their only importer in this dist, so rollup would inline them into that
+    // entry, where a consumer's bundler keeps a registration whatever the app
+    // imports: `import { hash } from '@ember/helper'` would ship both helpers.
+    // As files that the package does not list in `sideEffects`, they ship
+    // with the app that imports `element` or `uniqueId`, and with no other.
+    // Under shared-chunks/, like every module of the dist that is not a
+    // published specifier.
+    for (const helper of GXT_NATIVE_OWN_FILE_HELPERS) {
+      inputs[join('packages', 'shared-chunks', `helper-${helper}`)] = gxtNativeFile(
+        join('packages', '@ember', '-internals', 'glimmer', 'lib', 'helpers', helper),
+        `the ${helper} helper`
+      );
+    }
   }
   return inputs;
 }

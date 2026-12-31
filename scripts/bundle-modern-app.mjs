@@ -908,6 +908,59 @@ function assertNative(result) {
       `[assert-native] ${result.variant}: \`<Input>\` / \`<Textarea>\` in the closure: ${pulled.length ? 'yes' : 'no'} (forbidden: no file of the app imports them; the dist holds them in ${builtInChunks.map((id) => relative(prodDir, id)).join(', ') || 'no chunk'})`
     );
   }
+  // The `element` and `unique-id` helpers of `@ember/helper` register their
+  // managers when they load. The dist holds each in a file of its own, so
+  // they ship only with an app that imports `element` or `uniqueId`, and none
+  // of these apps does (the mount app imports `hash` from the same entry).
+  if (distPrefix) {
+    const prodDir = join(distPrefix, 'prod');
+    const { chunks } = JSON.parse(readFileSync(join(prodDir, 'gxt-native-manifest.json'), 'utf8'));
+    const ownHelper = /glimmer\/lib\/helpers\/(element|unique-id)\.ts$/;
+    const helperFiles = Object.entries(chunks).filter(([, chunk]) =>
+      Object.keys(chunk.modules).some((id) => ownHelper.test(id))
+    );
+    for (const helper of ['element', 'unique-id']) {
+      const holders = helperFiles.filter(([, chunk]) =>
+        Object.keys(chunk.modules).some((id) => id.endsWith(`/helpers/${helper}.ts`))
+      );
+      if (holders.length !== 1) {
+        violations.push({
+          id: `@ember/-internals/glimmer/lib/helpers/${helper}`,
+          reason: `${holders.length} files of the dist hold the \`${helper}\` helper, expected one`,
+          shipped: 0,
+          rendered: 0,
+        });
+      }
+    }
+    for (const [file, chunk] of helperFiles) {
+      const others = Object.entries(chunk.modules)
+        .filter(([id, length]) => length > 0 && !/glimmer\/lib\/helpers\/[^/]+\.ts$/.test(id))
+        .map(([id]) => id);
+      if (others.length > 0) {
+        violations.push({
+          id: file,
+          reason: `the file of a helper that registers a manager when it loads also holds ${others.join(', ')}: an app that imports those would ship the helper`,
+          shipped: 0,
+          rendered: 0,
+        });
+      }
+    }
+    const pulled = helperFiles
+      .map(([file]) => join(prodDir, file))
+      .filter((id) => (rendered.get(id) ?? 0) > 0);
+    for (const id of pulled) {
+      violations.push({
+        id,
+        reason:
+          'the `element` / `unique-id` helper ships although no file of the app imports `element` or `uniqueId`',
+        shipped: 0,
+        rendered: rendered.get(id) ?? 0,
+      });
+    }
+    console.log(
+      `[assert-native] ${result.variant}: the \`element\` / \`unique-id\` helpers in the closure: ${pulled.length ? 'yes' : 'no'} (forbidden: no file of the app imports them; the dist holds them in ${helperFiles.map(([file]) => file).join(', ') || 'no file'})`
+    );
+  }
   const print = (title, list, withChain) => {
     console.log(`\n${title}: ${list.length}`);
     for (const v of list) {
