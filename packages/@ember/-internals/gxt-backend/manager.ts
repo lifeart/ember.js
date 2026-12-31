@@ -3442,10 +3442,10 @@ let _modifierFirstUse: string | null = null;
 // What the arguments the hook has read so far read (DEV, as Glimmer's lazy
 // arguments consume only what the hook reads):
 // - the gxt cells an argument that is a thunk read when the hook read it;
-// - for an update, whose binding has evaluated the positional arguments before
-//   the hook runs: the cells that binding read (the modifier itself and every
-//   argument, not told apart), and the property names of the paths of the
-//   positional arguments the hook has read.
+// - for the positional arguments, which the binding of the invocation has
+//   evaluated before the hook runs: the cells that binding read (the modifier
+//   itself and every argument, not told apart), and the property names of the
+//   paths of the positional arguments the hook has read.
 // (No `Set`: gxt makes a `Set` that is read inside a tracking frame reactive,
 // and a later `add` to it a write.)
 let _modifierArgCells: WeakSet<object> | null = null;
@@ -3491,8 +3491,8 @@ function _memberReadIsUse(): boolean {
 // update runs: the gxt cells the argument reads are kept (Glimmer consumes the
 // tags of what an argument's path reads); the frame around it tracks them as
 // before. An argument that reads no cell now is a value the binding of the
-// invocation evaluated: in an update, the properties of its path (`path`, the
-// argument's label, when it is one) are kept by name.
+// invocation evaluated: the properties of its path (`path`, the argument's
+// label, when it is one) are kept by name.
 function _readModifierArg<T>(read: () => T, path?: string): T {
   if (_modifierArgCells === null) return read();
   const frame = _gxtGetTracker();
@@ -3510,7 +3510,7 @@ function _readModifierArg<T>(read: () => T, path?: string): T {
       if (frame !== null) frame.add(cell);
     }
     _gxtSetTracker(frame);
-    if (none && path !== undefined && _modifierBindingCells !== null) {
+    if (none && path !== undefined) {
       // `this.a.b`, `@a.b`, `item.b`: the properties read are `a` and `b`,
       // `a` and `b`, and `b`.
       const names = path.split('.');
@@ -3557,13 +3557,13 @@ function _noteModifierWrite(cell: object): void {
 // the cells it reads then are its own (`_readModifierArg`). The positional
 // arguments are values the binding of the invocation evaluated before it ran
 // the modifier, together with the modifier itself, so their cells are not told
-// apart. For an update, which runs in that binding (`inBinding`), a write
-// asserts when it is of a cell the binding read and of a property that the
-// path of a positional argument the hook has read names: a write of an
-// argument the hook did not read, or of what chose the modifier, does not.
-// (Two expressions of one invocation that read a property of the same name
-// from two objects are not told apart.)
-function _modifierTransaction<T>(name: string, hook: () => T, inBinding = false): T {
+// apart. The hook runs in that binding, on an install (at once, or at the
+// commit of the render) and on an update: a write asserts when it is of a cell
+// the binding read and of a property that the path of a positional argument
+// the hook has read names. A write of an argument the hook did not read, or of
+// what chose the modifier, does not. (Two expressions of one invocation that
+// read a property of the same name from two objects are not told apart.)
+function _modifierTransaction<T>(name: string, hook: () => T): T {
   const firstUse = `(instance of a \`${name}\` modifier)`;
   const outer = [
     _modifierFirstUse,
@@ -3575,7 +3575,7 @@ function _modifierTransaction<T>(name: string, hook: () => T, inBinding = false)
   ] as const;
   _modifierFirstUse = firstUse;
   _modifierArgCells = new WeakSet();
-  _modifierBindingCells = inBinding ? _cellsOfFrame() : null;
+  _modifierBindingCells = _cellsOfFrame();
   _modifierReadKeys = null;
   _modifierWroteArgCell = false;
   _modifierWroteBindingCell = false;
@@ -10169,10 +10169,8 @@ const $_MANAGERS = {
               _modifierCommit(
                 DEBUG
                   ? () =>
-                      _modifierTransaction(
-                        baseName,
-                        () => cached.manager.updateModifier(cached.instance, lazyArgs),
-                        true
+                      _modifierTransaction(baseName, () =>
+                        cached.manager.updateModifier(cached.instance, lazyArgs)
                       )
                   : () => cached.manager.updateModifier(cached.instance, lazyArgs)
               );

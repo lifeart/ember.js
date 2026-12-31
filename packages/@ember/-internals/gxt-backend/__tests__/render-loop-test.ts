@@ -212,6 +212,42 @@ moduleFor(
       );
     }
 
+    ['@test a modifier that writes the value it read as it is installed is the backtracking assertion'](
+      assert: QUnit['assert']
+    ) {
+      if (!DEBUG) {
+        assert.expect(0);
+        return;
+      }
+      let record = defineSimpleModifier((_element: Element, [count]: [number]) => {
+        if (count === 0) set(this.context, 'count', 1);
+      });
+
+      expectAssertion(
+        () =>
+          this.render('<p {{this.modifiers.record this.count}}>{{this.count}}</p>', {
+            count: 0,
+            modifiers: { record },
+          }),
+        /You attempted to update `count` on `[^`]*`, but it had already been used previously in the same computation[\S\s]*modifier\)/
+      );
+    }
+
+    ['@test a modifier that writes an argument it did not read as it is installed does not assert'](
+      assert: QUnit['assert']
+    ) {
+      let record = defineSimpleModifier((_element: Element, positional: unknown[]) => {
+        if (positional[0] === 0) set(this.context, 'b', 'written');
+      });
+      this.render('<p {{this.modifiers.record this.a this.b}}>installed</p>', {
+        a: 0,
+        b: 'start',
+        modifiers: { record },
+      });
+      this.assertText('installed');
+      assert.strictEqual((this.context as { b?: string }).b, 'written');
+    }
+
     // Glimmer's arguments are lazy: a modifier consumes the arguments its hook
     // reads, and neither the others nor what the template read to choose it.
     ['@test a modifier that writes an argument it did not read does not assert']() {
