@@ -11346,11 +11346,12 @@ function handleStringComponent(
         if (instance.layout) {
           resolvedTemplate = instance.layout;
         }
-        // Fall back to layoutName (looks up template by name)
+        // Fall back to layoutName: the template registered as
+        // `template:<layoutName>`, which must exist, as in Ember's curly
+        // component manager.
         if (!resolvedTemplate && instance.layoutName && owner) {
-          resolvedTemplate =
-            owner.lookup(`template:${instance.layoutName}`) ||
-            owner.lookup(`template:components/${instance.layoutName}`);
+          resolvedTemplate = owner.lookup(`template:${instance.layoutName}`);
+          assert(`Layout \`${instance.layoutName}\` not found!`, resolvedTemplate !== undefined);
         }
         // Fallback to template registry
         if (!resolvedTemplate) {
@@ -13764,9 +13765,8 @@ function handleClassicComponent(factory: any, args: any, fw: any, ctx: any, owne
       template = instance.layout;
     }
     if (!template && instance?.layoutName && owner) {
-      template =
-        owner.lookup(`template:${instance.layoutName}`) ||
-        owner.lookup(`template:components/${instance.layoutName}`);
+      template = owner.lookup(`template:${instance.layoutName}`);
+      assert(`Layout \`${instance.layoutName}\` not found!`, template !== undefined);
     }
     if (!template) {
       template =
