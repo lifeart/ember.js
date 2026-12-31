@@ -55,6 +55,7 @@ import {
 import { instanceOfNode, nameNode, OWNER, ownerOfContext, resolveComponentName } from './managers';
 import { ENV } from '@ember/-internals/environment';
 import { DEBUG } from '@glimmer/env';
+import { consumeTag, tagFor } from '@glimmer/validator';
 import {
   commitModifiers,
   debugModifierNodes,
@@ -572,6 +573,20 @@ export function renderComponent(
   }
 }
 
+// Glimmer reads the arguments of a root through property references of the
+// `args` object, so a read consumes the property's tag: `set(args, 'a', 2)` on
+// a plain object updates what read `@a`, as a write to a tracked object does.
+// gxt reads `args.a` as it is, which consumes a tag only where the object's
+// own storage does.
+function referencedArgs(args: Record<string, unknown>): Record<string, unknown> {
+  return new Proxy(args, {
+    get(target, key) {
+      if (typeof key === 'string') consumeTag(tagFor(target, key));
+      return Reflect.get(target, key);
+    },
+  });
+}
+
 interface MountedRender {
   root: NativeRenderRoot;
   destroy(): void;
@@ -592,7 +607,7 @@ function mountRender(
     owner,
     parent,
     nextSibling: anchor,
-    args: args ?? {},
+    args: args === undefined ? {} : referencedArgs(args),
     interactive,
   });
 
