@@ -229,10 +229,15 @@ moduleFor(
         }),
         Mark
       );
+      // Glimmer names a modifier of a template's scope by the scope's name for
+      // it, here `mark`. (The scope does not rename: the classic build's
+      // `precompileTemplate` keys a scope by the identifiers of its values, so
+      // `{ mark: Mark }` would be named `Mark` there.)
+      let mark = Mark;
       let Outer = setComponentTemplate(
         precompileTemplate('<div {{mark "a" b="c"}}></div>', {
           strictMode: true,
-          scope: () => ({ mark: Mark }),
+          scope: () => ({ mark }),
         }),
         templateOnly()
       );
