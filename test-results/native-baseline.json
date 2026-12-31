@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-31T21:24:51.426Z",
+    "capturedAt": "2026-12-31T22:08:04.485Z",
     "gxtVersion": "0.0.101",
-    "emberCommit": "a7140f5",
-    "totalTests": 11437,
-    "totalModules": 1124,
+    "emberCommit": "457cdea",
+    "totalTests": 11302,
+    "totalModules": 1107,
     "quarantinedTests": 0,
-    "totalAssertions": 63329,
-    "totalAssertionsPassing": 63329
+    "totalAssertions": 62533,
+    "totalAssertionsPassing": 62533
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -589,14 +589,15 @@
     "Application test: debug render tree": {
       "total": 13,
       "passing": 13,
-      "assertionsTotal": 725,
-      "assertionsPassing": 725,
+      "assertionsTotal": 620,
+      "assertionsPassing": 620,
       "failingTests": [],
       "skippedTests": [
         " {{mount}}",
         " {{mount}} with a component as the application template",
         " <Input> components",
-        " <Textarea> components"
+        " <Textarea> components",
+        " <LinkTo> components"
       ]
     },
     "Application test: engine rendering": {
@@ -4658,20 +4659,6 @@
       "assertionsPassing": 727,
       "failingTests": []
     },
-    "The {{link-to}} component - loading states and warnings": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 19,
-      "assertionsPassing": 19,
-      "failingTests": []
-    },
-    "The {{link-to}} component - nested routes and link-to arguments": {
-      "total": 24,
-      "passing": 24,
-      "assertionsTotal": 85,
-      "assertionsPassing": 85,
-      "failingTests": []
-    },
     "Top Level DOM Structure": {
       "total": 1,
       "passing": 1,
@@ -6668,10 +6655,10 @@
       "failingTests": []
     },
     "gxt-native | debugRenderTree": {
-      "total": 19,
-      "passing": 19,
-      "assertionsTotal": 110,
-      "assertionsPassing": 110,
+      "total": 20,
+      "passing": 20,
+      "assertionsTotal": 113,
+      "assertionsPassing": 113,
       "failingTests": []
     },
     "gxt-native | destroy": {
@@ -6805,6 +6792,13 @@
       "passing": 6,
       "assertionsTotal": 9,
       "assertionsPassing": 9,
+      "failingTests": []
+    },
+    "gxt-native | shadowrootmode": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
       "failingTests": []
     },
     "gxt-native | tags": {
@@ -7127,74 +7121,11 @@
       "assertionsPassing": 9,
       "failingTests": []
     },
-    "non-strict-mode-templates: The {{link-to}} component - loading states and warnings": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 19,
-      "assertionsPassing": 19,
-      "failingTests": []
-    },
-    "non-strict-mode-templates: The {{link-to}} component - nested routes and link-to arguments": {
-      "total": 24,
-      "passing": 24,
-      "assertionsTotal": 85,
-      "assertionsPassing": 85,
-      "failingTests": []
-    },
     "non-strict-mode-templates: `action` is not a keyword": {
       "total": 2,
       "passing": 2,
       "assertionsTotal": 2,
       "assertionsPassing": 2,
-      "failingTests": []
-    },
-    "non-strict-mode-templates: {{link-to}} component (rendering tests)": {
-      "total": 5,
-      "passing": 5,
-      "assertionsTotal": 7,
-      "assertionsPassing": 7,
-      "failingTests": []
-    },
-    "non-strict-mode-templates: {{link-to}} component (rendering tests, without router)": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 1,
-      "assertionsPassing": 1,
-      "failingTests": []
-    },
-    "non-strict-mode-templates: {{link-to}} component (routing tests - location hooks)": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 6,
-      "assertionsPassing": 6,
-      "failingTests": []
-    },
-    "non-strict-mode-templates: {{link-to}} component (routing tests)": {
-      "total": 12,
-      "passing": 12,
-      "assertionsTotal": 94,
-      "assertionsPassing": 94,
-      "failingTests": []
-    },
-    "non-strict-mode-templates: {{link-to}} component with query params (routing)": {
-      "total": 18,
-      "passing": 18,
-      "assertionsTotal": 84,
-      "assertionsPassing": 84,
-      "failingTests": []
-    },
-    "non-strict-mode-templates: {{link-to}} component with query-params (rendering)": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 18,
-      "assertionsPassing": 18,
-      "failingTests": []
-    },
-    "non-strict-mode-templates: {{link-to}} component: .transitioning-in .transitioning-out CSS classes": {
-      "total": 2,
-      "passing": 2,
-      "assertionsTotal": 36,
-      "assertionsPassing": 36,
       "failingTests": []
     },
     "non-strict-mode-templates: {{mount}} params tests": {
@@ -8275,55 +8206,6 @@
       "passing": 8,
       "assertionsTotal": 42,
       "assertionsPassing": 42,
-      "failingTests": []
-    },
-    "{{link-to}} component (rendering tests)": {
-      "total": 5,
-      "passing": 5,
-      "assertionsTotal": 7,
-      "assertionsPassing": 7,
-      "failingTests": []
-    },
-    "{{link-to}} component (rendering tests, without router)": {
-      "total": 1,
-      "passing": 1,
-      "assertionsTotal": 1,
-      "assertionsPassing": 1,
-      "failingTests": []
-    },
-    "{{link-to}} component (routing tests - location hooks)": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 6,
-      "assertionsPassing": 6,
-      "failingTests": []
-    },
-    "{{link-to}} component (routing tests)": {
-      "total": 12,
-      "passing": 12,
-      "assertionsTotal": 94,
-      "assertionsPassing": 94,
-      "failingTests": []
-    },
-    "{{link-to}} component with query params (routing)": {
-      "total": 18,
-      "passing": 18,
-      "assertionsTotal": 84,
-      "assertionsPassing": 84,
-      "failingTests": []
-    },
-    "{{link-to}} component with query-params (rendering)": {
-      "total": 3,
-      "passing": 3,
-      "assertionsTotal": 18,
-      "assertionsPassing": 18,
-      "failingTests": []
-    },
-    "{{link-to}} component: .transitioning-in .transitioning-out CSS classes": {
-      "total": 2,
-      "passing": 2,
-      "assertionsTotal": 36,
-      "assertionsPassing": 36,
       "failingTests": []
     },
     "{{mount}} assertions": {
