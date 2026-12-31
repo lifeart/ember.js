@@ -442,7 +442,8 @@
     "packages/@ember/-internals/gxt-backend/__tests__/backtracking-keys-test.ts",
     "packages/ember/tests/routing/router_service_test/non_application_test_test.js",
     "packages/@ember/-internals/glimmer/tests/integration/block-rerender-destroyables-test.gjs",
-    "packages/ember/tests/routing/template_rendering_test.js"
+    "packages/ember/tests/routing/template_rendering_test.js",
+    "packages/@ember/-internals/gxt-backend/__tests__/binding-evaluation-test.ts"
   ],
   "excluded": {
     "packages/@glimmer-workspace/integration-tests/test/chaos-rehydration-test.ts": "Rehydration: the gxt-native build renders from scratch (no rehydrating builder).",
