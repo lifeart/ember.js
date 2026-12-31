@@ -45,7 +45,7 @@ import { createCache, getValue, track, type Cache } from './validator';
 export { TemplateOnlyComponentDefinition, templateOnlyComponent } from './template-only';
 // `{{debugger}}`'s callback (`@glimmer/runtime`'s `setDebuggerCallback` /
 // `resetDebuggerCallback`): Glimmer's own module, which has no VM dependency;
-// the native `debugger` host hook (native/install.ts) calls it.
+// the native `debugger` host hook (native/debugger.ts) calls it.
 export {
   type DebugCallback,
   getDebuggerCallback,
@@ -308,9 +308,11 @@ export const not = (...args: unknown[]): boolean => {
 };
 
 /**
- * Ember's built-in keyword helpers by name: an UNBOUND keyword in a strict
- * template (Ember auto-imports them) that gxt does not compile natively arrives
- * at `$_maybeHelper` as a string (native/helper-manager.ts).
+ * Ember's keyword helpers that the gxt compiler has no built-in for, by name:
+ * one that a strict-mode template calls without importing it (Ember's
+ * compiler gives the template the helper) arrives at `$_maybeHelper` as a
+ * string, as it does from a loose-mode template (native/helper-manager.ts,
+ * native/resolver.ts).
  */
 export const KEYWORD_HELPERS: Readonly<Record<string, object>> = {
   neq,
@@ -318,8 +320,6 @@ export const KEYWORD_HELPERS: Readonly<Record<string, object>> = {
   gte,
   lt,
   lte,
-  concat,
-  get,
 };
 
 // ---------------------------------------------------------------- invokeHelper

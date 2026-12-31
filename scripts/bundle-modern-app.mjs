@@ -76,7 +76,15 @@ import {
 import { dirname, join, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync, brotliCompressSync } from 'node:zlib';
-import { GXT_NATIVE_FORBIDDEN, NATIVE_FLAGS, NATIVE_RENDER_TREE_MODULE } from './gxt-alias-map.mjs';
+import {
+  GXT_NATIVE_FORBIDDEN,
+  NATIVE_BY_NAME_MODULE,
+  NATIVE_DEBUGGER_MODULE,
+  NATIVE_EACH_IN_MODULE,
+  NATIVE_FLAGS,
+  NATIVE_RENDER_TREE_MODULE,
+  NATIVE_SIDE_EFFECT_MODULES,
+} from './gxt-alias-map.mjs';
 
 const EMBER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const APP_DIR = join(EMBER_ROOT, 'smoke-tests/modern-app');
@@ -217,7 +225,16 @@ function snapshotPackageJson(rootPackageJson) {
     name: 'ember-dist-snapshot',
     private: true,
     type: 'module',
-    sideEffects: own === null ? true : [...own, './glimmer-component/**'],
+    // As the gxt-native package lists them: the entries of that dist that a
+    // compiled template imports for their side effect only.
+    sideEffects:
+      own === null
+        ? true
+        : [
+            ...own,
+            './glimmer-component/**',
+            ...NATIVE_SIDE_EFFECT_MODULES.map((module) => `./*/packages/${module}.js`),
+          ],
   };
   return JSON.stringify(pkg, null, 2) + '\n';
 }
@@ -970,6 +987,44 @@ function assertNative(result) {
     }
     console.log(
       `[assert-native] ${result.variant}: \`<LinkTo>\` in the closure: ${pulled.length ? 'yes' : 'no'} (flavor ${result.flavor}: ${hasLinks ? 'required' : 'forbidden'}; the dist holds it in ${linkToChunks.map((id) => relative(prodDir, id)).join(', ') || 'no chunk'})`
+    );
+  }
+  // The modules of three host features, each of which a compiled template
+  // imports only when it uses the feature: resolution by name (a loose-mode
+  // template: the loose app), the entries of an `{{#each-in}}` source (the
+  // lists app) and the `{{debugger}}` statement (no app). Checked both ways.
+  for (const [module, feature, flavors] of [
+    [NATIVE_BY_NAME_MODULE, 'resolution by name', ['loose']],
+    [NATIVE_EACH_IN_MODULE, 'the entries of `{{#each-in}}`', ['lists']],
+    [NATIVE_DEBUGGER_MODULE, 'the `{{debugger}}` statement', []],
+  ]) {
+    const source = `${module.slice(module.lastIndexOf('/') + 1)}.ts`;
+    const shipped = Object.keys(stats.graph).filter(
+      (id) =>
+        (id.endsWith(`/${module}.js`) || id.endsWith(`/gxt-backend/native/${source}`)) &&
+        (rendered.get(id) ?? 0) > 0
+    );
+    const required = flavors.includes(result.flavor);
+    if (required && shipped.length === 0) {
+      violations.push({
+        id: module,
+        reason: `the ${result.flavor} flavor uses ${feature}, but the module of the feature is not in its closure`,
+        shipped: 0,
+        rendered: 0,
+      });
+    }
+    if (!required) {
+      for (const id of shipped) {
+        violations.push({
+          id,
+          reason: `the module of ${feature} ships although no template of the app uses it`,
+          shipped: 0,
+          rendered: rendered.get(id) ?? 0,
+        });
+      }
+    }
+    console.log(
+      `[assert-native] ${result.variant}: the module of ${feature} in the closure: ${shipped.length ? 'yes' : 'no'} (flavor ${result.flavor}: ${required ? 'required' : 'forbidden'})`
     );
   }
   // What captures the debug render tree (the dist entry of the native layer

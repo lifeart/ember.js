@@ -20,6 +20,7 @@ import {
   NATIVE_COMPILER_OPTIONS,
   NATIVE_KEYWORDS_MODULE,
   NATIVE_RENDER_TREE_MODULE,
+  NATIVE_SIDE_EFFECT_MODULES,
   NATIVE_FLAGS,
   NATIVE_DEBUG_FLAGS,
   COMPAT_TEMPLATE_FLAGS,
@@ -246,6 +247,14 @@ function esmInputs() {
       join('packages', NATIVE_KEYWORDS_MODULE),
       `entry ${NATIVE_KEYWORDS_MODULE}`
     );
+    // The modules of resolution by name, of the entries of an `{{#each-in}}`
+    // source and of the `{{debugger}}` statement: an entry each, which a
+    // compiled module whose templates use the feature imports by its name,
+    // for its side effect (NATIVE_COMPILER_OPTIONS). Nothing in the dist's app
+    // closure imports them.
+    for (const module of NATIVE_SIDE_EFFECT_MODULES) {
+      inputs[join('packages', module)] = gxtNativeFile(join('packages', module), `entry ${module}`);
+    }
     // The module that captures the debug render tree: an entry of its own. A
     // development build has it in the renderer; in a production build the
     // renderer does not import it, and what loads it installs it

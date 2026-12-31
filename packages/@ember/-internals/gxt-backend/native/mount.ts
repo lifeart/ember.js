@@ -62,7 +62,7 @@ import { destroy } from './destroyable';
 import { hasInternalComponentManager } from './manager-api';
 import { componentManager, nameNode, OWNER, ownerOfContext } from './managers';
 import { OUTLET_STATE } from './outlet';
-import { componentNotFound, lookupComponent } from './resolver';
+import { nameResolution } from './name-resolution';
 import { isLooseTemplate, selfComponent } from './template-factory';
 
 type GxtNode = Record<PropertyKey, unknown> & object;
@@ -259,8 +259,7 @@ registerHostManagers({
       const foreign = foreignName(definition, ctx);
       if (foreign === undefined) return componentManager.handle(definition, args, fw, ctx);
       const { owner, name } = foreign;
-      const resolved = lookupComponent(owner as InternalOwner, name);
-      if (resolved === null) throw componentNotFound(name);
+      const resolved = nameResolution('component', name).component(owner, name);
       // The same curried arguments around the definition the name resolves to.
       const { positional, named } = resolveCurried(definition);
       const component = componentManager.handle(

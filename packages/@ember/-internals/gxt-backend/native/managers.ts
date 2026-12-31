@@ -72,9 +72,7 @@ import {
   getOwnComponentTemplate,
 } from './manager-api';
 import { createComputeRef, createConstRef, type Reference, valueForRef } from './reference';
-import { componentNotFound, lookupComponent } from './resolver';
-import ClassicComponentStub from './stubs/component';
-import { documentedDrop } from './not-implemented';
+import { nameResolution } from './name-resolution';
 import { destroyAfterModifiers } from './modifier-manager';
 import { TemplateOnlyComponentDefinition } from './template-only';
 import { templateFor, type GxtTemplate } from './template-factory';
@@ -120,7 +118,6 @@ interface CapturedArguments {
 }
 
 type ComponentNode = Record<PropertyKey, unknown> & object;
-type InternalOwnerLike = Parameters<typeof lookupComponent>[0];
 
 const EMPTY_POSITIONAL: unknown[] = Object.freeze([]) as unknown as unknown[];
 
@@ -342,21 +339,11 @@ function handleCurried(curried: object, args: object, fw: unknown, ctx: object):
 // ---------------------------------------------------------------- by name
 /**
  * Loose mode: the component registered as `component:<name>` for the
- * render tree's owner, or Glimmer's "nothing was found" error.
+ * render tree's owner, or Glimmer's "nothing was found" error
+ * (native/by-name.ts, through native/name-resolution.ts).
  */
 function resolveByName(name: string, ctx: object): object {
-  const definition = lookupComponent(ownerFor(ctx) as InternalOwnerLike, name);
-  if (definition === null) throw componentNotFound(name);
-  if (
-    typeof definition === 'function' &&
-    (definition as { prototype?: unknown }).prototype instanceof ClassicComponentStub
-  ) {
-    // a classic `@ember/component` subclass registered by name
-    documentedDrop(
-      'Classic `@ember/component` Component',
-      'Use @glimmer/component (or a template-only component) instead.'
-    );
-  }
+  const definition = nameResolution('component', name).component(ownerFor(ctx), name);
   if (!canHandle(definition) && !isTemplateFn(definition)) {
     throw new Error(
       DEBUG

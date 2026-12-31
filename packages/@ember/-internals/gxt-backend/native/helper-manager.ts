@@ -72,8 +72,8 @@ import {
 } from './manager-api';
 import { ownerOfContext } from './managers';
 import { createComputeRef, valueForRef, type Reference } from './reference';
-import { helperNotFound, lookupHelper } from './resolver';
-import { type InternalHelper } from './runtime-helpers';
+import { installedNameResolution, noNameResolution } from './name-resolution';
+import { KEYWORD_HELPERS, type InternalHelper } from './runtime-helpers';
 import { createCache, getValue, type Cache } from './validator';
 
 /**
@@ -286,10 +286,18 @@ function createInstance(
   );
 }
 
+// A helper NAME. A loose-mode template resolves it as classic `lookupHelper`
+// does (native/by-name.ts, which such a template loads). Without that module
+// the only names are the keyword helpers that the gxt compiler passes by name
+// in a strict-mode template too.
 function resolveHelperName(name: string, owner: object | undefined): object {
-  const definition = lookupHelper(owner as Parameters<typeof lookupHelper>[0], name);
-  if (definition === null) throw helperNotFound(name);
-  return definition;
+  const resolution = installedNameResolution();
+  if (resolution !== null) return resolution.helper(owner, name);
+  const keyword = Object.prototype.hasOwnProperty.call(KEYWORD_HELPERS, name)
+    ? KEYWORD_HELPERS[name]
+    : undefined;
+  if (keyword === undefined) throw noNameResolution('helper', name);
+  return keyword;
 }
 
 // ---------------------------------------------------------------- call sites

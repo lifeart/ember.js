@@ -60,6 +60,7 @@ import {
   NATIVE_KEYWORDS_MODULE,
   NATIVE_FLAGS,
   NATIVE_RENDER_TREE_MODULE,
+  NATIVE_SIDE_EFFECT_MODULES,
 } from './gxt-alias-map.mjs';
 
 // eslint-disable-next-line no-redeclare
@@ -630,9 +631,14 @@ const pkg = {
   main: 'lib/index.cjs',
   files: ['build-metadata.json', 'dist', 'lib', 'starter', 'types/stable', 'vite'],
   // ember-source's own `sideEffects` (same `./dist/<mode>/packages/…` layout);
-  // the bundled @glimmer/component declares none, so all of it counts.
+  // the bundled @glimmer/component declares none, so all of it counts; and
+  // the entries that a compiled template imports for their side effect only.
   sideEffects: Array.isArray(rootPkg.sideEffects)
-    ? [...rootPkg.sideEffects, './dist/glimmer-component/**']
+    ? [
+        ...rootPkg.sideEffects,
+        './dist/glimmer-component/**',
+        ...NATIVE_SIDE_EFFECT_MODULES.map((module) => `./dist/*/packages/${module}.js`),
+      ]
     : rootPkg.sideEffects === false
       ? ['./dist/glimmer-component/**']
       : true,
@@ -733,6 +739,11 @@ for (const [mode, dir] of [
   // The module a template that calls `mut`, `readonly` or `unbound` imports
   // the helper from.
   await expect(NATIVE_KEYWORDS_MODULE, join(DIST, dir, 'packages', `${NATIVE_KEYWORDS_MODULE}.js`));
+  // The modules a compiled template imports for resolution by name, for
+  // `{{#each-in}}` and for `{{debugger}}`.
+  for (const module of NATIVE_SIDE_EFFECT_MODULES) {
+    await expect(module, join(DIST, dir, 'packages', `${module}.js`));
+  }
   // The module that captures the debug render tree, and what a module of
   // `@embroider/legacy-inspector-support` gets for `@ember/debug`: that entry
   // with the capture installed. Any other importer gets the entry itself.
@@ -821,6 +832,57 @@ for (const mode of ['production', 'development']) {
   }
 }
 log('  ok: decorators in a compiled .gjs import decorator-transforms/runtime (dev + prod)');
+
+// A compiled module imports, for its side effect, the dist's module of each
+// host feature its templates use, and of no other: resolution by name for a
+// loose-mode template, the entries of an `{{#each-in}}` source, the
+// `{{debugger}}` statement. A gxt compiler without the options for them
+// (`byNameRuntime`, `eachInRuntime`, `debuggerRuntime`) would compile the
+// templates without the imports, and an app would have no such module.
+for (const mode of ['production', 'development']) {
+  const plugins = emberGxtNative();
+  const [resolver] = plugins;
+  const compile = plugins.find((plugin) => plugin.name === 'ember-gxt-native:compile');
+  resolver.config({}, { mode, command: mode === 'production' ? 'build' : 'serve' });
+  const sideEffectImports = (code) =>
+    Array.from(code.matchAll(/^import ["']([^"']+)["'];$/gm), (match) => match[1]).sort();
+  for (const [what, file, source, expected] of [
+    [
+      'a loose-mode template',
+      'probe-loose.js',
+      `import { precompileTemplate } from '@ember/template-compilation';\nexport default precompileTemplate('<FooBar />{{foo-bar this.value}}');\n`,
+      [NATIVE_COMPILER_OPTIONS.byNameRuntime.import],
+    ],
+    [
+      'a strict-mode template with `{{#each-in}}` and `{{debugger}}`',
+      'probe-features.gjs',
+      `export default <template>{{debugger}}{{#each-in @map as |key value|}}{{key}}={{value}}{{/each-in}}</template>;\n`,
+      [
+        NATIVE_COMPILER_OPTIONS.debuggerRuntime.import,
+        NATIVE_COMPILER_OPTIONS.eachInRuntime.import,
+      ],
+    ],
+    [
+      'a strict-mode template with none of the features',
+      'probe-strict.gjs',
+      `export default <template><p>{{@title}}</p>{{#each @items as |item|}}{{item}}{{/each}}</template>;\n`,
+      [],
+    ],
+  ]) {
+    const out = await compile.transform(source, join(OUT, file));
+    const imports = sideEffectImports(out?.code ?? '').filter((specifier) =>
+      NATIVE_SIDE_EFFECT_MODULES.includes(specifier)
+    );
+    if (JSON.stringify(imports) !== JSON.stringify([...expected].sort())) {
+      fail(
+        `preset (${mode}): the module of ${what} imports ${JSON.stringify(imports)} for the host features of its templates, expected ${JSON.stringify(expected)} (a @lifeart/gxt compiler without \`byNameRuntime\` / \`eachInRuntime\` / \`debuggerRuntime\`?)`
+      );
+    }
+  }
+}
+log(
+  '  ok: a compiled module imports the modules of resolution by name, `{{#each-in}}` and `{{debugger}}` where its templates use them, and nowhere else (dev + prod)'
+);
 
 // A template tagged with `hbs` in a .js file is compiled at build time: the
 // tag becomes a `precompileTemplate()` call, whose template the gxt compiler

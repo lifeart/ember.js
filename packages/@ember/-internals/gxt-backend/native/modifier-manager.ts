@@ -54,8 +54,8 @@ import {
   type ModifierDelegate,
 } from './manager-api';
 import { lexicalNameOf, ownerOfContext } from './managers';
-import { lookupModifier, modifierNotFound } from './resolver';
-import { type InternalModifierManager } from './runtime-helpers';
+import { installedNameResolution, noNameResolution } from './name-resolution';
+import { on, type InternalModifierManager } from './runtime-helpers';
 import { debug, untrack } from './validator';
 
 /** gxt context key: `false` on render roots whose modifiers must not run. */
@@ -497,14 +497,23 @@ function handle(
   // name, a custom manager's delegate).
   const ownerFor = (): object | undefined => ownerOfContext(renderCtx);
 
-  // A modifier NAME (`{{on}}`, a loose-mode `<div {{foo-bar}}>`):
-  // classic `lookupModifier` for the render tree's owner.
+  // A modifier NAME. A loose-mode `<div {{foo-bar}}>` resolves it as classic
+  // `lookupModifier` does, for the render tree's owner (native/by-name.ts,
+  // which such a template loads). Without that module the only name is `on`:
+  // the gxt compiler passes the keyword by name in a strict-mode template
+  // that does not import it.
   let resolvedName: string | null = null;
   if (typeof definition === 'string') {
-    const resolved = lookupModifier(ownerFor() as Parameters<typeof lookupModifier>[0], definition);
-    if (resolved === null) throw modifierNotFound(definition);
-    resolvedName = definition;
-    definition = resolved;
+    const resolution = installedNameResolution();
+    if (resolution !== null) {
+      resolvedName = definition;
+      definition = resolution.modifier(ownerFor(), definition);
+    } else if (definition === 'on') {
+      resolvedName = definition;
+      definition = on;
+    } else {
+      throw noNameResolution('modifier', definition);
+    }
   }
   if (definition === null || definition === undefined) return undefined;
 

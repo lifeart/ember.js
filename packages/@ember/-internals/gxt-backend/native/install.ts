@@ -14,12 +14,10 @@ import {
   trustedAttrValue,
 } from './host-hooks';
 import { helperManager } from './helper-manager';
-import { componentManager, instanceOfNode, resolveComponentName } from './managers';
+import { componentManager, resolveComponentName } from './managers';
 import { modifierManager } from './modifier-manager';
 import { Outlet } from './outlet';
-import { assertLooseBuiltins, resolveComponentOrHelper } from './resolver';
-import { getDebuggerCallback } from './runtime-helpers';
-import { classifyContent, consumeEachSource, eachInEntries, hostAssert } from './content';
+import { classifyContent, consumeEachSource, hostAssert } from './content';
 
 let installed = false;
 
@@ -30,11 +28,13 @@ let installed = false;
 // where it is compiled, and the runtime compiler installs it for a template
 // compiled at runtime (gxt `setupGlobalScope`).
 
-function debuggerHook(self: unknown, get: (path: string) => unknown): void {
-  const context =
-    self !== null && typeof self === 'object' && instanceOfNode(self) === null ? null : self;
-  getDebuggerCallback()(context, get);
-}
+// Three host hooks are not registered here either, each for the templates
+// that need it: resolution by name for a loose-mode template
+// (native/by-name.ts), the entries of an `{{#each-in}}` source
+// (native/each-in.ts) and the `{{debugger}}` statement (native/debugger.ts).
+// The gxt compiler imports the module into the modules whose templates use
+// the feature (NATIVE_COMPILER_OPTIONS), and the runtime compiler imports the
+// three, so an app whose templates use none ships none.
 
 export function install(): void {
   if (installed) return;
@@ -57,28 +57,14 @@ export function install(): void {
     // `unknownProperty`, so `set()` / `notifyPropertyChange()` on untracked
     // properties re-render. Metal's `_getProp` (host-hooks.ts).
     getProp,
-    // Loose-mode ambiguous append (a content-position `{{name …}}` in a
-    // loose template compiles to `$_looseAppend` under
-    // NATIVE_FLAGS.EMBER_LOOSE_COMPONENTS): component, else helper.
-    resolveComponentOrHelper,
-    // Loose-mode built-ins gxt lowers itself (`array` / `fn` / `hash` /
-    // `unique-id`): the classic resolver's overwritten-built-in assertion.
-    looseBuiltins: DEBUG ? assertLooseBuiltins : undefined,
     // Glimmer dynamic content: `{{value}}` renders trusted HTML /
     // components / helpers by what the value is.
     classifyContent,
-    // `{{#each-in}}` entries: Glimmer's toEachInIterator + tags.
-    eachInEntries,
     // `{{#each}}` sources: the `[]` tag classic's `(-track-array)` consumes
     // (an ArrayProxy's own), whatever expression the source is.
     consumeEachSource,
     // gxt's Glimmer-parity runtime assertions (in-element) via @ember/debug.
     assert: hostAssert,
-    // `{{debugger}}`: Glimmer's debugger callback (`setDebuggerCallback`),
-    // each time the statement renders, with the template's self — `null` for
-    // a template-only component (no instance), which selects the
-    // template-only hint — and gxt's `get(path)`.
-    debugger: debuggerHook,
   });
   registerHostManagers({
     component: componentManager as never,

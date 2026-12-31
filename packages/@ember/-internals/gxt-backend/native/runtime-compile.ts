@@ -41,6 +41,12 @@ import { compileTemplateSource, type TemplateSource } from '@lifeart/gxt/runtime
 // The ONE flag constant shared with the AOT vite plugin (vite.config.mjs).
 import { NATIVE_DEBUG_FLAGS, NATIVE_FLAGS } from '../../../../../scripts/gxt-alias-map.mjs';
 import LinkTo from '@ember/-internals/glimmer/lib/components/link-to';
+// What an AOT module imports where its templates need it, for every template
+// compiled at runtime: resolution by name (a loose template), the entries of
+// an `{{#each-in}}` source and the `{{debugger}}` statement.
+import './by-name';
+import './debugger';
+import './each-in';
 import Input from './input';
 import { $_mut, $_mutGet, $_readonly, $_set, $_setGet, $_unbound } from './keywords';
 import { setComponentTemplate } from './manager-api';

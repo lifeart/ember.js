@@ -34,7 +34,12 @@
 //      a template fail the build. A template
 //      that calls `mut`, `readonly` or `unbound` imports the helper from the
 //      keywords module of the dist (the compiler's `keywordRuntime`): the
-//      package registers none of them by name either;
+//      package registers none of them by name either. A module whose
+//      templates are in loose mode, have an `{{#each-in}}` or have a
+//      `{{debugger}}` imports the dist's module of that feature for its side
+//      effect (`byNameRuntime`, `eachInRuntime`, `debuggerRuntime`): resolution
+//      by name, the entries of the block's source, the statement's callback.
+//      An app whose templates use none of them ships none of the three;
 //   3. fails loudly instead of building something subtly wrong: a gxt that
 //      lacks an export the dist imports (e.g. the published 0.0.81, which
 //      predates the native hooks), a second gxt copy, @embroider/vite's

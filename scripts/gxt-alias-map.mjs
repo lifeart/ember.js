@@ -308,7 +308,7 @@ export const NATIVE_FLAGS = Object.freeze({
   //   `$_maybeHelper(ref, args, named, ctx, site)` / `$_maybeModifier(…, ctx)`,
   //   unbound `{{on}}` = Ember's modifier, `<@comp />` = `$_dc`;
   //   `{{#each-in}}` lowers to `$__eachIn`, whose entries come from the
-  //   `eachInEntries` host hook (native/content.ts);
+  //   `eachInEntries` host hook (native/each-in.ts);
   //   runtime: `$_maybeHelper` hands every helper to the host helper manager,
   //   curried `(component …)` / `(helper …)` / `(modifier …)` values, Ember
   //   keyword-helper semantics, `$_dc` nullish / definition objects, list
@@ -389,6 +389,33 @@ export const NATIVE_KEYWORDS_MODULE = '@ember/-internals/gxt-backend/native/keyw
 export const NATIVE_RENDER_TREE_MODULE = '@ember/-internals/gxt-backend/native/render-tree';
 
 /**
+ * The modules of three host features of the native build, each of which
+ * registers a gxt host hook when it is evaluated: resolution by name for a
+ * loose-mode template (gxt-backend/native/by-name.ts), the entries of an
+ * `{{#each-in}}` source (native/each-in.ts) and the `{{debugger}}` statement
+ * (native/debugger.ts). The gxt compiler imports the module, for its side
+ * effect, into a module whose templates use the feature
+ * (`CompileResult.usedHostFeatures`; the options below), so an app whose
+ * templates use none has none of the code. The native dist publishes each as
+ * an entry of this name (rollup.config.mjs), and the package's Vite preset
+ * reads the names from the dist's contract.
+ */
+export const NATIVE_BY_NAME_MODULE = '@ember/-internals/gxt-backend/native/by-name';
+export const NATIVE_EACH_IN_MODULE = '@ember/-internals/gxt-backend/native/each-in';
+export const NATIVE_DEBUGGER_MODULE = '@ember/-internals/gxt-backend/native/debugger';
+
+/**
+ * The entries of the native dist that are imported for their side effect
+ * only: a package that ships the dist lists their files in `sideEffects`, so
+ * that a bundler keeps the import.
+ */
+export const NATIVE_SIDE_EFFECT_MODULES = Object.freeze([
+  NATIVE_BY_NAME_MODULE,
+  NATIVE_EACH_IN_MODULE,
+  NATIVE_DEBUGGER_MODULE,
+]);
+
+/**
  * What a native compile gives the gxt compiler plugin besides its flags: ONE
  * constant shared by the dist build, the test pages and the apps built from a
  * dist.
@@ -396,6 +423,9 @@ export const NATIVE_RENDER_TREE_MODULE = '@ember/-internals/gxt-backend/native/r
 export const NATIVE_COMPILER_OPTIONS = Object.freeze({
   mountRuntime: Object.freeze({ import: NATIVE_MOUNT_MODULE }),
   keywordRuntime: Object.freeze({ import: NATIVE_KEYWORDS_MODULE }),
+  byNameRuntime: Object.freeze({ import: NATIVE_BY_NAME_MODULE }),
+  eachInRuntime: Object.freeze({ import: NATIVE_EACH_IN_MODULE }),
+  debuggerRuntime: Object.freeze({ import: NATIVE_DEBUGGER_MODULE }),
 });
 
 /**
