@@ -9,6 +9,7 @@ import { dts } from 'rollup-plugin-dts';
 import sharedBabelConfig from './babel.config.mjs';
 import { replaceBuildConstant } from './scripts/replace-build-constant.mjs';
 import {
+  GXT_NATIVE_DIR,
   GXT_SHIM_DIR,
   GXT_SHIM_ALIASES,
   GXT_SUBPATH_REDIRECTS,
@@ -87,6 +88,9 @@ const USE_GXT_NATIVE = RENDER_BACKEND === 'gxt-native';
 // Helpers of `@ember/helper` that the native dist emits as files of their own
 // (esmInputs).
 const GXT_NATIVE_OWN_FILE_HELPERS = ['element', 'unique-id'];
+// Built-in components of the native `@ember/component` that it emits the same
+// way.
+const GXT_NATIVE_OWN_FILE_COMPONENTS = ['input', 'textarea'];
 
 // Build-time toggle for the CLASSIC @ember/component emulation inside the
 // gxt-backend manager. Default TRUE: the compat GXT build (and the classic
@@ -260,6 +264,17 @@ function esmInputs() {
     // with the app that imports `element` or `uniqueId`, and with no other.
     // Under shared-chunks/, like every module of the dist that is not a
     // published specifier.
+    // `<Input>` and `<Textarea>` (native/input.ts, native/textarea.ts): a
+    // file each, for the same reason. The native `@ember/component` exports
+    // both, each is made by calls that run when its module loads, and in one
+    // chunk an app that imports one of them would ship the class and the
+    // template of the other. What the two share is a chunk of its own.
+    for (const component of GXT_NATIVE_OWN_FILE_COMPONENTS) {
+      inputs[join('packages', 'shared-chunks', `component-${component}`)] = gxtNativeFile(
+        join(GXT_NATIVE_DIR, component),
+        `the ${component} component`
+      );
+    }
     for (const helper of GXT_NATIVE_OWN_FILE_HELPERS) {
       inputs[join('packages', 'shared-chunks', `helper-${helper}`)] = gxtNativeFile(
         join('packages', '@ember', '-internals', 'glimmer', 'lib', 'helpers', helper),

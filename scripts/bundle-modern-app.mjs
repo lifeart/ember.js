@@ -895,6 +895,24 @@ function assertNative(result) {
         rendered: 0,
       });
     }
+    // Each of the two classes is in a file of its own: an app that imports
+    // one does not ship the other.
+    const holders = (name) =>
+      Object.entries(chunks)
+        .filter(([, chunk]) =>
+          Object.keys(chunk.modules).some((id) => id.endsWith(`/glimmer/lib/components/${name}.ts`))
+        )
+        .map(([file]) => file);
+    const shared = holders('input').filter((file) => holders('textarea').includes(file));
+    for (const file of shared) {
+      violations.push({
+        id: file,
+        reason:
+          'one file of the dist holds both `<Input>` and `<Textarea>`: an app that imports one would ship the other',
+        shipped: 0,
+        rendered: 0,
+      });
+    }
     const pulled = builtInChunks.filter((id) => (rendered.get(id) ?? 0) > 0);
     for (const id of pulled) {
       violations.push({
