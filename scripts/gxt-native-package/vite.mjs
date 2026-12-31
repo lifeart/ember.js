@@ -81,6 +81,11 @@
 //      value `false` when the app does not set it (CLASSIC_FEATURES_FLAG
 //      below), so that a production build holds one branch of each place
 //      Ember reads the flag, not both.
+//  10. gives the module through which Ember Inspector loads Ember
+//      (`@embroider/legacy-inspector-support`) the capture of the debug
+//      render tree with `@ember/debug` (INSPECTOR_MODULES below): a
+//      production build has that code in the file that only the Inspector
+//      loads.
 import {
   createReadStream,
   existsSync,
@@ -289,6 +294,29 @@ const TEST_HELPERS_MODULES = new Map([
 const TEST_HELPERS_ID = '\0ember-gxt-native:test-helpers:';
 const isTestHelpersModule = (id) =>
   typeof id === 'string' && id.split('?')[0].includes('/@ember/test-helpers/');
+
+// What a module of `@embroider/legacy-inspector-support` gets for
+// `@ember/debug`: the package's entry, and the debug render tree's capture
+// installed. Ember Inspector loads Ember's modules through that package, in a
+// file of the build that only it loads, and reads `captureRenderTree` from
+// `@ember/debug`. A production build of the package has the module that
+// captures the tree in no other place (the renderer of a development build
+// has it): with this, the file the Inspector loads holds it, and an app
+// ships it only there.
+const INSPECTOR_MODULES = new Map([
+  [
+    '@ember/debug',
+    [
+      `import { installRenderTreeCapture } from '${CONTRACT.renderTreeModule}';`,
+      "export * from '@ember/debug';",
+      'installRenderTreeCapture();',
+      '',
+    ].join('\n'),
+  ],
+]);
+const INSPECTOR_ID = '\0ember-gxt-native:inspector:';
+const isInspectorSupportModule = (id) =>
+  typeof id === 'string' && id.split('?')[0].includes('/@embroider/legacy-inspector-support/');
 
 // @lifeart/gxt's runtime compiler parses templates with the npm package
 // `@glimmer/syntax`, which reads an opcode table from its own dependency
@@ -1590,6 +1618,9 @@ export function emberGxtNative(options = {}) {
         if (TEST_HELPERS_MODULES.has(source) && isTestHelpersModule(importer)) {
           return TEST_HELPERS_ID + source;
         }
+        if (INSPECTOR_MODULES.has(source) && isInspectorSupportModule(importer)) {
+          return INSPECTOR_ID + source;
+        }
         if (source === COMPAT_MODULES) return COMPAT_MODULES_ID;
         const own = selfImport(app, source);
         if (own !== null) {
@@ -1651,6 +1682,8 @@ export function emberGxtNative(options = {}) {
           appNames = namesOfApp();
           return compatModulesSource(prefix, addons, root, new Set([...looseNames, ...appNames]));
         }
+        if (id.startsWith(INSPECTOR_ID))
+          return INSPECTOR_MODULES.get(id.slice(INSPECTOR_ID.length));
         if (!id.startsWith(TEST_HELPERS_ID)) return null;
         return TEST_HELPERS_MODULES.get(id.slice(TEST_HELPERS_ID.length));
       },

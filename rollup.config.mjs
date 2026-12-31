@@ -18,6 +18,7 @@ import {
   isGxtNativeDistDroppedEntry,
   NATIVE_COMPILER_OPTIONS,
   NATIVE_KEYWORDS_MODULE,
+  NATIVE_RENDER_TREE_MODULE,
   NATIVE_FLAGS,
   NATIVE_DEBUG_FLAGS,
   COMPAT_TEMPLATE_FLAGS,
@@ -240,6 +241,14 @@ function esmInputs() {
     inputs[join('packages', NATIVE_KEYWORDS_MODULE)] = gxtNativeFile(
       join('packages', NATIVE_KEYWORDS_MODULE),
       `entry ${NATIVE_KEYWORDS_MODULE}`
+    );
+    // The module that captures the debug render tree: an entry of its own. A
+    // development build has it in the renderer; in a production build the
+    // renderer does not import it, and what loads it installs it
+    // (native/debug-render-tree.ts).
+    inputs[join('packages', NATIVE_RENDER_TREE_MODULE)] = gxtNativeFile(
+      join('packages', NATIVE_RENDER_TREE_MODULE),
+      `entry ${NATIVE_RENDER_TREE_MODULE}`
     );
     // The modules of the `element` and `unique-id` helpers: files of their
     // own. Each registers a manager when it loads (the element helper's

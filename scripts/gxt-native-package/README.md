@@ -2209,6 +2209,12 @@ The production build then has about a fifth more JavaScript: a second file,
 which only the Inspector loads, and a first file that keeps every module of
 Ember that the second one names.
 
+The code that captures the render tree for the Components pane is in that
+second file: a production build of an app without the support has none of it.
+The tree itself exists in a production build only when Ember Inspector has
+set `EmberENV._DEBUG_RENDER_TREE` before the page's scripts, as it does;
+without it `captureRenderTree()` of `@ember/debug` throws.
+
 What works, as on the Glimmer VM:
 
 - The extension detects the app: its icon names Ember and its version, and

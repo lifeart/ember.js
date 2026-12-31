@@ -59,6 +59,7 @@ import {
   NATIVE_COMPILER_OPTIONS,
   NATIVE_KEYWORDS_MODULE,
   NATIVE_FLAGS,
+  NATIVE_RENDER_TREE_MODULE,
 } from './gxt-alias-map.mjs';
 
 // eslint-disable-next-line no-redeclare
@@ -480,6 +481,10 @@ const contract = {
   // template that calls `mut`, `readonly` or `unbound` imports the helper
   // from (entries below).
   compilerOptions: NATIVE_COMPILER_OPTIONS,
+  // The module that captures the debug render tree (an entry below): the
+  // preset installs it in the module through which Ember Inspector loads
+  // Ember.
+  renderTreeModule: NATIVE_RENDER_TREE_MODULE,
   glimmerComponent: {
     dev: 'dist/glimmer-component/dev/index.js',
     prod: 'dist/glimmer-component/prod/index.js',
@@ -728,6 +733,34 @@ for (const [mode, dir] of [
   // The module a template that calls `mut`, `readonly` or `unbound` imports
   // the helper from.
   await expect(NATIVE_KEYWORDS_MODULE, join(DIST, dir, 'packages', `${NATIVE_KEYWORDS_MODULE}.js`));
+  // The module that captures the debug render tree, and what a module of
+  // `@embroider/legacy-inspector-support` gets for `@ember/debug`: that entry
+  // with the capture installed. Any other importer gets the entry itself.
+  await expect(
+    NATIVE_RENDER_TREE_MODULE,
+    join(DIST, dir, 'packages', `${NATIVE_RENDER_TREE_MODULE}.js`)
+  );
+  const inspectorSupport = join(
+    OUT,
+    'node_modules',
+    '@embroider',
+    'legacy-inspector-support',
+    'src',
+    'modules-4-12.js'
+  );
+  const inspectorDebug = await resolver.resolveId('@ember/debug', inspectorSupport);
+  const inspectorSource = typeof inspectorDebug === 'string' ? resolver.load(inspectorDebug) : null;
+  if (
+    typeof inspectorSource !== 'string' ||
+    !inspectorSource.includes(`from '${NATIVE_RENDER_TREE_MODULE}'`) ||
+    !inspectorSource.includes('installRenderTreeCapture();') ||
+    !inspectorSource.includes("export * from '@ember/debug';")
+  ) {
+    fail(
+      `preset (${mode}) does not install the render tree capture in @ember/debug imported by @embroider/legacy-inspector-support`
+    );
+  }
+  await expect('@ember/debug', join(DIST, dir, 'packages', '@ember', 'debug', 'index.js'));
   await expect('@ember/test-waiters', null);
   for (const refused of [
     '@glimmer/opcode-compiler',

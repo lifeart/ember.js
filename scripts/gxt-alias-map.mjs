@@ -373,6 +373,17 @@ export const NATIVE_MOUNT_MODULE = '@ember/-internals/gxt-backend/native/mount';
 export const NATIVE_KEYWORDS_MODULE = '@ember/-internals/gxt-backend/native/keywords';
 
 /**
+ * The module that captures the debug render tree in the native build
+ * (gxt-backend/native/render-tree.ts, with gxt's own capture). A development
+ * build has it in the renderer. In a production build no module of the app
+ * closure imports it: the native dist publishes it as an entry of this name,
+ * and what loads it calls its `installRenderTreeCapture()` — the package's
+ * Vite preset does for the module through which Ember Inspector loads Ember,
+ * and reads the name from the dist's contract.
+ */
+export const NATIVE_RENDER_TREE_MODULE = '@ember/-internals/gxt-backend/native/render-tree';
+
+/**
  * What a native compile gives the gxt compiler plugin besides its flags: ONE
  * constant shared by the dist build, the test pages and the apps built from a
  * dist.

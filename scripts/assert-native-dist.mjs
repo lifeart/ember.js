@@ -51,6 +51,7 @@ import {
   GXT_NATIVE_FORBIDDEN,
   NATIVE_KEYWORDS_MODULE,
   NATIVE_MOUNT_MODULE,
+  NATIVE_RENDER_TREE_MODULE,
 } from './gxt-alias-map.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -67,11 +68,13 @@ const jsonOut = opt('--json', null);
 // helpers, modifiers, reactivity, routing / app infra, the renderComponent API)
 // plus the framework base classes routes / services / controllers still extend,
 // the module a compiled template that uses `{{mount}}` imports the keyword
-// from, and the one a compiled template that calls `mut`, `readonly` or
-// `unbound` imports the helper from.
+// from, the one a compiled template that calls `mut`, `readonly` or
+// `unbound` imports the helper from, and the one that captures the debug
+// render tree (what loads Ember for Ember Inspector imports it).
 const APP_ENTRIES = [
   NATIVE_MOUNT_MODULE,
   NATIVE_KEYWORDS_MODULE,
+  NATIVE_RENDER_TREE_MODULE,
   '@ember/application',
   '@ember/application/instance',
   '@ember/application/namespace',

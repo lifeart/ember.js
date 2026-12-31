@@ -1,20 +1,25 @@
 // gxt NATIVE layer — what captures the debug render tree: gxt's capture of
 // the rendered tree, made into the tree Glimmer's debug render tree lists
 // (components, outlets, route templates, engines, `{{#in-element}}` blocks and
-// element modifiers), for native/renderer.ts.
+// element modifiers). native/debug-render-tree.ts says when a build has it.
+//
+// An entry of the native dist of its own. No module of the dist's app closure
+// imports it in a production build, and it runs nothing when it loads:
+// `installRenderTreeCapture()` makes it the capture of every debug render
+// tree.
 import { DEBUG } from '@glimmer/env';
 import { guidFor } from '@ember/-internals/utils';
 import { captureRenderTree, type CapturedRenderNode } from '@lifeart/gxt';
 import { unwrapArg } from './args';
+import { setRenderTreeCapture, type CapturableRoot } from './debug-render-tree';
 import { instanceOfNode, ownerOfContext, resolveComponentName } from './managers';
 import { debugModifiersOf } from './modifier-manager';
 import { outletNodeKind } from './outlet';
 import { untrack } from './validator';
 
-/** What a capture reads of a render root (native/renderer.ts `NativeRenderRoot`). */
-export interface CapturableRoot {
-  readonly isTornDown: boolean;
-  readonly root: object;
+/** Make this module the capture of every debug render tree. */
+export function installRenderTreeCapture(): void {
+  setRenderTreeCapture(captureRoots);
 }
 
 /**

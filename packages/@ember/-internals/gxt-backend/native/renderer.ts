@@ -10,7 +10,7 @@
 // willDestroy / Ember `destroy`) run, DOM is removed. Roots are tracked per
 // owner, so `Renderer#debugRenderTree.capture()` (Inspector, `@ember/debug`
 // captureRenderTree) sees every root rendered with that owner; what captures
-// the tree is native/render-tree.ts.
+// the tree is native/render-tree.ts (see native/debug-render-tree.ts).
 //
 // Updates are not driven from here: gxt cells/formulas re-render, scheduled by
 // the native host hooks (host-hooks.ts: backburner render queue).
@@ -54,6 +54,7 @@ import {
 } from './host-hooks';
 import { nameNode, OWNER } from './managers';
 import { ENV } from '@ember/-internals/environment';
+import { DEBUG } from '@glimmer/env';
 import { consumeTag, tagFor } from '@glimmer/validator';
 import { commitModifiers, destroyPendingModifiers, INTERACTIVE } from './modifier-manager';
 import { commitComponents } from './component-lifecycle';
@@ -62,7 +63,13 @@ import type OutletView from './outlet';
 import { Outlet, OUTLET_STATE } from './outlet';
 import { RootOutlet } from './root-outlet';
 import { renderers } from '@ember/-internals/glimmer/lib/renderers';
+import { debugRenderTree, setRenderTreeCapture } from './debug-render-tree';
 import { captureRoots } from './render-tree';
+
+// A development build has the debug render tree from the start, as on the
+// Glimmer VM. A production build gets the module that captures it when
+// something loads it (native/debug-render-tree.ts).
+if (DEBUG) setRenderTreeCapture(captureRoots);
 
 export { renderSettled };
 
@@ -160,7 +167,9 @@ function registerOwner(owner: object): void {
   let entry = RENDERER_ENTRIES.get(owner);
   if (entry === undefined) {
     entry = {
-      debugRenderTree: { capture: () => captureRoots(rootsOf(owner), owner) },
+      get debugRenderTree() {
+        return debugRenderTree(() => rootsOf(owner), owner);
+      },
       state: {
         get roots() {
           return Array.from(rootsOf(owner));
@@ -619,7 +628,7 @@ export class Renderer {
 
   get debugRenderTree(): { capture(): CapturedRenderNode[] } {
     const { owner } = this;
-    return { capture: () => captureRoots(rootsOf(owner), owner) };
+    return debugRenderTree(() => rootsOf(owner), owner);
   }
 
   destroy(): void {

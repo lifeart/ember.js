@@ -76,7 +76,7 @@ import {
 import { dirname, join, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync, brotliCompressSync } from 'node:zlib';
-import { GXT_NATIVE_FORBIDDEN, NATIVE_FLAGS } from './gxt-alias-map.mjs';
+import { GXT_NATIVE_FORBIDDEN, NATIVE_FLAGS, NATIVE_RENDER_TREE_MODULE } from './gxt-alias-map.mjs';
 
 const EMBER_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const APP_DIR = join(EMBER_ROOT, 'smoke-tests/modern-app');
@@ -908,6 +908,29 @@ function assertNative(result) {
       `[assert-native] ${result.variant}: \`<Input>\` / \`<Textarea>\` in the closure: ${pulled.length ? 'yes' : 'no'} (forbidden: no file of the app imports them; the dist holds them in ${builtInChunks.map((id) => relative(prodDir, id)).join(', ') || 'no chunk'})`
     );
   }
+  // What captures the debug render tree (the dist entry of the native layer
+  // and gxt's own capture, which only that entry imports) ships with what
+  // loads Ember for Ember Inspector, and none of these apps has that.
+  const renderTreeModules = Object.keys(stats.graph).filter(
+    (id) =>
+      (id.endsWith(`/${NATIVE_RENDER_TREE_MODULE}.js`) ||
+        /gxt-backend\/native\/render-tree\.ts$/.test(id) ||
+        /@lifeart\/gxt\/dist\/capture-render-tree-[^/]+\.js$/.test(id) ||
+        /(glimmer-next|@lifeart\/gxt)\/src\/core\/inspector\/capture-render-tree\.ts$/.test(id)) &&
+      (rendered.get(id) ?? 0) > 0
+  );
+  for (const id of renderTreeModules) {
+    violations.push({
+      id,
+      reason:
+        'the capture of the debug render tree ships although nothing in the app loads Ember for Ember Inspector',
+      shipped: 0,
+      rendered: rendered.get(id) ?? 0,
+    });
+  }
+  console.log(
+    `[assert-native] ${result.variant}: the capture of the debug render tree in the closure: ${renderTreeModules.length ? 'yes' : 'no'} (forbidden: nothing in the app loads Ember for Ember Inspector)`
+  );
   // The `element` and `unique-id` helpers of `@ember/helper` register their
   // managers when they load. The dist holds each in a file of its own, so
   // they ship only with an app that imports `element` or `uniqueId`, and none

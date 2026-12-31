@@ -6,6 +6,8 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { Input, setComponentTemplate } from '@ember/component';
 import templateOnly from '@ember/component/template-only';
+import { captureRenderTree } from '@ember/debug';
+import { ENV } from '@ember/-internals/environment';
 import { capabilities, on, setModifierManager } from '@ember/modifier';
 import { run } from '@ember/runloop';
 import { setupNativeRendering } from './-helpers';
@@ -618,5 +620,24 @@ module('gxt-native | debugRenderTree', function (hooks) {
     assert.notOk(listed(input).includes('template'), 'an internal component: its template');
     assert.notOk(listed(input).includes('_debug_args'), 'an internal component: its arguments');
     assert.strictEqual(own._debugInfo(), 'its own', 'a `_debugInfo` of the class is kept');
+  });
+
+  test('with the debug render tree off, reading it throws the error of the Glimmer renderer', function (assert) {
+    // A production build has the tree only when `EmberENV._DEBUG_RENDER_TREE`
+    // was set before Ember loaded (a development build always has it).
+    // Glimmer's renderer asserts on the read; here it is an error in every
+    // build, from the renderer and from `captureRenderTree` of `@ember/debug`.
+    this.render(<template><p>content</p></template>);
+    let renderer = this.owner.lookup('renderer:-dom');
+    let message = /Attempted to access the DebugRenderTree, but it did not exist/;
+    let original = ENV._DEBUG_RENDER_TREE;
+    ENV._DEBUG_RENDER_TREE = false;
+    try {
+      assert.throws(() => renderer.debugRenderTree, message, 'the renderer');
+      assert.throws(() => captureRenderTree(this.owner), message, '`captureRenderTree`');
+    } finally {
+      ENV._DEBUG_RENDER_TREE = original;
+    }
+    assert.strictEqual(renderer.debugRenderTree.capture().length, 1, 'and with it on, the tree');
   });
 });
