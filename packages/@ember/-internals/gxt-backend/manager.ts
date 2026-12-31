@@ -3446,9 +3446,11 @@ let _modifierFirstUse: string | null = null;
 //   the hook runs: the cells that binding read (the modifier itself and every
 //   argument, not told apart), and the property names of the paths of the
 //   positional arguments the hook has read.
-let _modifierArgCells: Set<object> | null = null;
-let _modifierBindingCells: Set<object> | null = null;
-let _modifierReadKeys: Set<string> | null = null;
+// (No `Set`: gxt makes a `Set` that is read inside a tracking frame reactive,
+// and a later `add` to it a write.)
+let _modifierArgCells: WeakSet<object> | null = null;
+let _modifierBindingCells: WeakSet<object> | null = null;
+let _modifierReadKeys: string[] | null = null;
 // Whether the hook wrote a cell of `_modifierArgCells`, and one of
 // `_modifierBindingCells`, since the last check (`checkBacktracking`).
 let _modifierWroteArgCell = false;
@@ -3499,21 +3501,41 @@ function _readModifierArg<T>(read: () => T, path?: string): T {
   try {
     return read();
   } finally {
-    _gxtSetTracker(frame);
+    // Outside any frame: reading `cells` in one would make it reactive.
+    _gxtSetTracker(null);
+    let none = true;
     for (const cell of cells) {
+      none = false;
       _modifierArgCells.add(cell);
       if (frame !== null) frame.add(cell);
     }
-    if (cells.size === 0 && path !== undefined && _modifierBindingCells !== null) {
+    _gxtSetTracker(frame);
+    if (none && path !== undefined && _modifierBindingCells !== null) {
       // `this.a.b`, `@a.b`, `item.b`: the properties read are `a` and `b`,
       // `a` and `b`, and `b`.
       const names = path.split('.');
       const first = names[0] === 'this' || !names[0]!.startsWith('@') ? 1 : 0;
       for (let i = first; i < names.length; i++) {
-        (_modifierReadKeys ??= new Set()).add(i === 0 ? names[i]!.slice(1) : names[i]!);
+        (_modifierReadKeys ??= []).push(i === 0 ? names[i]!.slice(1) : names[i]!);
       }
     }
   }
+}
+
+// DEV: the cells the tracking frame of now has read, `null` outside a frame.
+// The frame is read outside any frame: reading it inside one, itself, would
+// make it reactive.
+function _cellsOfFrame(): WeakSet<object> | null {
+  const frame = _gxtGetTracker();
+  if (frame === null) return null;
+  const cells = new WeakSet<object>();
+  _gxtSetTracker(null);
+  try {
+    for (const cell of frame) cells.add(cell);
+  } finally {
+    _gxtSetTracker(frame);
+  }
+  return cells;
 }
 
 // DEV: the install or update of a modifier wrote or dirtied `cell`.
@@ -3552,8 +3574,8 @@ function _modifierTransaction<T>(name: string, hook: () => T, inBinding = false)
     _modifierWroteBindingCell,
   ] as const;
   _modifierFirstUse = firstUse;
-  _modifierArgCells = new Set();
-  _modifierBindingCells = inBinding ? new Set(_gxtGetTracker()) : null;
+  _modifierArgCells = new WeakSet();
+  _modifierBindingCells = inBinding ? _cellsOfFrame() : null;
   _modifierReadKeys = null;
   _modifierWroteArgCell = false;
   _modifierWroteBindingCell = false;
@@ -3842,7 +3864,7 @@ export function checkBacktracking(targetObj: any, key: string): void {
     // and a write of what one of the modifier's arguments read asserts.
     const wroteArgument =
       _modifierWroteArgCell ||
-      (_modifierWroteBindingCell && _modifierReadKeys !== null && _modifierReadKeys.has(key));
+      (_modifierWroteBindingCell && _modifierReadKeys !== null && _modifierReadKeys.includes(key));
     _modifierWroteArgCell = false;
     _modifierWroteBindingCell = false;
     if (wroteArgument) {
