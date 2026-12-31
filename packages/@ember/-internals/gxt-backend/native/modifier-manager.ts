@@ -31,7 +31,6 @@ import { DEBUG } from '@glimmer/env';
 import { ENV } from '@ember/-internals/environment';
 import { _backburner, _getCurrentRunLoop } from '@ember/runloop';
 import {
-  type CapturedRenderNode,
   effect,
   getContext,
   getCurried,
@@ -44,7 +43,6 @@ import {
   argsProxyFor,
   namedSource,
   shiftLabels,
-  unwrapArg,
   type ArgLabels,
   type ArgsSource,
   type Arguments,
@@ -351,7 +349,7 @@ function closingOrder(a: Node, b: Node): number {
 // element was created in (native/renderer.ts attaches them to that context's
 // render node) and dropped when the modifier's state is destroyed (Glimmer's
 // `willDestroy` destructor on the same state).
-interface DebugModifier {
+export interface DebugModifier {
   readonly id: string;
   readonly name: string;
   readonly element: Element;
@@ -403,35 +401,9 @@ function recordDebugModifier(
   registerDestructor(instance.state, () => live.delete(entry));
 }
 
-/**
- * The debug render tree's `modifier` nodes for the elements rendered in the
- * gxt render context `ctx` (Glimmer's `CapturedRenderNode` shape; arguments
- * read now, untracked — Glimmer reifies them at capture).
- */
-export function debugModifierNodes(ctx: object): CapturedRenderNode[] {
-  const entries = DEBUG_MODIFIERS.get(ctx);
-  if (entries === undefined || entries.size === 0) return [];
-  const nodes: CapturedRenderNode[] = [];
-  for (const entry of entries) {
-    const { element, source } = entry;
-    const parentElement = element.parentNode;
-    nodes.push({
-      id: entry.id,
-      type: 'modifier',
-      name: entry.name,
-      args: untrack(() => {
-        const named: Record<string, unknown> = {};
-        for (const key of Object.keys(source.named)) named[key] = unwrapArg(source.named[key]);
-        return { positional: source.positional.map(unwrapArg), named };
-      }),
-      instance: entry.instance,
-      template: null,
-      bounds:
-        parentElement === null ? null : { parentElement, firstNode: element, lastNode: element },
-      children: [],
-    });
-  }
-  return nodes;
+/** The modifiers recorded for the elements rendered in the gxt render context `ctx`. */
+export function debugModifiersOf(ctx: object): ReadonlySet<DebugModifier> | undefined {
+  return DEBUG_MODIFIERS.get(ctx);
 }
 
 // ---------------------------------------------------------------- create
