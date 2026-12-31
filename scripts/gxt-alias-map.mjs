@@ -296,6 +296,11 @@ export const NATIVE_FLAGS = Object.freeze({
   EMBER_IN_ELEMENT: true,
   EMBER_TRUSTED_HTML: true,
   WITH_DYNAMIC_EVAL: false,
+  // A gxt runtime build constant: gxt attaches a shadow root to an element
+  // that has a `shadowrootmode` attribute and renders the element's children
+  // into it. Glimmer does not: in a template the attribute is an attribute
+  // (only an HTML parser makes a shadow root of `<template shadowrootmode>`).
+  SUPPORT_SHADOW_DOM: false,
   // A compile flag AND a gxt runtime build constant:
   //   compile: template-only templates get the `$_tpl` brand and block-param
   //   member taps emit the non-defining `$__tag`; helper / modifier / curry
