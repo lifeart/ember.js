@@ -20,10 +20,16 @@ import EmberObject from '@ember/object';
 const ROOT_ELEMENT_CLASS = 'ember-application';
 
 export default class EventDispatcher extends EmberObject {
+  /**
+    The root element as `setup` was given it: a selector or an element, as
+    the classic dispatcher keeps it.
+  */
+  rootElement: string | Element = 'body';
+
   private _rootElement: Element | null = null;
 
   setup(_addedEvents: Record<string, string | null>, root: string | Element | null): void {
-    const specifiedRootElement = root ?? 'body';
+    const specifiedRootElement = (this.rootElement = root ?? this.rootElement);
     const rootElement =
       typeof specifiedRootElement === 'string'
         ? document.querySelector(specifiedRootElement)
