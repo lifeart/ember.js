@@ -86,13 +86,17 @@ jobs:
         run: |
           node scripts/bundle-modern-app.mjs --variants gxt --flavor loose --boot \
             --json "$RUNNER_TEMP/modern-app-compat-loose.json"
-      - name: Boot-check gate and bytes (job summary)
+      # Also the size budget of the native strict, mount and lists apps: the
+      # brotli size of each against the one recorded in
+      # scripts/modern-app-budgets.json, which says how to update it.
+      - name: Boot-check gate, bytes and size budget (job summary)
         run: |
           node scripts/bundle-modern-app-gate.mjs \
             "$RUNNER_TEMP/modern-app-strict.json" "$RUNNER_TEMP/modern-app-loose.json" \
             "$RUNNER_TEMP/modern-app-lists.json" "$RUNNER_TEMP/modern-app-mount.json" \
             "$RUNNER_TEMP/modern-app-compat.json" \
-            "$RUNNER_TEMP/modern-app-compat-loose.json"
+            "$RUNNER_TEMP/modern-app-compat-loose.json" \
+            --budgets scripts/modern-app-budgets.json
       - name: Build the ember-source-gxt-native package
         run: |
           node scripts/build-gxt-native-package.mjs \
