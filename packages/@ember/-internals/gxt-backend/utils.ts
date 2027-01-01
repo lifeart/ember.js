@@ -882,16 +882,25 @@ export function sameArgValue(a: unknown, b: unknown): boolean {
 
 /**
  * Whether two curried helpers (`(helper …)`) curry the same definition, each
- * with a helper instance of its own (`__gxtCurriedHelper`). An invocation
- * keeps its helper instance for them: the second is the first made again by
- * an evaluation of its expression, or the value of another expression for the
- * same helper, and the instance takes its arguments (`adoptCurriedHelper`).
+ * with a helper instance of its own (`__gxtCurriedHelper`), and are not the
+ * values of two expressions. An invocation keeps its helper instance for
+ * them: the second is the first made again by an evaluation of its
+ * expression, and the instance takes its arguments (`adoptCurriedHelper`).
+ *
+ * A curried helper an expression keeps for its call site (`keptForSite`) is
+ * that expression's one value: two of them are the values of two
+ * expressions, each with a helper of its own, as in Glimmer. A compiler that
+ * passes no call site makes a function on each evaluation, which nothing
+ * tells from the value of another expression for the same helper.
  */
 export function sameCurriedHelperDefinition(a: unknown, b: unknown): boolean {
   if (typeof a !== 'function' || typeof b !== 'function') return false;
   const from = (a as any).__gxtCurriedHelper;
   const other = (b as any).__gxtCurriedHelper;
-  return from !== undefined && other !== undefined && from.definition === other.definition;
+  if (from === undefined || other === undefined || from.definition !== other.definition) {
+    return false;
+  }
+  return !((a as any).__gxtKeptForSite === true && (b as any).__gxtKeptForSite === true);
 }
 
 /**

@@ -38,6 +38,7 @@ import {
   isPlainHtmlTagFastPath,
   keyEachInEntries,
   sameArgValue,
+  sameCurriedHelperDefinition,
   splatLocalNames,
   sanitizedAttrValue,
   tagMayNameComponent,
@@ -936,23 +937,40 @@ function createEmberMaybeHelper(original: Function) {
       // render scope: the call has an instance of its own in the scope's
       // table, as the call of the definition has (`managedHelperValue`),
       // created with the scope's render and destroyed with the scope, and
-      // kept while the curried definition is the same. Its arguments are the
-      // curried ones of the value called now, and the call's after them: the
-      // value an evaluation of the `(helper …)` expression makes again
-      // computes the same instance. (The curried function's own instance,
-      // below, is one no scope destroys.)
+      // kept while the value called is the same curried helper (utils.ts
+      // `sameCurriedHelperDefinition`). Its arguments are the curried ones of
+      // the value called now, and the call's after them: the value an
+      // evaluation of the `(helper …)` expression makes again computes the
+      // same instance, and the value of another expression is another
+      // invocation. (The curried function's own instance, below, is one no
+      // scope destroys.)
       const from = (nameOrFn as any).__gxtCurriedHelper;
       const callScope: object | null =
         siteCtx ?? (ctx !== null && typeof ctx === 'object' ? ctx : null);
       if (from !== undefined && callScope !== null) {
-        return managedHelperValue(
-          helperSiteInstancesFor(callScope),
-          siteCtx !== null ? siteId : definitionKey(from.definition),
+        const instances = helperSiteInstancesFor(callScope);
+        const key = siteCtx !== null ? siteId : definitionKey(from.definition);
+        const kept = liveHelperEntry(instances.get(key));
+        if (
+          kept !== undefined &&
+          kept.curried !== undefined &&
+          kept.curried !== nameOrFn &&
+          !sameCurriedHelperDefinition(kept.curried, nameOrFn)
+        ) {
+          destroyHelperSiteEntry(kept);
+          instances.delete(key);
+        }
+        const value = managedHelperValue(
+          instances,
+          key,
           from.definition,
           from.delegate,
           [...from.positional, ...unwrapArgs(Array.isArray(args) ? args : [])],
           { ...from.named, ...unwrapHash(hash) }
         );
+        const entry = instances.get(key);
+        if (entry !== undefined && entry.__managerBucket === true) entry.curried = nameOrFn;
+        return value;
       }
       return (nameOrFn as any)(Array.isArray(args) ? args : [], callNamedArgs(hash));
     }
@@ -3727,6 +3745,26 @@ function _componentHelperCurried(
   return (globalThis as any).$_componentHelper(params, hash, ctx, site);
 }
 
+// Build-time (.gjs/.gts) templates call this module's `$_helperHelper`: gxt's
+// own, whose curried helper is kept for the call site of its `(helper …)`
+// expression (`ctx`, `site`; compile.ts `curriedHelperForSite`), as a
+// runtime-compiled template's is. gxt passes the helper manager no call site.
+function _helperHelperCurried(
+  params: unknown[],
+  hash: Record<string, unknown>,
+  ctx?: unknown,
+  site?: number
+): unknown {
+  const made = gxtModule.$_helperHelper(params as any[], hash);
+  const first = params[0];
+  return getGxtRenderer()!.compilePipeline.curriedHelperForSite!(
+    ctx,
+    site,
+    isArgThunk(first) ? (first as () => unknown)() : first,
+    made
+  );
+}
+
 // Create module-level wrapped exports for ES module consumers. A build-time
 // template's `(modifier …)` is the curried modifier the modifier manager
 // installs, as a runtime-compiled template's is: gxt's own curry is a plain
@@ -3744,6 +3782,7 @@ export {
   _wrappedModifierHelper as $_modifierHelper,
   _inElementInOrder as $_inElement,
   _componentHelperCurried as $_componentHelper,
+  _helperHelperCurried as $_helperHelper,
 };
 
 // HTMLInputElement/HTMLTextAreaElement/HTMLSelectElement value — undefined coercion

@@ -902,6 +902,16 @@ export interface GxtCompilePipelineCapabilities {
   ): unknown;
 
   /**
+   * The curried helper of the `(helper …)` expression at `site` of the render
+   * context `ctx`: the one it gave before while its definition (`head`) is
+   * the same, with the arguments of `made`, the curried helper this
+   * evaluation made; else `made`. Contributed by compile.ts;
+   * ember-gxt-wrappers' `$_helperHelper`, which build-time templates call,
+   * keeps its value through it.
+   */
+  curriedHelperForSite?(ctx: unknown, site: unknown, head: unknown, made: unknown): unknown;
+
+  /**
    * Recompute the cached computed properties of `obj` that depend on
    * `changedKey` and return their new values; returns `[]` inside a
    * property-change batch. Contributed by property-events.ts.

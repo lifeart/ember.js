@@ -8838,9 +8838,48 @@ function _gxtClearTagHelperCache(): void {
 // returns a curried ember helper for subexpression use and the final value
 // for content-position use (via the curried helper being invoked automatically
 // by the enclosing formula / text serialiser).
+// The curried helper each `(helper …)` expression gave last, by the render
+// context it is evaluated in and its index in the template (the compiler
+// passes both). As Glimmer's curried reference, the expression gives the same
+// curried helper while its definition (`head`) is the same, with the
+// arguments of its latest evaluation (`made`): what holds the value (an
+// argument, a member of a list, a content binding) holds one value, and the
+// helper it created for it stays. Only a curried helper with an instance is
+// kept (`__gxtAdoptCurried`, manager.ts `_curryDelegateHelper`); a call
+// without a site gives what it made.
+const _gxtCurriedHelperSites = new WeakMap<object, Map<number, { head: unknown; curried: any }>>();
+function _gxtCurriedHelperForSite(ctx: unknown, site: unknown, head: unknown, made: any): any {
+  if (
+    typeof site !== 'number' ||
+    ctx === null ||
+    typeof ctx !== 'object' ||
+    typeof made?.__gxtAdoptCurried !== 'function'
+  ) {
+    return made;
+  }
+  let sites = _gxtCurriedHelperSites.get(ctx);
+  if (sites === undefined) {
+    sites = new Map();
+    _gxtCurriedHelperSites.set(ctx, sites);
+  }
+  const kept = sites.get(site);
+  if (kept !== undefined && kept.head === head) {
+    adoptCurriedHelper(kept.curried, made);
+    return kept.curried;
+  }
+  made.__gxtKeptForSite = true;
+  sites.set(site, { head, curried: made });
+  return made;
+}
+
 {
   const _g = globalThis as any;
-  const emberHelperHelper = function (positional: any[], named: any): any {
+  const emberHelperHelper = function (
+    positional: any[],
+    named: any,
+    ctx?: unknown,
+    site?: number
+  ): any {
     const unwrapVal = (v: any) =>
       typeof v === 'function' && !v.prototype && v.length === 0 ? v() : v;
     const first = Array.isArray(positional) && positional.length > 0 ? positional[0] : undefined;
@@ -8862,7 +8901,12 @@ function _gxtClearTagHelperCache(): void {
     const rest = Array.isArray(positional) && positional.length > 1 ? positional.slice(1) : [];
     const managers = _g.$_MANAGERS;
     if (managers?.helper?.handle) {
-      return managers.helper.handle(head, rest, named || {});
+      return _gxtCurriedHelperForSite(
+        ctx,
+        site,
+        head,
+        managers.helper.handle(head, rest, named || {})
+      );
     }
     return undefined;
   };
@@ -14891,6 +14935,9 @@ installCompilePipelinePart({
   // ember-gxt-wrappers' `$_inElement`, which build-time templates call, renders
   // their `{{#in-element}}` blocks through it.
   inElementInOrder: _gxtInElementInOrder,
+  // ember-gxt-wrappers' `$_helperHelper`, which build-time templates call,
+  // keeps a `(helper …)` expression's curried helper through it.
+  curriedHelperForSite: _gxtCurriedHelperForSite,
 });
 // manager.ts and ember-gxt-wrappers.ts call these members without a fallback.
 assertCompilePipelineInstalled([
@@ -14898,6 +14945,7 @@ assertCompilePipelineInstalled([
   'isTemplateOnlyDefinition',
   'createElementWithContent',
   'inElementInOrder',
+  'curriedHelperForSite',
   'withSuppressDirtyInRcSet',
   'isSyncIsPropertyDriven',
   'isInOutletRender',

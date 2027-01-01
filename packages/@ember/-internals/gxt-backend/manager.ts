@@ -9786,7 +9786,22 @@ const $_MANAGERS = {
       return false;
     },
 
-    handle(helper: any, params: any, hash: any): any {
+    handle(helper: any, params: any, hash: any, ctx?: unknown, site?: unknown): any {
+      // A curried helper with an instance that gxt invokes for a render
+      // context (a content unit renders its helper value and passes itself):
+      // the invocation has its instance in that context's table of call
+      // sites, created with the context and destroyed with it
+      // (ember-gxt-wrappers.ts `$_maybeHelper`). Curried again below, it
+      // would be called as a function, whose own instance nothing destroys.
+      if (
+        typeof helper === 'function' &&
+        helper.__gxtCurriedHelper !== undefined &&
+        ctx !== null &&
+        typeof ctx === 'object' &&
+        typeof site === 'number'
+      ) {
+        return (globalThis as any).$_maybeHelper(helper, params, hash, ctx, site);
+      }
       // Handle curried ember helper functions (from a previous (helper "name") call)
       if (typeof helper === 'function' && helper.__isEmberCurriedHelper) {
         const additionalPositionals = _helperPositionalArgs(params);
