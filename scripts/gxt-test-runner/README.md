@@ -90,9 +90,11 @@ node scripts/gxt-test-runner/runner.mjs --full --browser firefox
 (`pnpm exec playwright install firefox`). The runner prints the version it
 launched. The launch switches and the periodic `gc()` of the page are
 Chromium's: Firefox and WebKit are launched as Playwright launches them and
-expose no `gc()`. The baselines are captured in Chromium. The native suite
-passes with the same result in the other two, so the nightly workflow gates it
-there against the same `test-results/native-baseline.json`.
+expose no `gc()`. The baselines are captured in Chromium. Both suites have the
+same result in the other two, so the nightly workflow gates them there against
+the same baselines. One module is Chromium's alone: `Memory`, the heap
+measurement, which the compat page registers only where it has `gc()` and
+`performance.memory` (`baseline-gate.mjs --absent-module Memory`).
 
 ### Baseline gating
 
@@ -144,10 +146,11 @@ git add test-results/gxt-baseline.json
   without `--subset` (so every baseline module must have run in some shard),
   and uploads the merged files as `gxt-full-run` / `gxt-candidate-baseline`.
   On the schedule, and on a manual run with its `other-browsers` input, it
-  also runs the native suite in Firefox and in WebKit (`--browser`, 4 shards
-  each, merged and gated per browser against
-  `test-results/native-baseline.json`; artifacts `gxt-native-suite-firefox`
-  and `gxt-native-suite-webkit`).
+  also runs both suites in Firefox and in WebKit (`--browser`), merged and
+  gated per browser against the Chromium baselines: this suite in 5 shards
+  each (artifacts `gxt-compat-suite-firefox` and `gxt-compat-suite-webkit`)
+  and the native suite in 4 shards each (`test-results/native-baseline.json`;
+  artifacts `gxt-native-suite-firefox` and `gxt-native-suite-webkit`).
 - `.github/workflows/gxt-native.yml` — every PR: the native suite
   (`--url http://localhost:5181/native.html`, `EMBER_RENDER_BACKEND=gxt-native`)
   against `test-results/native-baseline.json`, in 4 shards merged the same way

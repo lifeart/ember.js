@@ -10,6 +10,11 @@
 //                  the modules it ran are compared, and condition 3 is left to
 //                  the runner, which exits 3 when a listed smoke module is
 //                  missing from the page
+//     [--absent-module <name>]   a module of the baseline that the page of
+//                  this run does not register, and so is not required to have
+//                  run (repeatable). `Memory`, the heap measurement, exists
+//                  only where the page has gc() and performance.memory:
+//                  in Chromium.
 //
 // runner.mjs exits 1 whenever ANY test fails, including a test the baseline
 // already lists as failing (a known red). Its exit code therefore cannot gate a
@@ -36,13 +41,14 @@ const opt = (name, dflt = null) => {
 const baselinePath = opt('--baseline');
 if (!baselinePath) {
   process.stderr.write(
-    'usage: baseline-gate.mjs --baseline <file> [--runner-exit N] [--out-dir dir]\n'
+    'usage: baseline-gate.mjs --baseline <file> [--runner-exit N] [--out-dir dir] [--subset] [--absent-module <name>]...\n'
   );
   process.exit(3);
 }
 const outDir = resolve(REPO_ROOT, opt('--out-dir', 'test-results'));
 const runnerExit = opt('--runner-exit');
 const subset = argv.includes('--subset');
+const absentModules = new Set(argv.filter((_, i) => argv[i - 1] === '--absent-module'));
 
 const problems = [];
 const load = (path, what) => {
@@ -74,7 +80,9 @@ const regressions = [...nowRed.keys()].filter((k) => !knownRed.has(k));
 const fixed = summary ? [...knownRed.keys()].filter((k) => !nowRed.has(k)) : [];
 const missingModules =
   summary && !subset
-    ? Object.keys(baseline?.modules ?? {}).filter((m) => !(m in summary.modules))
+    ? Object.keys(baseline?.modules ?? {}).filter(
+        (m) => !(m in summary.modules) && !absentModules.has(m)
+      )
     : [];
 
 for (const t of lastRun?.timeouts ?? []) problems.push(`timeout: ${t.module}`);
