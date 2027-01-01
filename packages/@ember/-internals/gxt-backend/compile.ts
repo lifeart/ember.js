@@ -321,6 +321,13 @@ import {
   // The value of a gxt cell (a block parameter of a build-time template), read
   // in the current tracking frame; any other object is returned as it is.
   $_unwrapHelperArg as _gxtUnwrapCell,
+  // The content of an `{{#in-element}}` block: a block wrapper of gxt's render
+  // tree, rendered into the destination and destroyed as gxt renders and
+  // destroys the content of any block.
+  $_ucw as _gxtBlockWrapper,
+  renderElement as _gxtRenderElement,
+  destroyElementSync as _gxtDestroyElementSync,
+  initDOM as _gxtInitDOM,
 } from '@lifeart/gxt';
 // Host hooks: the gxt runtime calls the hooks registered here.
 // `registerHostHooks`, the named-block marker predicate and the each-in
@@ -1175,11 +1182,13 @@ function _afterFlushAfterInsertQueue(): void {
   if (typeof drain === 'function') drain();
 }
 
-// Override GXT's $_inElement with an Ember-compatible version.
-// GXT's native $_inElement uses GXT's component tree (addToTree/getParentContext)
-// which doesn't work for Ember rendering contexts. Our version:
+// The `$_inElement` of a runtime-compiled template. It decides where and when
+// the block renders, and gxt renders the block's content:
 // 1. Returns a comment node placeholder for the main render location
-// 2. Renders block content into the external element
+// 2. Renders the block's content into the external element, as a block
+//    wrapper of gxt's render tree (`$_ucw`, as the content of an `{{#if}}`
+//    branch): a conditional, a list, a yield or a value at the top of the
+//    block renders, and updates, as anywhere else.
 // 3. Handles insertBefore=null (append) vs insertBefore=undefined (replace)
 // 4. Renders the block when the render pass ends if its destination is
 //    missing while the pass builds its nodes: an element the same render
@@ -1188,16 +1197,19 @@ function _afterFlushAfterInsertQueue(): void {
 //    changes, and removes its content from the destination when the block is
 //    destroyed.
 {
-  // One render of an in-element block into a destination: the nodes it put
-  // there, the effects that keep its text current, the block it belongs to
-  // (null for a deferred render), the block of the components it renders
+  // One render of an in-element block into a destination: the block wrapper
+  // of its content in gxt's render tree (null once the render is removed),
+  // whether it put nodes into the destination, the two comments its content
+  // is between in a destination outside the document (null in the document),
+  // the block it belongs to, the block of the components it renders
   // (manager.ts `gxtRenderInBlock`), destroyed with the render, and its node
   // in the debug render tree (null when nothing is recorded).
   interface InElementRender {
     destination: Element;
-    nodes: Node[];
-    stops: Array<() => void>;
-    block: InElementBlock | null;
+    wrapper: object | null;
+    hasNodes: boolean;
+    bounds: [Comment, Comment] | null;
+    block: InElementBlock;
     content: object;
     debugNode: GxtDebugNode | null;
   }
@@ -1211,34 +1223,40 @@ function _afterFlushAfterInsertQueue(): void {
   }
   // The render each destination holds.
   const _inElementRenders = new Map<Element, InElementRender>();
-  // The nodes a block item puts into the destination: a fragment's children,
-  // or the node itself.
-  const renderedNodesOfItem = (node: Node): Node[] =>
-    node instanceof DocumentFragment ? Array.from(node.childNodes) : [node];
   // Track which elements are in append mode (insertBefore=null)
   const _inElementAppendModeElements = new WeakSet<Element>();
 
-  // Remove a render from its destination: its nodes leave it, its text
-  // effects stop and its components are destroyed. `retire` (the destination
-  // is being rendered into by another `$_inElement` call, which replaces this
-  // render) also stops the render's block from following its destination: the
-  // newer call owns it.
+  // Remove a render from its destination: gxt destroys its block wrapper,
+  // with the blocks, the bindings and the modifiers under it, which takes
+  // what they render now out of the destination, and its components are
+  // destroyed. gxt takes nodes out of the document only: in a destination
+  // outside of it, what is between the render's two comments leaves with
+  // them. `retire` (the destination is being rendered into by another
+  // `$_inElement` call, which replaces this render) also stops the render's
+  // block from following its destination: the newer call owns it.
   const _inElementRemoveRender = (render: InElementRender, retire: boolean): void => {
     if (_inElementRenders.get(render.destination) === render) {
       _inElementRenders.delete(render.destination);
     }
     const owner = render.block;
-    if (owner !== null) {
-      if (owner.current === render) owner.current = null;
-      if (retire && owner.stopFollowing !== null) {
-        owner.stopFollowing();
-        owner.stopFollowing = null;
-      }
+    if (owner.current === render) owner.current = null;
+    if (retire && owner.stopFollowing !== null) {
+      owner.stopFollowing();
+      owner.stopFollowing = null;
     }
-    for (const stopFollowing of render.stops) stopFollowing();
-    render.stops.length = 0;
-    for (const node of render.nodes) {
-      if (node.parentNode) node.parentNode.removeChild(node);
+    const wrapper = render.wrapper;
+    render.wrapper = null;
+    if (wrapper !== null) {
+      _gxtDestroyElementSync(wrapper as never, false, _gxtInitDOM(wrapper as never));
+    }
+    const bounds = render.bounds;
+    render.bounds = null;
+    if (bounds !== null) {
+      const [start, end] = bounds;
+      const parent = start.parentNode;
+      if (parent !== null && end.parentNode === parent) _removeNodesBetween(parent, start, end);
+      start.remove();
+      end.remove();
     }
     gxtDestroyBlock(render.content);
     if (render.debugNode !== null) gxtReleaseDebugNode(render.debugNode);
@@ -1307,140 +1325,23 @@ function _afterFlushAfterInsertQueue(): void {
     // Create a placeholder comment for the main render location
     const placeholder = document.createComment('');
 
-    // Render-order timing fix: when `{{#in-element (getElement "id")}}`
-    // appears inside a child component rendered from a parent template
-    // whose outer DOM fragment hasn't been committed to the live document
-    // yet, `document.getElementById` returns null even though the target
-    // element exists in the pending parent fragment. Detect this by
-    // checking _gxtIsRendering() — if true, we're mid-render and should
-    // defer the block body render until after the parent commits.
-    //
-    // Outside of an active render pass (classic `this.render` assertion
-    // tests that pass `this.someElement = null`), fall through to the
-    // synchronous assertion so expectAssertion() still catches the throw.
-    const _insideRenderPass = _gxtIsRendering();
-    // Only defer if we have a compile-time literal id fallback to
-    // re-resolve with. Without one, we cannot distinguish "render-order
-    // timing bug" from "user actually passed null" — and deferring
-    // would break expectAssertion tests that pass a literal null
-    // destination via `{{#in-element this.someElement}}`.
-    let _fallbackId = '';
-    {
-      if (_inElementFallbackIds.length > 0) {
-        // Peek — only consume if we actually take the defer path.
-        _fallbackId = _inElementFallbackIds[0] || '';
-      }
-    }
-    if ((appendRef === null || appendRef === undefined) && _insideRenderPass && _fallbackId) {
-      // Consume the peeked id.
-      _inElementFallbackIds.shift();
-      // Snapshot the block-body closure state so the deferred callback
-      // can execute the render after the parent fragment commits.
-      const _deferredInsertBefore = insertBefore;
-      const _deferredCtx = ctx;
-      const _deferredRoots = roots;
-      // Eagerly compute the block body nodes now — the render context
-      // may be torn down by the time the deferred queue drains, so we
-      // materialize the DOM synchronously and just re-parent it later.
-      const _eagerNodes: any[] = roots(ctx);
-      const _deferredRender = () => {
-        // Re-resolve the destination. Prefer the compile-time literal id
-        // (a direct document.getElementById lookup) since the reactive
-        // ref we were originally given has typically cached its null
-        // result and won't re-evaluate.
-        let retryRef: HTMLElement | null = null;
-        if (_fallbackId) {
-          retryRef = document.getElementById(_fallbackId);
-        }
-        if (retryRef === null || retryRef === undefined || !(retryRef instanceof Element)) {
-          // Genuinely unresolvable — surface the same assertion the
-          // synchronous path would have thrown.
-          throw new Error(
-            'Assertion Failed: You cannot pass a null or undefined destination element to in-element'
-          );
-        }
-
-        // Remove the render this destination holds.
-        const prevRender = _inElementRenders.get(retryRef);
-        if (prevRender) _inElementRemoveRender(prevRender, true);
-
-        const deferredRenderedNodes: Node[] = [];
-        if (_deferredInsertBefore === null) {
-          _inElementAppendModeElements.add(retryRef);
-        }
-        if (_deferredInsertBefore === undefined) {
-          retryRef.innerHTML = '';
-        }
-
-        // Prefer the eagerly-computed nodes; if that list is empty (e.g.
-        // reactive text hadn't initialized yet), fall back to invoking
-        // _deferredRoots now.
-        let deferredNodes: any[] = _eagerNodes;
-        if (!deferredNodes || deferredNodes.length === 0) {
-          deferredNodes = _deferredRoots(_deferredCtx);
-        }
-        const deferredFragment = document.createDocumentFragment();
-        for (const node of deferredNodes) {
-          if (node instanceof Node) {
-            deferredRenderedNodes.push(...renderedNodesOfItem(node));
-            deferredFragment.appendChild(node);
-          } else if (typeof node === 'function') {
-            const textNode = document.createTextNode('');
-            const getValue = () => {
-              let v = (node as any)();
-              if (typeof v === 'function') v = v();
-              return v == null ? '' : String(v);
-            };
-            textNode.textContent = getValue();
-            gxtEffect(() => {
-              textNode.textContent = getValue();
-            });
-            deferredRenderedNodes.push(textNode);
-            deferredFragment.appendChild(textNode);
-          } else if (typeof node === 'string') {
-            const tn = document.createTextNode(node);
-            deferredRenderedNodes.push(tn);
-            deferredFragment.appendChild(tn);
-          } else if (typeof node === 'number' || typeof node === 'boolean') {
-            const tn = document.createTextNode(String(node));
-            deferredRenderedNodes.push(tn);
-            deferredFragment.appendChild(tn);
-          }
-        }
-
-        retryRef.appendChild(deferredFragment);
-        // Its nodes rendered with the call, in the block around it.
-        _inElementRenders.set(retryRef, {
-          destination: retryRef,
-          nodes: deferredRenderedNodes,
-          stops: [],
-          block: null,
-          content: {},
-          debugNode: null,
-        });
-      };
-
-      // Enqueue into the module-local queue declared adjacent to the drain
-      // helper above; drained after the parent fragment commits.
-      _inElementDeferQueue.push(_deferredRender);
-
-      // Return the placeholder synchronously.
-      return placeholder;
-    }
-
     // Glimmer resolves the destination when it executes the block, with the
     // DOM above the block already attached: a destination the same render
-    // creates (`{{#in-element this.target}}`, a getter that finds an element
-    // of the template around the component) is there. A render pass here
-    // builds its nodes before they are in the document, so such a destination
-    // is missing now. The block then waits for the end of the pass
+    // creates (`{{#in-element this.target}}`, a getter or a helper that finds
+    // an element of the template around the component) is there. A render
+    // pass here builds its nodes before they are in the document, so such a
+    // destination is missing now. The block then waits for the end of the pass
     // (`_inElementDeferQueue`), reads its destination again and renders into
     // it. A destination that is missing then, or outside a render pass, is
     // Glimmer's assertion.
-    const awaitsDestination = (appendRef === null || appendRef === undefined) && _insideRenderPass;
+    const awaitsDestination = (appendRef === null || appendRef === undefined) && _gxtIsRendering();
+    // The literal id of the destination expression of a block that waits
+    // (`(getElement "id")`; empty when the expression has none): when the pass
+    // ends the destination is the element of that id, looked up in the
+    // document, whatever the expression's helper call gave during the pass.
+    let literalId = '';
     if (awaitsDestination) {
-      // The block that waits takes the (empty) fallback id it peeked.
-      if (_inElementFallbackIds.length > 0) _inElementFallbackIds.shift();
+      if (_inElementFallbackIds.length > 0) literalId = _inElementFallbackIds.shift() || '';
     } else {
       emberAssert(
         'You cannot pass a null or undefined destination element to in-element',
@@ -1483,7 +1384,7 @@ function _afterFlushAfterInsertQueue(): void {
       // div), so the direct-insert path is preserved.
       let __outerRerenderInFlight = false;
       const prevRender = _inElementRenders.get(target);
-      if (prevRender && prevRender.nodes.length > 0 && _gxtIsRendering()) {
+      if (prevRender && prevRender.hasNodes && _gxtIsRendering()) {
         const hasPrevMarker = Array.from(target.childNodes).some(
           (n: any) => (n as any).__gxtInElementMarkerFor === target
         );
@@ -1510,8 +1411,9 @@ function _afterFlushAfterInsertQueue(): void {
       // components of the block under it.
       const render: InElementRender = {
         destination: target,
-        nodes: [],
-        stops: [],
+        wrapper: null,
+        hasNodes: false,
+        bounds: null,
         block,
         content: {},
         debugNode:
@@ -1563,7 +1465,27 @@ function _afterFlushAfterInsertQueue(): void {
       // the element they are appended to, wherever the block is written: SVG
       // elements in an `<svg>`, HTML elements in an HTML element, also for a
       // block written inside an `<svg>`.
-      const _ieRenderRoots = () => {
+      //
+      // The content is a block wrapper of gxt's render tree under the block's
+      // context, which gxt renders into `fragment`: the blocks at the top of
+      // the content are its tree children and render where their markers are,
+      // its bindings and the modifiers of its elements are its own, and
+      // destroying it (`_inElementRemoveRender`) destroys them all. A
+      // component among its items is a fragment, which records its nodes as
+      // the ones destroying it removes (`_gxtRecordFragmentNodes`).
+      const fragment = document.createDocumentFragment();
+      const _ieRenderContent = (): void => {
+        const wrapper: object = _gxtBlockWrapper(roots as never, ctx);
+        render.wrapper = wrapper;
+        _gxtRecordFragmentNodes(wrapper);
+        _gxtRenderElement(
+          _gxtInitDOM(wrapper as never),
+          wrapper as never,
+          fragment,
+          wrapper as never
+        );
+      };
+      const _ieRenderRoots = (): void => {
         const _push = getGxtRenderer()?.viewUtils?.pushParentView;
         const _pop = getGxtRenderer()?.viewUtils?.popParentView;
         const prevNamespace = _gxtNamespace;
@@ -1572,67 +1494,41 @@ function _afterFlushAfterInsertQueue(): void {
           if (typeof _push === 'function' && typeof _pop === 'function') {
             _push(target as any);
             try {
-              return gxtRenderInBlock(render.content, blockOfInElement, () => roots(ctx));
+              gxtRenderInBlock(render.content, blockOfInElement, _ieRenderContent);
             } finally {
               _pop();
             }
+          } else {
+            gxtRenderInBlock(render.content, blockOfInElement, _ieRenderContent);
           }
-          return gxtRenderInBlock(render.content, blockOfInElement, () => roots(ctx));
         } finally {
           _gxtNamespace = prevNamespace;
         }
       };
-      let nodes: any[];
       try {
-        nodes = gxtWithDebugParent(render.debugNode ?? debugParentOfInElement, _ieRenderRoots);
+        gxtWithDebugParent(render.debugNode ?? debugParentOfInElement, _ieRenderRoots);
       } catch (error) {
         // A block that threw rendered nothing.
-        if (render.debugNode !== null) gxtReleaseDebugNode(render.debugNode);
+        _inElementRemoveRender(render, false);
         throw error;
-      }
-      const fragment = document.createDocumentFragment();
-      for (const node of nodes) {
-        if (node instanceof Node) {
-          // The nodes a fragment (a component's render) holds are the
-          // render's, not the fragment, which inserting empties.
-          render.nodes.push(...renderedNodesOfItem(node));
-          fragment.appendChild(node);
-        } else if (typeof node === 'function') {
-          // Dynamic content — a text node its effect keeps current, stopped
-          // when this render is removed.
-          const textNode = document.createTextNode('');
-          const getValue = () => {
-            let v = node();
-            if (typeof v === 'function') v = v();
-            return v == null ? '' : String(v);
-          };
-          textNode.textContent = getValue();
-          render.stops.push(
-            gxtEffect(() => {
-              textNode.textContent = getValue();
-            })
-          );
-          render.nodes.push(textNode);
-          fragment.appendChild(textNode);
-        } else if (typeof node === 'string') {
-          const tn = document.createTextNode(node);
-          render.nodes.push(tn);
-          fragment.appendChild(tn);
-        } else if (typeof node === 'number' || typeof node === 'boolean') {
-          const tn = document.createTextNode(String(node));
-          render.nodes.push(tn);
-          fragment.appendChild(tn);
-        }
       }
       _inElementRenders.set(target, render);
       block.current = render;
-      if (render.debugNode !== null && render.nodes.length > 0) {
-        render.debugNode.first = render.nodes[0]!;
-        render.debugNode.last = render.nodes[render.nodes.length - 1]!;
+      render.hasNodes = fragment.firstChild !== null;
+      if (render.debugNode !== null && fragment.firstChild !== null) {
+        render.debugNode.first = fragment.firstChild;
+        render.debugNode.last = fragment.lastChild!;
+      }
+      if (!target.isConnected) {
+        const start = document.createComment('');
+        const end = document.createComment('');
+        fragment.insertBefore(start, fragment.firstChild);
+        fragment.appendChild(end);
+        render.bounds = [start, end];
       }
 
-      // Self-insertion detection: when the target is the element currently
-      // being rendered (empty, not yet connected OR not yet flushed), the
+      // Self-insertion detection: when the target is the element a template
+      // render in progress renders into (`_gxtRenderParents`), the
       // block's placeholder will be appended to it AS PART OF the
       // surrounding template's fragment commit. In that case, naïvely
       // appending our content to the target lands it BEFORE the surrounding
@@ -1648,11 +1544,12 @@ function _afterFlushAfterInsertQueue(): void {
       //
       // Self-insert applies, on the `$_inElement` call's own render, in two
       // cases:
-      //   (a) the target is empty AND we're inside an active render pass —
-      //       classic first-render of a self-targeted in-element block. We
+      //   (a) the target is the element of a template render in progress:
+      //       the first render of a self-targeted in-element block. We
       //       return [content, placeholder] so the outer commit lands them
       //       together at the block's tree position (rather than at the head
-      //       of the target, which would produce "Whoop!BeforeAfter").
+      //       of the target, which would produce "Whoop!BeforeAfter"). Any
+      //       other element, empty or not, gets the content itself.
       //   (b) The previously-rendered in-element nodes for this target were
       //       just detected as fully detached (parent re-render wiped the
       //       outer DOM via `parentElement.innerHTML = ''`). In that case
@@ -1663,8 +1560,7 @@ function _afterFlushAfterInsertQueue(): void {
       const isSelfInsert =
         initial &&
         targetInsertBefore === null &&
-        _gxtIsRendering() &&
-        (target.childNodes.length === 0 || __outerRerenderInFlight);
+        (_gxtRenderParents.includes(target) || __outerRerenderInFlight);
       if (isSelfInsert) {
         const wrapperFragment = document.createDocumentFragment();
         wrapperFragment.appendChild(fragment);
@@ -1741,15 +1637,20 @@ function _afterFlushAfterInsertQueue(): void {
         waiting = false;
         // This read is the one the block follows. A getter the first read
         // ran (`get target() { return document.getElementById(…) }`) runs
-        // again: the document changed, which no getter tracks.
+        // again: the document changed, which no getter tracks. A destination
+        // with a literal id is the element of that id now.
         destinationCells.clear();
         let destination: unknown;
-        const outerTracker = _gxtGetTracker();
-        _gxtSetTracker(destinationCells);
-        try {
-          destination = gxtReadGettersAgain(resolveDestination);
-        } finally {
-          _gxtSetTracker(outerTracker);
+        if (literalId !== '') {
+          destination = document.getElementById(literalId);
+        } else {
+          const outerTracker = _gxtGetTracker();
+          _gxtSetTracker(destinationCells);
+          try {
+            destination = gxtReadGettersAgain(resolveDestination);
+          } finally {
+            _gxtSetTracker(outerTracker);
+          }
         }
         block.destination = destination;
         emberAssert(
@@ -5460,6 +5361,12 @@ let _gxtCurrentParentIfRef: any = undefined;
 // `_inElemStackStart` index snapshot at the push site (NOT via array
 // replacement), so the shared module-local array is safe under reentrancy.
 const _inElementFallbackIds: string[] = [];
+
+// The elements the template renders in progress render into, the innermost
+// last. A render appends its nodes to its element when its template has built
+// them: an `{{#in-element}}` block whose destination is that element (with
+// `insertBefore=null`) goes where the block is written among those nodes.
+const _gxtRenderParents: Element[] = [];
 
 // Persistent set of classic-component wrapper DOM ids that the user has
 // directly toggled to `false` via a click handler calling set()/toggleProperty.
@@ -14150,6 +14057,7 @@ function _gxtTemplateFactory(
         const _inElemStackStart = _inElemStack.length;
         for (const id of _inElementLiteralIds) _inElemStack.push(id);
         _gxtSetIsRendering(true);
+        _gxtRenderParents.push(parentElement);
         // Whether the render's context is the active parent context (popped
         // when the render ends).
         let joinedRenderTree = false;
@@ -14566,6 +14474,7 @@ function _gxtTemplateFactory(
           // turn user-visible failures into silent successes.
           throw err;
         } finally {
+          _gxtRenderParents.pop();
           if (joinedRenderTree) gxtSetParentContext(null);
         }
       },

@@ -218,6 +218,38 @@ moduleFor(
     // Glimmer refuses an element that ends foreign content in the HTML parser
     // ("Cannot create a div inside an SVG context"). What is stated here is
     // the least of it: no HTML `<div>` becomes a child of the `<svg>`.
+    async ['@test the elements of a block in an <svg> that the same render creates are SVG elements'](
+      assert: QUnit['assert']
+    ) {
+      let getElement = (id: string) => document.getElementById(id);
+      let state = trackedObject({ open: true });
+      let Portal = setComponentTemplate(
+        precompileTemplate(
+          '{{#in-element (getElement "gxt-in-element-namespace-svg")}}<g><a /></g>{{/in-element}}',
+          { strictMode: true, scope: () => ({ getElement }) }
+        ),
+        templateOnly()
+      );
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<svg id="gxt-in-element-namespace-svg"></svg>{{#if state.open}}<Portal />{{/if}}',
+          { strictMode: true, scope: () => ({ Portal, state }) }
+        ),
+        templateOnly()
+      );
+      let into = this.html();
+
+      this.renderInto(Root, into);
+      let destination = into.querySelector('svg')!;
+
+      assert.deepEqual(elements(destination), ['g:svg', 'a:svg']);
+
+      run(() => (state.open = false));
+      await renderSettled();
+
+      assert.deepEqual(elements(destination), [], 'the block leaves with its component');
+    }
+
     ['@test a <div> in a block in an <svg> is no HTML element there'](assert: QUnit['assert']) {
       let state = { destination: this.foreign(SVG, 'svg') };
       let Root = setComponentTemplate(

@@ -395,6 +395,7 @@
     "packages/@ember/-internals/gxt-backend/__tests__/dynamic-helper-invocation-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/each-rows-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/helper-call-site-test.ts",
+    "packages/@ember/-internals/gxt-backend/__tests__/in-element-block-content-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/in-element-destination-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/in-place-update-test.ts",
     "packages/@ember/-internals/gxt-backend/__tests__/link-to-href-test.ts",
