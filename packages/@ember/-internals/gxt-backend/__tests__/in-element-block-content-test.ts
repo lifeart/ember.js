@@ -500,6 +500,79 @@ moduleFor(
       assert.strictEqual(content(into), '<p>before</p><i>shown</i><p>after</p>', 'open again');
     }
 
+    async ['@test two blocks with insertBefore=null in one destination'](assert: QUnit['assert']) {
+      let destination = this.destination();
+      let state = trackedObject({ first: true, show: true });
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '{{#if state.first}}{{#in-element destination insertBefore=null}}<i>first</i>{{/in-element}}{{/if}}{{#in-element destination insertBefore=null}}{{#if state.show}}<b>second</b>{{/if}}{{/in-element}}',
+          { strictMode: true, scope: () => ({ destination, state }) }
+        ),
+        templateOnly()
+      );
+
+      this.render(Root);
+      assert.strictEqual(content(destination), '<i>first</i><b>second</b>', 'both');
+
+      await this.change(() => (state.first = false));
+      assert.strictEqual(content(destination), '<b>second</b>', 'the first block left');
+
+      await this.change(() => (state.show = false));
+      assert.strictEqual(content(destination), '', 'the second closed');
+
+      await this.change(() => (state.show = true));
+      assert.strictEqual(content(destination), '<b>second</b>', 'the second open again');
+    }
+
+    async ['@test two blocks at the top of one template with insertBefore=null in one destination'](
+      assert: QUnit['assert']
+    ) {
+      let destination = this.destination();
+      let state = trackedObject({ text: 'one' });
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '{{#in-element destination insertBefore=null}}<i>{{state.text}}</i>{{/in-element}}{{#in-element destination insertBefore=null}}<b>{{state.text}}</b>{{/in-element}}',
+          { strictMode: true, scope: () => ({ destination, state }) }
+        ),
+        templateOnly()
+      );
+
+      this.render(Root);
+      assert.strictEqual(content(destination), '<i>one</i><b>one</b>');
+
+      await this.change(() => (state.text = 'two'));
+      assert.strictEqual(content(destination), '<i>two</i><b>two</b>');
+    }
+
+    async ['@test two components that render their blocks in one destination'](
+      assert: QUnit['assert']
+    ) {
+      let destination = this.destination();
+      let state = trackedObject({ first: true });
+      let Modal = setComponentTemplate(
+        precompileTemplate('{{#in-element @to insertBefore=null}}{{yield}}{{/in-element}}', {
+          strictMode: true,
+        }),
+        templateOnly()
+      );
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '{{#if state.first}}<Modal @to={{destination}}><i>first</i></Modal>{{/if}}<Modal @to={{destination}}><b>second</b></Modal>',
+          { strictMode: true, scope: () => ({ destination, state, Modal }) }
+        ),
+        templateOnly()
+      );
+
+      this.render(Root);
+      assert.strictEqual(content(destination), '<i>first</i><b>second</b>', 'both');
+
+      await this.change(() => (state.first = false));
+      assert.strictEqual(content(destination), '<b>second</b>', 'the first left');
+
+      await this.change(() => (state.first = true));
+      assert.strictEqual(content(destination), '<b>second</b><i>first</i>', 'the first again');
+    }
+
     async ['@test an open {{#if}} follows the block to a new destination'](
       assert: QUnit['assert']
     ) {

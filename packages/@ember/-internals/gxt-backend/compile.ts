@@ -1213,16 +1213,21 @@ function _afterFlushAfterInsertQueue(): void {
     content: object;
     debugNode: GxtDebugNode | null;
   }
-  // One `{{#in-element}}` block (one `$_inElement` call): the destination it
-  // renders into, its current render there, and the effect that follows its
+  // One `{{#in-element}}` block (one `$_inElement` call): the context it is
+  // written in and the source of its content, which tell the block a
+  // template renders again from another block, the destination it renders
+  // into, its current render there, and the effect that follows its
   // destination.
   interface InElementBlock {
+    context: unknown;
+    source: string;
     destination: unknown;
     current: InElementRender | null;
     stopFollowing: (() => void) | null;
   }
-  // The render each destination holds.
-  const _inElementRenders = new Map<Element, InElementRender>();
+  // The renders each destination holds: one per block that renders into it
+  // (several with `insertBefore=null`, each after what the destination holds).
+  const _inElementRenders = new Map<Element, InElementRender[]>();
   // Track which elements are in append mode (insertBefore=null)
   const _inElementAppendModeElements = new WeakSet<Element>();
 
@@ -1231,12 +1236,15 @@ function _afterFlushAfterInsertQueue(): void {
   // what they render now out of the destination, and its components are
   // destroyed. gxt takes nodes out of the document only: in a destination
   // outside of it, what is between the render's two comments leaves with
-  // them. `retire` (the destination is being rendered into by another
+  // them. `retire` (the block is being rendered again by another
   // `$_inElement` call, which replaces this render) also stops the render's
   // block from following its destination: the newer call owns it.
   const _inElementRemoveRender = (render: InElementRender, retire: boolean): void => {
-    if (_inElementRenders.get(render.destination) === render) {
-      _inElementRenders.delete(render.destination);
+    const renders = _inElementRenders.get(render.destination);
+    if (renders !== undefined) {
+      const index = renders.indexOf(render);
+      if (index !== -1) renders.splice(index, 1);
+      if (renders.length === 0) _inElementRenders.delete(render.destination);
     }
     const owner = render.block;
     if (owner.current === render) owner.current = null;
@@ -1350,6 +1358,8 @@ function _afterFlushAfterInsertQueue(): void {
     }
 
     const block: InElementBlock = {
+      context: ctx,
+      source: String(roots),
       destination: appendRef,
       current: null,
       stopFollowing: null,
@@ -1364,7 +1374,10 @@ function _afterFlushAfterInsertQueue(): void {
       const targetInsertBefore =
         insertBefore === null || _inElementAppendModeElements.has(target) ? null : undefined;
 
-      // Remove the render this destination holds (from an earlier call).
+      // Remove the render this destination holds from an earlier call for the
+      // same block (in the same context, with the same content): the template
+      // is rendering again. The render of another block stays, as two blocks
+      // that render into one element each keep their content there.
       //
       // Self-target re-render detection: a previously-issued in-element
       // placeholder marker living as a direct child of `target` proves
@@ -1383,7 +1396,9 @@ function _afterFlushAfterInsertQueue(): void {
       // prior render placed it in the render-pass parent, not the external
       // div), so the direct-insert path is preserved.
       let __outerRerenderInFlight = false;
-      const prevRender = _inElementRenders.get(target);
+      const prevRender = _inElementRenders
+        .get(target)
+        ?.find((held) => held.block.context === ctx && held.block.source === block.source);
       if (prevRender && prevRender.hasNodes && _gxtIsRendering()) {
         const hasPrevMarker = Array.from(target.childNodes).some(
           (n: any) => (n as any).__gxtInElementMarkerFor === target
@@ -1512,7 +1527,9 @@ function _afterFlushAfterInsertQueue(): void {
         _inElementRemoveRender(render, false);
         throw error;
       }
-      _inElementRenders.set(target, render);
+      const held = _inElementRenders.get(target);
+      if (held === undefined) _inElementRenders.set(target, [render]);
+      else held.push(render);
       block.current = render;
       render.hasNodes = fragment.firstChild !== null;
       if (render.debugNode !== null && fragment.firstChild !== null) {
