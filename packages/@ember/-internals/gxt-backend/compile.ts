@@ -283,6 +283,7 @@ import {
   COMPONENT_ID_PROPERTY,
   RENDERING_CONTEXT_PROPERTY,
   setIsRendering as gxtSetIsRendering,
+  isRendering as _gxtLibIsRendering,
   syncDom as _syncDomFromDirectImport,
   cellFor as _cellForFromDirectImport,
   effect as _effectFromDirectImport,
@@ -14354,8 +14355,16 @@ function _gxtTemplateFactory(
           // Cell promotion handled by `_gxtForceEmberRerender` (full re-render)
 
           // Call the compiled template function with the render context.
-          // Enable isRendering so GXT formulas track cell dependencies.
+          // Enable isRendering so GXT formulas track cell dependencies. The
+          // render leaves gxt's flag as it found it: a template rendered
+          // during an update (a component a block or a content mustache
+          // renders for its new value) is inside gxt's pass over the changed
+          // bindings, which collects the dependencies of a binding it
+          // evaluates again only while the flag is on. With the flag off, a
+          // binding evaluated later in that pass collects no dependencies and
+          // never updates again.
           let result;
+          const wasRendering = _gxtLibIsRendering();
           gxtSetIsRendering(true);
           // Unconditional set-true / set-false (NOT save-restore): the
           // templateFactory.render body always wants the "we are inside a
@@ -14383,7 +14392,7 @@ function _gxtTemplateFactory(
             // Playwright runner (fresh realm per module) but a hard cumulative
             // failure in the single-page testem run, where one mid-render
             // throw broke every later "does not update when unbound" test.
-            gxtSetIsRendering(false);
+            gxtSetIsRendering(wasRendering);
             _gxtCurrentTemplateThis = _prevTemplateThis;
             throw e;
           } finally {
@@ -14449,7 +14458,7 @@ function _gxtTemplateFactory(
               }
             }
           } finally {
-            gxtSetIsRendering(false);
+            gxtSetIsRendering(wasRendering);
             _gxtCurrentTemplateThis = _prevTemplateThis;
           }
 
