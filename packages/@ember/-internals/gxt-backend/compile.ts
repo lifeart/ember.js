@@ -606,7 +606,6 @@ import {
   getInternalModifierManager,
   gxtCurrentBlock,
   gxtRenderInBlock,
-  gxtExpectContentComponent,
   gxtDestroyBlock,
   gxtReadGettersAgain,
   dispatchLifecycleEvent,
@@ -4336,24 +4335,17 @@ function _gxtRenderContentChild(
 // curried component) renders as a component invoked without arguments, as
 // Glimmer's dynamic content checks for a component before a helper. gxt
 // renders it through the component manager in a content unit, a node of its
-// render tree it destroys when the value changes; the manager is told which
-// definition the binding asked about last (`gxtExpectContentComponent`), so it
-// knows that render (manager.ts `_gxtRenderInContentUnit`). A string is text,
+// render tree it destroys when the value changes; the manager knows that
+// render by the unit (manager.ts `_gxtRenderInContentUnit`). A string is text,
 // also one that names a component.
 function _gxtClassifyContent(value: unknown): 'html' | 'component' | 'helper' | undefined {
   if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
-    gxtExpectContentComponent(null);
     return undefined;
   }
   if (typeof value === 'object' && typeof (value as any).toHTML === 'function') {
-    gxtExpectContentComponent(null);
     return 'html';
   }
-  if (_gxtIsComponentDefinition(value)) {
-    gxtExpectContentComponent(value);
-    return 'component';
-  }
-  gxtExpectContentComponent(null);
+  if (_gxtIsComponentDefinition(value)) return 'component';
   return _gxtIsHelperDefinition(value) || _gxtHoldsHelper(value) ? 'helper' : undefined;
 }
 

@@ -150,8 +150,6 @@ import {
   peekTagFor as _gxtPeekTagFor,
   // A render-tree node's identity in gxt's tree.
   COMPONENT_ID_PROPERTY as _gxtComponentIdKey,
-  // A render-tree node's own dom api (`_gxtIsLikeContentUnit`).
-  RENDERING_CONTEXT_PROPERTY as _gxtRenderingContextKey,
   cId as _gxtComponentId,
   // The owner a block provides to the render tree under it (`recordBlockOwner`).
   getContext as _gxtGetContext,
@@ -9037,38 +9035,11 @@ function _renderTemplateOnlyComponent(
   return container;
 }
 
-// The component definition gxt's dynamic-content binding is about to render:
-// the value it last asked the `classifyContent` host hook about, when that is
-// a component (compile.ts). The binding asks, creates a content unit (the node
-// of its render tree for a content value that is not text) and renders the
-// component in it through the component manager, in that order and with
-// nothing between that calls the manager: the manager's next call, for that
-// definition, without arguments and in a node like a unit, is the render of
-// the content (`_gxtRenderInContentUnit`). Any call of the manager ends the
-// expectation.
-let _gxtExpectedContentComponent: unknown = null;
-
-/** `value` is what the dynamic-content binding renders as a component next; `null`: nothing. */
-export function gxtExpectContentComponent(value: unknown): void {
-  _gxtExpectedContentComponent = value;
-}
-
-// Whether `ctx` is like a content unit of gxt's dynamic-content binding
-// (gxt `createContentUnit`): a plain object of its render tree that holds no
-// nodes yet and has no rendering context of its own (`null`). gxt's slot
-// contexts are like it too, so this alone does not tell a unit.
-function _gxtIsLikeContentUnit(ctx: any): boolean {
-  if (ctx === null || typeof ctx !== 'object') return false;
-  if (Object.getPrototypeOf(ctx) !== Object.prototype) return false;
-  if (ctx[_gxtComponentIdKey] === undefined) return false;
-  const nodes = ctx[_gxtLibRenderedNodesProperty];
-  return (
-    Array.isArray(nodes) &&
-    nodes.length === 0 &&
-    Object.prototype.hasOwnProperty.call(ctx, _gxtRenderingContextKey) &&
-    ctx[_gxtRenderingContextKey] === null
-  );
-}
+// gxt's mark of a content unit of its dynamic-content binding (gxt
+// `createContentUnit`): the node of its render tree for a content value that
+// is not text. The binding renders a component that is such a value through
+// the component manager with the unit as the context of the invocation.
+const GXT_CONTENT_UNIT = Symbol.for('gxt-content-unit');
 
 // The DOM nodes a render node lists as rendered, with those of the render
 // nodes (and of the fragments that recorded their nodes) it lists.
@@ -9210,15 +9181,8 @@ const $_MANAGERS = {
 
     handle(komp: any, args: any, fw: any, ctx: any): any {
       // The render of a component that is the value of a content mustache
-      // gxt renders (`_gxtExpectedContentComponent`).
-      const expected = _gxtExpectedContentComponent;
-      _gxtExpectedContentComponent = null;
-      if (
-        expected !== null &&
-        expected === komp &&
-        _gxtIsLikeContentUnit(ctx) &&
-        (args === null || typeof args !== 'object' || Object.keys(args).length === 0)
-      ) {
+      // gxt renders: the context is the binding's content unit.
+      if (ctx !== null && typeof ctx === 'object' && ctx[GXT_CONTENT_UNIT] === true) {
         return _gxtRenderInContentUnit(ctx, (invocation) =>
           $_MANAGERS.component.handle(komp, invocation, null, null)
         );
