@@ -591,6 +591,38 @@ module('gxt-native | helpers', function (hooks) {
     assert.strictEqual(textOf(this.element), 'n=1');
   });
 
+  test('curried helper: the value of an {{if}} keeps its helper while the condition stays on one branch', function (assert) {
+    let made = [];
+    class Show extends Helper {
+      runs = 0;
+      compute([n]) {
+        if (!made.includes(this)) made.push(this);
+        return `${n}#${made.indexOf(this) + 1}.${++this.runs}`;
+      }
+    }
+    let root;
+    class Root extends Component {
+      @tracked cond = 1;
+      constructor(owner, args) {
+        super(owner, args);
+        root = this;
+      }
+      <template><i>{{if this.cond (helper Show "a") (helper Show "b")}}</i></template>
+    }
+    this.render(Root);
+    assert.strictEqual(textOf(this.element), 'a#1.1');
+    // Glimmer evaluates the `{{if}}` again, creates another helper and gives
+    // it the curried argument twice (`a.a`); here the expression's value is
+    // the one it was, and its helper stays.
+    run(() => (root.cond = 2));
+    assert.strictEqual(textOf(this.element), 'a#1.1', 'another truthy condition');
+    run(() => (root.cond = 0));
+    assert.strictEqual(textOf(this.element), 'b#2.1', 'the other expression is another helper');
+    run(() => (root.cond = 3));
+    assert.strictEqual(textOf(this.element), 'a#3.1', 'and the first one again');
+    assert.strictEqual(made.length, 3);
+  });
+
   test('(element) passed as an argument renders its tag with the invocation\'s ...attributes', function (assert) {
     let Inner = <template>{{#let @tag as |Tag|}}<Tag id="content" ...attributes>{{yield}}</Tag>{{/let}}</template>;
     class Root extends Component {

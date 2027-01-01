@@ -1,8 +1,8 @@
 // A curried class-based helper (`(helper Count this.arg)`) has one instance
 // for each invocation of the curried value: where the value is rendered
 // (`{{h}}`) and where it is called (`(h)`), through a `{{#let}}`, an argument,
-// a `(hash)`, a `{{yield}}` and an `{{if}}`. The curried arguments are
-// references: a change of one computes the same instance again.
+// a `(hash)`, a `{{yield}}`, an `{{if}}` and the rows of a list. The curried
+// arguments are references: a change of one computes the same instance again.
 // The instance is destroyed when its value leaves, and with the render.
 //
 // The helper here renders which instance computed and how often: `p#1.2` is
@@ -13,7 +13,7 @@
 import Component from '@glimmer/component';
 import Helper from '@ember/component/helper';
 import { setComponentTemplate } from '@ember/component';
-import { hash } from '@ember/helper';
+import { array, hash } from '@ember/helper';
 import { precompileTemplate } from '@ember/template-compilation';
 import { tracked } from '@glimmer/tracking';
 import { module, test } from 'qunit';
@@ -134,6 +134,18 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         );
       });
 
+      test('the value of a {{#let}}, rendered at the top of its block', async function (assert) {
+        await render(<template>{{#let (helper Count state.arg) as |h|}}{{h}}{{/let}}</template>);
+        let seen = [this.element.textContent.trim()];
+        state.other++;
+        await settled();
+        seen.push(this.element.textContent.trim());
+        state.arg = 'q';
+        await settled();
+        seen.push(this.element.textContent.trim(), `created ${created}, destroyed ${destroyed}`);
+        assert.deepEqual(seen, once());
+      });
+
       test('the value of a {{#let}}, called', async function (assert) {
         assert.deepEqual(
           await measure(
@@ -203,6 +215,19 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
         ]);
       });
 
+      test('a member of an (array), in the rows of a list', async function (assert) {
+        assert.deepEqual(
+          await measure(
+            this,
+            <template>
+              {{state.other}}{{#each (array (helper Count state.arg)) as |h|}}<em
+                >{{h}}</em>{{/each}}
+            </template>
+          ),
+          once()
+        );
+      });
+
       test('template strings: a {{#let}} value rendered and called, an argument, a (hash), a yield', async function (assert) {
         let ShowsToo = setComponentTemplate(
           precompileTemplate('<em>{{@h}}</em><em>{{show (@h)}}</em>', {
@@ -238,6 +263,22 @@ if (!import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES) {
             'q#1.2 (q#2.2) q#3.2 (q#4.2) q#5.2 q#6.2',
             'created 6, destroyed 0',
           ]
+        );
+      });
+
+      test('template strings: a member of an (array), in the rows of a list', async function (assert) {
+        assert.deepEqual(
+          await measure(
+            this,
+            setComponentTemplate(
+              precompileTemplate(
+                '{{state.other}}{{#each (array (helper Count state.arg)) as |h|}}<em>{{h}}</em>{{/each}}',
+                { strictMode: true, scope: () => ({ Count, state, array }) }
+              ),
+              class extends Host {}
+            )
+          ),
+          once()
         );
       });
 

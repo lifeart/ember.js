@@ -330,6 +330,52 @@ moduleFor(
       assertHTML('hello there!');
     }
 
+    // Glimmer evaluates the `{{if}}` again when its condition changes, creates
+    // another helper for the curried value and gives it the curried argument
+    // twice (`a.a`). Here the expression's value is the one it was, so its
+    // helper stays; the value of the other expression is another helper. The
+    // native backend does the same (native/__tests__/helpers-test.gjs).
+    async '@test a curried helper in an {{if}} keeps its helper while the condition stays on one branch'() {
+      let created = 0;
+      class CountingManager {
+        capabilities = helperCapabilities('3.23', { hasValue: true });
+
+        createHelper(_definition: object, args: any) {
+          return { id: ++created, args };
+        }
+
+        getValue(bucket: { id: number; args: any }) {
+          return `${bucket.args.positional[0]}#${bucket.id}`;
+        }
+      }
+      const manager = new CountingManager();
+      const Show = setHelperManager(() => manager, {});
+
+      class Root extends GlimmerComponent {
+        @tracked cond = 1;
+      }
+      const root = await this.render(
+        precompileTemplate('<em>{{if this.cond (helper Show "a") (helper Show "b")}}</em>', {
+          strictMode: true,
+          scope: () => ({ Show }),
+        }),
+        Root
+      );
+      assertHTML('<em>a#1</em>');
+
+      root.cond = 2;
+      await renderSettled();
+      assertHTML('<em>a#1</em>');
+
+      root.cond = 0;
+      await renderSettled();
+      assertHTML('<em>b#2</em>');
+
+      root.cond = 3;
+      await renderSettled();
+      assertHTML('<em>a#3</em>');
+    }
+
     async '@test a (hash) argument with a nested (hash) member'() {
       this.registerComponent('test-harness', precompileTemplate('[{{@stuff.inner.a}}]'), {
         glimmer: true,
