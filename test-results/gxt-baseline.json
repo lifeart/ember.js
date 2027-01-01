@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-01T13:38:09.082Z",
+    "capturedAt": "2027-01-01T15:02:08.383Z",
     "gxtVersion": "0.0.104",
-    "emberCommit": "c986532",
-    "totalTests": 15633,
-    "totalModules": 1485,
+    "emberCommit": "fa16223",
+    "totalTests": 15641,
+    "totalModules": 1486,
     "quarantinedTests": 0,
-    "totalAssertions": 92237,
-    "totalAssertionsPassing": 92040
+    "totalAssertions": 92272,
+    "totalAssertionsPassing": 92075
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -1561,10 +1561,10 @@
       "failingTests": []
     },
     "Content: a component as the value of a mustache": {
-      "total": 14,
-      "passing": 14,
-      "assertionsTotal": 125,
-      "assertionsPassing": 125,
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 139,
+      "assertionsPassing": 139,
       "failingTests": []
     },
     "Content: what a template reads after a component that is replaced": {
@@ -3291,10 +3291,17 @@
       "failingTests": []
     },
     "Integration | <template> | a component as the value of a mustache": {
-      "total": 4,
-      "passing": 4,
-      "assertionsTotal": 34,
-      "assertionsPassing": 34,
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 50,
+      "assertionsPassing": 50,
+      "failingTests": []
+    },
+    "Integration | <template> | a curried component is created once": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
       "failingTests": []
     },
     "Integration | <template> | bound attributes": {
