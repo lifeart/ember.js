@@ -453,3 +453,363 @@ moduleFor(
     }
   }
 );
+
+// A `(component X arg=…)` inside an `{{if}}` is the same curried component
+// while its definition is the same. A condition that changes and stays truthy
+// evaluates the `{{if}}` again: the components rendered from its value stay,
+// a change of the curried argument updates them in place, and a changed
+// definition replaces them.
+
+interface Counts {
+  created: number;
+  destroyed: number;
+}
+
+interface Seen extends Counts {
+  html: string;
+}
+
+const ONE = '<b>one inner</b>';
+const TWO = '<b>two inner</b>';
+const PLAIN = '<i>plain</i>';
+
+// Sets a tracked property to the value it has: what read it is told of a
+// change, and reads the same value.
+function setAgain<T extends object>(object: T, key: keyof T): void {
+  let value = object[key];
+  object[key] = value;
+}
+
+moduleFor(
+  'Content: a curried component in an {{if}} is created once',
+  class extends ContentComponentTestCase {
+    // A component class that renders `<b>{{@text}}inner</b>` and counts its
+    // constructor and `willDestroy`.
+    counting(): { counts: Counts; Inner: object } {
+      let counts = { created: 0, destroyed: 0 };
+      class Inner extends GlimmerComponent {
+        constructor(owner: Owner, args: object) {
+          super(owner, args);
+          counts.created++;
+        }
+        willDestroy(): void {
+          super.willDestroy();
+          counts.destroyed++;
+        }
+      }
+      setComponentTemplate(precompileTemplate('<b>{{@text}}inner</b>'), Inner);
+      return { counts, Inner };
+    }
+
+    // A component that renders `@value` at the top, inside an element and in
+    // a block.
+    child(): object {
+      return setComponentTemplate(
+        precompileTemplate('{{@value}}{{#if @open}}<p>{{@value}}</p>[{{@value}}]{{/if}}', {
+          strictMode: true,
+        }),
+        templateOnly()
+      );
+    }
+
+    // The counts and the content after the first render and after each change.
+    async measure(Root: object, counts: Counts, ...changes: Array<() => void>): Promise<Seen[]> {
+      let element = this.render(Root);
+      await renderSettled();
+      let seen = [{ ...counts, html: content(element) }];
+      for (let change of changes) {
+        await this.change(change);
+        seen.push({ ...counts, html: content(element) });
+      }
+      return seen;
+    }
+
+    async ['@test a condition written before the render']() {
+      let { counts, Inner } = this.counting();
+      let Plain = this.plain();
+      let Child = this.child();
+      let state = trackedObject({ text: 'one ', cond: 1, open: true });
+      state.cond = 2;
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<Child @value={{if state.cond (component Inner text=state.text) Plain}} @open={{state.open}} />',
+          { strictMode: true, scope: () => ({ state, Child, Inner, Plain }) }
+        ),
+        templateOnly()
+      );
+
+      this.assert.deepEqual(await this.measure(Root, counts, () => (state.text = 'two ')), [
+        { created: 3, destroyed: 0, html: `${ONE}<p>${ONE}</p>[${ONE}]` },
+        { created: 3, destroyed: 0, html: `${TWO}<p>${TWO}</p>[${TWO}]` },
+      ]);
+    }
+
+    async ['@test a condition that changes and stays truthy; at the top, inside an element and in a block']() {
+      let { counts, Inner } = this.counting();
+      let Plain = this.plain();
+      let Child = this.child();
+      let state = trackedObject({ text: 'one ', cond: 1, open: true });
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<Child @value={{if state.cond (component Inner text=state.text) Plain}} @open={{state.open}} />',
+          { strictMode: true, scope: () => ({ state, Child, Inner, Plain }) }
+        ),
+        templateOnly()
+      );
+
+      let one = { created: 3, destroyed: 0, html: `${ONE}<p>${ONE}</p>[${ONE}]` };
+      this.assert.deepEqual(
+        await this.measure(
+          Root,
+          counts,
+          () => (state.cond = 2),
+          () => (state.cond = 3),
+          () => setAgain(state, 'cond'),
+          () => (state.text = 'two '),
+          () => (state.cond = 0),
+          () => (state.cond = 4)
+        ),
+        [
+          one,
+          one,
+          one,
+          one,
+          { created: 3, destroyed: 0, html: `${TWO}<p>${TWO}</p>[${TWO}]` },
+          { created: 3, destroyed: 3, html: `${PLAIN}<p>${PLAIN}</p>[${PLAIN}]` },
+          { created: 6, destroyed: 3, html: `${TWO}<p>${TWO}</p>[${TWO}]` },
+        ]
+      );
+    }
+
+    async ['@test a condition that changes and stays truthy; rendered as content and invoked']() {
+      let { counts, Inner } = this.counting();
+      let Plain = this.plain();
+      let state = trackedObject({ text: 'one ', cond: 1 });
+      let Outer = setComponentTemplate(
+        precompileTemplate('{{@comp}}|<@comp />', { strictMode: true }),
+        templateOnly()
+      );
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<Outer @comp={{if state.cond (component Inner text=state.text) Plain}} />',
+          { strictMode: true, scope: () => ({ state, Outer, Inner, Plain }) }
+        ),
+        templateOnly()
+      );
+
+      let one = { created: 2, destroyed: 0, html: `${ONE}|${ONE}` };
+      this.assert.deepEqual(
+        await this.measure(
+          Root,
+          counts,
+          () => (state.cond = 2),
+          () => (state.cond = 3),
+          () => (state.text = 'two '),
+          () => (state.cond = 0)
+        ),
+        [
+          one,
+          one,
+          one,
+          { created: 2, destroyed: 0, html: `${TWO}|${TWO}` },
+          { created: 2, destroyed: 2, html: `${PLAIN}|${PLAIN}` },
+        ]
+      );
+    }
+
+    async ['@test a condition that changes and stays truthy; a yielded curried component']() {
+      let { counts, Inner } = this.counting();
+      let Plain = this.plain();
+      let state = trackedObject({ text: 'one ', cond: 1, open: true });
+      let Provider = setComponentTemplate(
+        precompileTemplate('{{yield (if @cond (component Inner text=@text) Plain)}}', {
+          strictMode: true,
+          scope: () => ({ Inner, Plain }),
+        }),
+        templateOnly()
+      );
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<Provider @cond={{state.cond}} @text={{state.text}} as |Item|>{{Item}}|<Item />|{{#if state.open}}{{Item}}{{/if}}</Provider>',
+          { strictMode: true, scope: () => ({ state, Provider }) }
+        ),
+        templateOnly()
+      );
+
+      let one = { created: 3, destroyed: 0, html: `${ONE}|${ONE}|${ONE}` };
+      this.assert.deepEqual(
+        await this.measure(
+          Root,
+          counts,
+          () => (state.cond = 2),
+          () => (state.cond = 3),
+          () => (state.text = 'two '),
+          () => (state.cond = 0)
+        ),
+        [
+          one,
+          one,
+          one,
+          { created: 3, destroyed: 0, html: `${TWO}|${TWO}|${TWO}` },
+          { created: 3, destroyed: 3, html: `${PLAIN}|${PLAIN}|${PLAIN}` },
+        ]
+      );
+    }
+
+    async ['@test a condition that changes, is set to the value it has, and stays truthy; the {{if}} as content']() {
+      let { counts, Inner } = this.counting();
+      let Plain = this.plain();
+      let state = trackedObject({ text: 'one ', cond: 1 });
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '{{if state.cond (component Inner text=state.text) Plain}}|<p>{{if state.cond (component Inner text=state.text) Plain}}</p>',
+          { strictMode: true, scope: () => ({ state, Inner, Plain }) }
+        ),
+        templateOnly()
+      );
+
+      let one = { created: 2, destroyed: 0, html: `${ONE}|<p>${ONE}</p>` };
+      this.assert.deepEqual(
+        await this.measure(
+          Root,
+          counts,
+          () => (state.cond = 2),
+          () => setAgain(state, 'cond'),
+          () => (state.text = 'two '),
+          () => (state.cond = 0),
+          () => (state.cond = 4)
+        ),
+        [
+          one,
+          one,
+          one,
+          { created: 2, destroyed: 0, html: `${TWO}|<p>${TWO}</p>` },
+          { created: 2, destroyed: 2, html: `${PLAIN}|<p>${PLAIN}</p>` },
+          { created: 4, destroyed: 2, html: `${TWO}|<p>${TWO}</p>` },
+        ]
+      );
+    }
+
+    async ['@test a condition that changes, is set to the value it has, and stays truthy; the value of a {{#let}}, invoked']() {
+      let { counts, Inner } = this.counting();
+      let Plain = this.plain();
+      let state = trackedObject({ text: 'one ', cond: 1 });
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '{{#let (if state.cond (component Inner text=state.text) Plain) as |Item|}}<Item />{{/let}}',
+          { strictMode: true, scope: () => ({ state, Inner, Plain }) }
+        ),
+        templateOnly()
+      );
+
+      let one = { created: 1, destroyed: 0, html: ONE };
+      this.assert.deepEqual(
+        await this.measure(
+          Root,
+          counts,
+          () => (state.cond = 2),
+          () => setAgain(state, 'cond'),
+          () => (state.text = 'two '),
+          () => (state.cond = 0),
+          () => (state.cond = 4)
+        ),
+        [
+          one,
+          one,
+          one,
+          { created: 1, destroyed: 0, html: TWO },
+          { created: 1, destroyed: 1, html: PLAIN },
+          { created: 2, destroyed: 1, html: TWO },
+        ]
+      );
+    }
+
+    async ['@test a changed definition replaces the components']() {
+      let first = this.counting();
+      let second = this.counting();
+      let Plain = this.plain();
+      let Child = this.child();
+      let state = trackedObject({ text: 'one ', cond: 1, open: true, value: first.Inner });
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<Child @value={{if state.cond (component state.value text=state.text) Plain}} @open={{state.open}} />',
+          { strictMode: true, scope: () => ({ state, Child, Plain }) }
+        ),
+        templateOnly()
+      );
+
+      let element = this.render(Root);
+      await renderSettled();
+      let both = () => ({
+        first: { ...first.counts },
+        second: { ...second.counts },
+        html: content(element),
+      });
+      let seen = [both()];
+      for (let change of [
+        () => (state.cond = 2),
+        () => (state.value = second.Inner),
+        () => (state.cond = 3),
+        () => (state.text = 'two '),
+      ]) {
+        await this.change(change);
+        seen.push(both());
+      }
+
+      let none = { created: 0, destroyed: 0 };
+      let rendered = { created: 3, destroyed: 0 };
+      let left = { created: 3, destroyed: 3 };
+      let one = `${ONE}<p>${ONE}</p>[${ONE}]`;
+      this.assert.deepEqual(seen, [
+        { first: rendered, second: none, html: one },
+        { first: rendered, second: none, html: one },
+        { first: left, second: rendered, html: one },
+        { first: left, second: rendered, html: one },
+        { first: left, second: rendered, html: `${TWO}<p>${TWO}</p>[${TWO}]` },
+      ]);
+    }
+
+    async ['@test each row of a list has its own curried component']() {
+      let { counts, Inner } = this.counting();
+      let Plain = this.plain();
+      let rows = [
+        trackedObject({ text: 'a ' }),
+        trackedObject({ text: 'b ' }),
+        trackedObject({ text: 'c ' }),
+      ];
+      let state = trackedObject({ cond: 1, rows: rows.slice(0, 2) });
+      let Show = setComponentTemplate(
+        precompileTemplate('{{@value}}', { strictMode: true }),
+        templateOnly()
+      );
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '{{#each state.rows as |row|}}<Show @value={{if state.cond (component Inner text=row.text) Plain}} />{{/each}}',
+          { strictMode: true, scope: () => ({ state, Show, Inner, Plain }) }
+        ),
+        templateOnly()
+      );
+
+      let inner = (...texts: string[]) => texts.map((text) => `<b>${text} inner</b>`).join('');
+      this.assert.deepEqual(
+        await this.measure(
+          Root,
+          counts,
+          () => (state.cond = 2),
+          () => (state.rows = rows),
+          () => (state.cond = 3),
+          () => (rows[0]!.text = 'A '),
+          () => (state.rows = rows.slice(1))
+        ),
+        [
+          { created: 2, destroyed: 0, html: inner('a', 'b') },
+          { created: 2, destroyed: 0, html: inner('a', 'b') },
+          { created: 3, destroyed: 0, html: inner('a', 'b', 'c') },
+          { created: 3, destroyed: 0, html: inner('a', 'b', 'c') },
+          { created: 3, destroyed: 0, html: inner('A', 'b', 'c') },
+          { created: 3, destroyed: 1, html: inner('b', 'c') },
+        ]
+      );
+    }
+  }
+);

@@ -14,9 +14,19 @@ class State {
   @tracked value;
   @tracked open = true;
   @tracked text = 'one ';
+  @tracked cond = 1;
+  @tracked rows = [];
 
   constructor(value) {
     this.value = value;
+  }
+}
+
+class Row {
+  @tracked text;
+
+  constructor(text) {
+    this.text = text;
   }
 }
 
@@ -213,15 +223,11 @@ module('Integration | <template> | a component as the value of a mustache', func
     assert.strictEqual(htmlOf(this.element), `${one}|${one}`, 'curried again');
   });
 
-  // The curried component is the value of an `{{if}}` here, which makes the
-  // curried value again each time the argument is read. The test does not
-  // assert how many components are created at first render: the compat backend
-  // creates, destroys and creates again one per mustache it renders itself
-  // (the cause is not traced), where Glimmer creates each once. It asserts
-  // what holds everywhere: the content, that an argument change creates and
-  // destroys nothing, and that every component created is destroyed when its
-  // value leaves. The curried values that are not in an `{{if}}` are created
-  // once: see the module below.
+  // The curried component is the value of an `{{if}}` here. The `{{if}}` gives
+  // the curried component it gave while the definition is the same, so each
+  // mustache has one component from the first render on, also with the
+  // condition written before the render (the constructor of the state). See
+  // the module 'a curried component in an {{if}} is created once' below.
   test('a curried component that is the value of an {{if}}', async function (assert) {
     let log = [];
     let Hello = helloComponent(log);
@@ -232,30 +238,30 @@ module('Integration | <template> | a component as the value of a mustache', func
       <template><Child @value={{if state.value (component Hello text=state.text) (component Plain)}} @open={{state.open}} /></template>
     );
 
-    let created = () => log.filter((entry) => entry === 'hello created').length;
-    let destroyed = () => log.filter((entry) => entry === 'hello destroyed').length;
-
     let one = '<b>one hello</b>';
     assert.strictEqual(htmlOf(this.element), `${one}<p>${one}</p>[${one}]`, 'curried');
-    assert.strictEqual(created() - destroyed(), 3, 'a component for each mustache');
-    let rendered = log.length;
+    assert.deepEqual(log, times(3, 'hello created'), 'a component for each mustache');
 
     state.text = 'two ';
     await settled();
     let two = '<b>two hello</b>';
     assert.strictEqual(htmlOf(this.element), `${two}<p>${two}</p>[${two}]`, 'its argument');
-    assert.strictEqual(log.length, rendered, 'the components stay');
 
     state.value = null;
     await settled();
     let plain = '<em>plain</em>';
     assert.strictEqual(htmlOf(this.element), `${plain}<p>${plain}</p>[${plain}]`, 'another');
-    assert.strictEqual(destroyed(), created(), 'the curried components are destroyed');
 
     state.value = Hello;
     await settled();
-    assert.strictEqual(htmlOf(this.element), `${two}<p>${two}</p>[${two}]`, 'curried again');
-    assert.strictEqual(created() - destroyed(), 3, 'a component for each mustache again');
+    assert.deepEqual(
+      [htmlOf(this.element), ...log],
+      [
+        `${two}<p>${two}</p>[${two}]`,
+        ...times(3, 'hello created', 'hello destroyed', 'hello created'),
+      ],
+      'curried again: each component was created once, destroyed when its value left, and is created again'
+    );
   });
 });
 
@@ -392,5 +398,277 @@ module('Integration | <template> | a curried component is created once', functio
       { created: 2, destroyed: 0, inserted: 2, html: `${ONE}|${ONE}` },
       { created: 2, destroyed: 0, inserted: 2, html: `${TWO}|${TWO}` },
     ]);
+  });
+});
+
+// A `(component X arg=…)` inside an `{{if}}` is the same curried component
+// while its definition is the same. A condition that changes and stays truthy
+// evaluates the `{{if}}` again: the components rendered from its value stay,
+// a change of the curried argument updates them in place, and a changed
+// definition replaces them.
+
+// The counts and the HTML after the first render and after each change.
+async function measureChanges(context, counts, ...changes) {
+  let seen = [{ ...counts, html: htmlOf(context.element) }];
+  for (let change of changes) {
+    change();
+    await settled();
+    seen.push({ ...counts, html: htmlOf(context.element) });
+  }
+  return seen;
+}
+
+const PLAIN = '<em>plain</em>';
+
+// Sets a tracked property to the value it has: what read it is told of a
+// change, and reads the same value.
+function setAgain(object, key) {
+  let value = object[key];
+  object[key] = value;
+}
+
+const ConditionProvider = <template>{{yield (if @cond (component @Inner text=@text) Plain)}}</template>;
+
+const Show = <template>{{@value}}</template>;
+
+module('Integration | <template> | a curried component in an {{if}} is created once', function (hooks) {
+  setupRenderingTest(hooks);
+
+  test('a condition written before the render', async function (assert) {
+    let { counts, Inner } = counting();
+    let state = new State(null);
+    state.cond = 2;
+    let Child = <template>{{@value}}{{#if @open}}<p>{{@value}}</p>[{{@value}}]{{/if}}</template>;
+
+    await render(
+      <template><Child @value={{if state.cond (component Inner text=state.text) Plain}} @open={{state.open}} /></template>
+    );
+
+    assert.deepEqual(await measure(this, counts, state), [
+      { created: 3, destroyed: 0, inserted: 3, html: `${ONE}<p>${ONE}</p>[${ONE}]` },
+      { created: 3, destroyed: 0, inserted: 3, html: `${TWO}<p>${TWO}</p>[${TWO}]` },
+    ]);
+  });
+
+  test('a condition that changes and stays truthy; at the top, inside an element and in a block', async function (assert) {
+    let { counts, Inner } = counting();
+    let state = new State(null);
+    let Child = <template>{{@value}}{{#if @open}}<p>{{@value}}</p>[{{@value}}]{{/if}}</template>;
+
+    await render(
+      <template><Child @value={{if state.cond (component Inner text=state.text) Plain}} @open={{state.open}} /></template>
+    );
+
+    let one = { created: 3, destroyed: 0, inserted: 3, html: `${ONE}<p>${ONE}</p>[${ONE}]` };
+    assert.deepEqual(
+      await measureChanges(
+        this,
+        counts,
+        () => (state.cond = 2),
+        () => (state.cond = 3),
+        () => setAgain(state, 'cond'),
+        () => (state.text = 'two '),
+        () => (state.cond = 0),
+        () => (state.cond = 4)
+      ),
+      [
+        one,
+        one,
+        one,
+        one,
+        { created: 3, destroyed: 0, inserted: 3, html: `${TWO}<p>${TWO}</p>[${TWO}]` },
+        { created: 3, destroyed: 3, inserted: 3, html: `${PLAIN}<p>${PLAIN}</p>[${PLAIN}]` },
+        { created: 6, destroyed: 3, inserted: 6, html: `${TWO}<p>${TWO}</p>[${TWO}]` },
+      ]
+    );
+  });
+
+  test('a condition that changes and stays truthy; rendered as content and invoked', async function (assert) {
+    let { counts, Inner } = counting();
+    let state = new State(null);
+    let Outer = <template>{{@comp}}|<@comp /></template>;
+
+    await render(
+      <template><Outer @comp={{if state.cond (component Inner text=state.text) Plain}} /></template>
+    );
+
+    let one = { created: 2, destroyed: 0, inserted: 2, html: `${ONE}|${ONE}` };
+    assert.deepEqual(
+      await measureChanges(
+        this,
+        counts,
+        () => (state.cond = 2),
+        () => (state.cond = 3),
+        () => (state.text = 'two '),
+        () => (state.cond = 0)
+      ),
+      [
+        one,
+        one,
+        one,
+        { created: 2, destroyed: 0, inserted: 2, html: `${TWO}|${TWO}` },
+        { created: 2, destroyed: 2, inserted: 2, html: `${PLAIN}|${PLAIN}` },
+      ]
+    );
+  });
+
+  test('a condition that changes and stays truthy; a yielded curried component', async function (assert) {
+    let { counts, Inner } = counting();
+    let state = new State(null);
+
+    await render(
+      <template><ConditionProvider @Inner={{Inner}} @cond={{state.cond}} @text={{state.text}} as |Item|>{{Item}}|<Item />|{{#if state.open}}{{Item}}{{/if}}</ConditionProvider></template>
+    );
+
+    let one = { created: 3, destroyed: 0, inserted: 3, html: `${ONE}|${ONE}|${ONE}` };
+    assert.deepEqual(
+      await measureChanges(
+        this,
+        counts,
+        () => (state.cond = 2),
+        () => (state.cond = 3),
+        () => (state.text = 'two '),
+        () => (state.cond = 0)
+      ),
+      [
+        one,
+        one,
+        one,
+        { created: 3, destroyed: 0, inserted: 3, html: `${TWO}|${TWO}|${TWO}` },
+        { created: 3, destroyed: 3, inserted: 3, html: `${PLAIN}|${PLAIN}|${PLAIN}` },
+      ]
+    );
+  });
+
+  test('a condition that changes, is set to the value it has, and stays truthy; the {{if}} as content', async function (assert) {
+    let { counts, Inner } = counting();
+    let state = new State(null);
+
+    await render(
+      <template>{{if state.cond (component Inner text=state.text) Plain}}|<p>{{if state.cond (component Inner text=state.text) Plain}}</p></template>
+    );
+
+    let one = { created: 2, destroyed: 0, inserted: 2, html: `${ONE}|<p>${ONE}</p>` };
+    assert.deepEqual(
+      await measureChanges(
+        this,
+        counts,
+        () => (state.cond = 2),
+        () => setAgain(state, 'cond'),
+        () => (state.text = 'two '),
+        () => (state.cond = 0),
+        () => (state.cond = 4)
+      ),
+      [
+        one,
+        one,
+        one,
+        { created: 2, destroyed: 0, inserted: 2, html: `${TWO}|<p>${TWO}</p>` },
+        { created: 2, destroyed: 2, inserted: 2, html: `${PLAIN}|<p>${PLAIN}</p>` },
+        { created: 4, destroyed: 2, inserted: 4, html: `${TWO}|<p>${TWO}</p>` },
+      ]
+    );
+  });
+
+  test('a condition that changes, is set to the value it has, and stays truthy; the value of a {{#let}}, invoked', async function (assert) {
+    let { counts, Inner } = counting();
+    let state = new State(null);
+
+    await render(
+      <template>{{#let (if state.cond (component Inner text=state.text) Plain) as |Item|}}<Item />{{/let}}</template>
+    );
+
+    let one = { created: 1, destroyed: 0, inserted: 1, html: ONE };
+    assert.deepEqual(
+      await measureChanges(
+        this,
+        counts,
+        () => (state.cond = 2),
+        () => setAgain(state, 'cond'),
+        () => (state.text = 'two '),
+        () => (state.cond = 0),
+        () => (state.cond = 4)
+      ),
+      [
+        one,
+        one,
+        one,
+        { created: 1, destroyed: 0, inserted: 1, html: TWO },
+        { created: 1, destroyed: 1, inserted: 1, html: PLAIN },
+        { created: 2, destroyed: 1, inserted: 2, html: TWO },
+      ]
+    );
+  });
+
+  test('a changed definition replaces the components', async function (assert) {
+    let first = counting();
+    let second = counting();
+    let state = new State(first.Inner);
+    let Child = <template>{{@value}}{{#if @open}}<p>{{@value}}</p>[{{@value}}]{{/if}}</template>;
+
+    await render(
+      <template><Child @value={{if state.cond (component state.value text=state.text) Plain}} @open={{state.open}} /></template>
+    );
+
+    let both = () => ({
+      first: { ...first.counts },
+      second: { ...second.counts },
+      html: htmlOf(this.element),
+    });
+    let seen = [both()];
+    for (let change of [
+      () => (state.cond = 2),
+      () => (state.value = second.Inner),
+      () => (state.cond = 3),
+      () => (state.text = 'two '),
+    ]) {
+      change();
+      await settled();
+      seen.push(both());
+    }
+
+    let none = { created: 0, destroyed: 0, inserted: 0 };
+    let rendered = { created: 3, destroyed: 0, inserted: 3 };
+    let left = { created: 3, destroyed: 3, inserted: 3 };
+    let one = `${ONE}<p>${ONE}</p>[${ONE}]`;
+    assert.deepEqual(seen, [
+      { first: rendered, second: none, html: one },
+      { first: rendered, second: none, html: one },
+      { first: left, second: rendered, html: one },
+      { first: left, second: rendered, html: one },
+      { first: left, second: rendered, html: `${TWO}<p>${TWO}</p>[${TWO}]` },
+    ]);
+  });
+
+  test('each row of a list has its own curried component', async function (assert) {
+    let { counts, Inner } = counting();
+    let state = new State(null);
+    let rows = [new Row('a '), new Row('b '), new Row('c ')];
+    state.rows = rows.slice(0, 2);
+
+    await render(
+      <template>{{#each state.rows as |row|}}<Show @value={{if state.cond (component Inner text=row.text) Plain}} />{{/each}}</template>
+    );
+
+    let inner = (...texts) => texts.map((text) => `<span>${text} inner</span>`).join('');
+    assert.deepEqual(
+      await measureChanges(
+        this,
+        counts,
+        () => (state.cond = 2),
+        () => (state.rows = rows),
+        () => (state.cond = 3),
+        () => (rows[0].text = 'A '),
+        () => (state.rows = rows.slice(1))
+      ),
+      [
+        { created: 2, destroyed: 0, inserted: 2, html: inner('a', 'b') },
+        { created: 2, destroyed: 0, inserted: 2, html: inner('a', 'b') },
+        { created: 3, destroyed: 0, inserted: 3, html: inner('a', 'b', 'c') },
+        { created: 3, destroyed: 0, inserted: 3, html: inner('a', 'b', 'c') },
+        { created: 3, destroyed: 0, inserted: 3, html: inner('A', 'b', 'c') },
+        { created: 3, destroyed: 1, inserted: 3, html: inner('b', 'c') },
+      ]
+    );
   });
 });

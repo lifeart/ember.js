@@ -288,6 +288,48 @@ moduleFor(
       assertHTML('hello there! [foo]');
     }
 
+    async '@test a (component "foo") argument invoked with an argument that changes'() {
+      this.registerComponent('foo', precompileTemplate('hello {{@name}}!'), { glimmer: true });
+      this.registerComponent('test-harness', precompileTemplate('<@Foo @name={{@name}} />'), {
+        glimmer: true,
+      });
+
+      class Root extends GlimmerComponent {
+        @tracked name = 'world';
+      }
+      const root = await this.render(
+        precompileTemplate('<TestHarness @name={{this.name}} @Foo={{component "foo"}} />'),
+        Root
+      );
+      assertHTML('hello world!');
+
+      root.name = 'there';
+      await renderSettled();
+      assertHTML('hello there!');
+    }
+
+    async '@test a (component "foo") argument invoked with a (hash) member that changes'() {
+      this.registerComponent('foo', precompileTemplate('hello {{@name}}!'), { glimmer: true });
+      this.registerComponent('test-harness', precompileTemplate('<@Foo @name={{@stuff.name}} />'), {
+        glimmer: true,
+      });
+
+      class Root extends GlimmerComponent {
+        @tracked name = 'world';
+      }
+      const root = await this.render(
+        precompileTemplate(
+          '<TestHarness @stuff={{hash name=this.name}} @Foo={{component "foo"}} />'
+        ),
+        Root
+      );
+      assertHTML('hello world!');
+
+      root.name = 'there';
+      await renderSettled();
+      assertHTML('hello there!');
+    }
+
     async '@test a (hash) argument with a nested (hash) member'() {
       this.registerComponent('test-harness', precompileTemplate('[{{@stuff.inner.a}}]'), {
         glimmer: true,
