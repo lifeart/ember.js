@@ -2559,11 +2559,16 @@ function _gxtWalkHashGetterPaths(getter: any, ctx: any): void {
 //
 // So the getter follows the reference semantics instead: it re-runs the
 // factory only when a cell the factory read has changed (a factory that read
-// none is constant), and after a re-run it keeps the previous object when the
-// new one is shallow-equal (gxt's rule: same keys / length, members compared
-// with `Object.is`). A hash's members stay live getters, so readers still see
-// the current member values. The cells the factory read are forwarded to the
-// reading frame, as `cachedHelper` does.
+// none is constant). After a re-run an `(array)` keeps the previous object
+// when the new one is shallow-equal (gxt's rule: same length, members compared
+// with `Object.is`). A `(hash)` that ran again is a new object, as Glimmer's
+// is when a member's reference was updated: its factory reads the cells its
+// members' paths read (`_gxtLinkHashMemberSources`), so it runs again because
+// a member changed, and its members are live getters, which read the same
+// values from the previous object and the new one whatever changed. What
+// holds the hash as an argument is told of the change by the new object. The
+// cells the factory read are forwarded to the reading frame, as
+// `cachedHelper` does.
 //
 // The getter is also tagged `__isCachedHelper` so the helper-arg unwrappers can
 // fully resolve it: reading `this.args.data` / `@data` for a `(hash)` / `(array)`
@@ -2623,7 +2628,13 @@ function _gxtCachedReference(factory: () => unknown): () => unknown {
       if (outer !== null) outer.add(cell);
     });
     deps = nextDeps;
-    if (!initialized || !_gxtShallowEqualCachedValue(next, value)) value = next;
+    if (
+      !initialized ||
+      (next !== null && typeof next === 'object' && _gxtHashValues.has(next)) ||
+      !_gxtShallowEqualCachedValue(next, value)
+    ) {
+      value = next;
+    }
     initialized = true;
     return value;
   };

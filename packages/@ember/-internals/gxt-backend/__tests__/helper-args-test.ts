@@ -247,6 +247,47 @@ moduleFor(
       assertHTML('hello there!');
     }
 
+    async '@test a (hash) member read as content updates when it changes'() {
+      this.registerComponent('test-harness', precompileTemplate('hello {{@stuff.name}}!'), {
+        glimmer: true,
+      });
+
+      class Root extends GlimmerComponent {
+        @tracked name = 'world';
+      }
+      const root = await this.render(
+        precompileTemplate('<TestHarness @stuff={{hash name=this.name}} />'),
+        Root
+      );
+      assertHTML('hello world!');
+
+      root.name = 'there';
+      await renderSettled();
+      assertHTML('hello there!');
+    }
+
+    async '@test a (hash) member read as content updates beside a (component) member that is invoked'() {
+      this.registerComponent('foo', precompileTemplate('[foo]'), { glimmer: true });
+      this.registerComponent(
+        'test-harness',
+        precompileTemplate('hello {{@stuff.name}}! <@stuff.Foo />'),
+        { glimmer: true }
+      );
+
+      class Root extends GlimmerComponent {
+        @tracked name = 'world';
+      }
+      const root = await this.render(
+        precompileTemplate('<TestHarness @stuff={{hash Foo=(component "foo") name=this.name}} />'),
+        Root
+      );
+      assertHTML('hello world! [foo]');
+
+      root.name = 'there';
+      await renderSettled();
+      assertHTML('hello there! [foo]');
+    }
+
     async '@test a (hash) argument with a nested (hash) member'() {
       this.registerComponent('test-harness', precompileTemplate('[{{@stuff.inner.a}}]'), {
         glimmer: true,
