@@ -198,6 +198,23 @@ moduleFor(
       assert.deepEqual(elements(destination), ['g:svg', 'rect:svg', 'circle:svg', 'circle:svg']);
     }
 
+    ['@test the elements of a block written in an <svg> are HTML elements in an HTML destination'](
+      assert: QUnit['assert']
+    ) {
+      let destination = this.html();
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<svg><g>{{#in-element destination}}<p><a /></p>{{/in-element}}</g></svg>',
+          { strictMode: true, scope: () => ({ destination }) }
+        ),
+        templateOnly()
+      );
+
+      this.renderInto(Root, this.html());
+
+      assert.deepEqual(elements(destination), ['p:html', 'a:html']);
+    }
+
     // Glimmer refuses an element that ends foreign content in the HTML parser
     // ("Cannot create a div inside an SVG context"). What is stated here is
     // the least of it: no HTML `<div>` becomes a child of the `<svg>`.
