@@ -27,4 +27,5 @@ packages/@ember/-internals/gxt-backend/**/*.gts
 packages/@ember/-internals/glimmer/tests/integration/components/class-body-template-test.gjs
 packages/@ember/-internals/glimmer/tests/integration/components/template-tag-by-name-test.gjs
 packages/@ember/-internals/glimmer/tests/integration/template-tag-attribute-test.gjs
+packages/@ember/-internals/glimmer/tests/integration/template-tag-content-component-test.gjs
 packages/@ember/-internals/glimmer/tests/integration/template-tag-content-test.gjs

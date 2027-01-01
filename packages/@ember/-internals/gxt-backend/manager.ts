@@ -150,6 +150,8 @@ import {
   peekTagFor as _gxtPeekTagFor,
   // A render-tree node's identity in gxt's tree.
   COMPONENT_ID_PROPERTY as _gxtComponentIdKey,
+  // A render-tree node's own dom api (`_gxtIsLikeContentUnit`).
+  RENDERING_CONTEXT_PROPERTY as _gxtRenderingContextKey,
   cId as _gxtComponentId,
   // The owner a block provides to the render tree under it (`recordBlockOwner`).
   getContext as _gxtGetContext,
@@ -8987,6 +8989,105 @@ function _renderTemplateOnlyComponent(
   return container;
 }
 
+// The component definition gxt's dynamic-content binding is about to render:
+// the value it last asked the `classifyContent` host hook about, when that is
+// a component (compile.ts). The binding asks, creates a content unit (the node
+// of its render tree for a content value that is not text) and renders the
+// component in it through the component manager, in that order and with
+// nothing between that calls the manager: the manager's next call, for that
+// definition, without arguments and in a node like a unit, is the render of
+// the content (`_gxtRenderInContentUnit`). Any call of the manager ends the
+// expectation.
+let _gxtExpectedContentComponent: unknown = null;
+
+/** `value` is what the dynamic-content binding renders as a component next; `null`: nothing. */
+export function gxtExpectContentComponent(value: unknown): void {
+  _gxtExpectedContentComponent = value;
+}
+
+// Whether `ctx` is like a content unit of gxt's dynamic-content binding
+// (gxt `createContentUnit`): a plain object of its render tree that holds no
+// nodes yet and has no rendering context of its own (`null`). gxt's slot
+// contexts are like it too, so this alone does not tell a unit.
+function _gxtIsLikeContentUnit(ctx: any): boolean {
+  if (ctx === null || typeof ctx !== 'object') return false;
+  if (Object.getPrototypeOf(ctx) !== Object.prototype) return false;
+  if (ctx[_gxtComponentIdKey] === undefined) return false;
+  const nodes = ctx[_gxtLibRenderedNodesProperty];
+  return (
+    Array.isArray(nodes) &&
+    nodes.length === 0 &&
+    Object.prototype.hasOwnProperty.call(ctx, _gxtRenderingContextKey) &&
+    ctx[_gxtRenderingContextKey] === null
+  );
+}
+
+// The DOM nodes a render node lists as rendered, with those of the render
+// nodes (and of the fragments that recorded their nodes) it lists.
+function _gxtRenderedDomNodes(item: any, nodes: Node[]): Node[] {
+  if (Array.isArray(item)) {
+    for (const each of item) _gxtRenderedDomNodes(each, nodes);
+  } else if (item !== null && typeof item === 'object') {
+    const listed = item[_gxtLibRenderedNodesProperty];
+    if (listed !== undefined) _gxtRenderedDomNodes(listed, nodes);
+    else if (item instanceof Node) nodes.push(item);
+  }
+  return nodes;
+}
+
+// Renders a component that is the value of a content mustache gxt renders (at
+// the top of a block, of a build-time template) through the component manager
+// (`render`, given the arguments of the invocation) in `unit`, the content
+// unit gxt created for the value and destroys when the value is another one,
+// or with the block around it.
+// As Glimmer's dynamic content does, each value is an invocation of its own
+// (`__thunkId`), without arguments: a value that comes back renders a new
+// component. The component is rendered in a block of the unit
+// (`gxtRenderInBlock`), destroyed with it, so a component whose value left is
+// destroyed then, and the render reads untracked: the component reads its
+// arguments itself. It is rendered as the content of a template or of an
+// element is (compile.ts `_gxtRenderComponentDefinition`), with no context of
+// the invocation: the unit is gxt's active parent context, so the component's
+// template is a node of the render tree under it. A component renders into a
+// fragment, which gxt empties when it inserts it: the fragment records its
+// nodes as the ones gxt removes with the unit.
+function _gxtRenderInContentUnit(unit: object, render: (args: object) => unknown): () => unknown {
+  const block = {};
+  const args = {};
+  Object.defineProperty(args, '__thunkId', {
+    value: Symbol('content component'),
+    writable: true,
+    enumerable: false,
+    configurable: true,
+  });
+  _gxtRegisterDestructor(unit as never, () => {
+    try {
+      _gxtDestroyInstancesInNodes(_gxtRenderedDomNodes(unit, []));
+    } finally {
+      gxtDestroyBlock(block);
+    }
+  });
+  const outer = _gxtGetTracker();
+  _gxtSetTracker(null);
+  let rendered: unknown;
+  try {
+    rendered = gxtRenderInBlock(block, null, () => {
+      const result = render(args);
+      return typeof result === 'function' ? result() : result;
+    });
+  } finally {
+    _gxtSetTracker(outer);
+  }
+  if (rendered instanceof DocumentFragment) {
+    (rendered as any)[_gxtLibRenderedNodesProperty] = Array.from(rendered.childNodes);
+  }
+  // gxt takes what a function the manager returns gives as the component's
+  // output: DOM, or the render node of a component gxt itself rendered (a
+  // class with a template in its body).
+  const output = rendered ?? [];
+  return () => output;
+}
+
 const $_MANAGERS = {
   component: {
     canHandle(komp: any): boolean {
@@ -9060,6 +9161,20 @@ const $_MANAGERS = {
     },
 
     handle(komp: any, args: any, fw: any, ctx: any): any {
+      // The render of a component that is the value of a content mustache
+      // gxt renders (`_gxtExpectedContentComponent`).
+      const expected = _gxtExpectedContentComponent;
+      _gxtExpectedContentComponent = null;
+      if (
+        expected !== null &&
+        expected === komp &&
+        _gxtIsLikeContentUnit(ctx) &&
+        (args === null || typeof args !== 'object' || Object.keys(args).length === 0)
+      ) {
+        return _gxtRenderInContentUnit(ctx, (invocation) =>
+          $_MANAGERS.component.handle(komp, invocation, null, null)
+        );
+      }
       // Prefer the curried component's captured owner (set at creation time)
       // over the cached fallback, which may be stale from a different test.
       const curriedOwner = komp && komp.__isCurriedComponent && komp.__owner;
