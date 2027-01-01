@@ -573,6 +573,23 @@ moduleFor(
       assert.strictEqual(content(destination), '<b>second</b><i>first</i>', 'the first again');
     }
 
+    ['@test a destination that has a `value` property'](assert: QUnit['assert']) {
+      let list = document.createElement('ul');
+      let destination = document.createElement('li');
+      list.append(destination);
+      this.fixture.append(list);
+      let Root = setComponentTemplate(
+        precompileTemplate('{{#in-element destination}}<b>x</b>{{/in-element}}', {
+          strictMode: true,
+          scope: () => ({ destination }),
+        }),
+        templateOnly()
+      );
+
+      this.render(Root);
+      assert.strictEqual(content(destination), '<b>x</b>');
+    }
+
     async ['@test an open {{#if}} follows the block to a new destination'](
       assert: QUnit['assert']
     ) {

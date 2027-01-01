@@ -1276,21 +1276,13 @@ function _afterFlushAfterInsertQueue(): void {
     ctx: any,
     insertBeforeRef?: any
   ) {
-    // Resolve the target element. The first read runs in a tracking frame of
+    // Resolve the target element: a getter is called and a cell is read; an
+    // element is the destination whatever properties it has (an `<li>` or a
+    // `<button>` has a `value`). The first read runs in a tracking frame of
     // its own: the effect that follows the destination (below) subscribes to
     // the cells it consumed, and the read does not subscribe the formula
     // rendering the enclosing block.
-    const resolveDestination = (): any => {
-      if (typeof elementRef === 'function') {
-        let result = elementRef();
-        if (typeof result === 'function') result = result();
-        return result && typeof result === 'object' && 'value' in result ? result.value : result;
-      }
-      if (elementRef && typeof elementRef === 'object' && 'value' in elementRef) {
-        return elementRef.value;
-      }
-      return elementRef;
-    };
+    const resolveDestination = (): any => _gxtInElementDestination(elementRef);
     const destinationCells: _GxtTrackerFrame = new Set();
     // The block the `{{#in-element}}` is created in: its renders' components
     // are destroyed with it too (manager.ts `gxtRenderInBlock`), and are under
