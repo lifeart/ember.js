@@ -100,6 +100,22 @@ module('Integration | <template> | a component as the value of a mustache', func
     );
   });
 
+  test('inside an element', async function (assert) {
+    let log = [];
+    let state = new State(helloComponent(log));
+
+    await render(<template><p>{{state.value}}</p></template>);
+
+    await assertComponentContent(
+      assert,
+      state,
+      log,
+      () => htmlOf(this.element),
+      (content) => `<p>${content}</p>`,
+      1
+    );
+  });
+
   test('in an {{#if}}', async function (assert) {
     let log = [];
     let state = new State(helloComponent(log));

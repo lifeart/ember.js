@@ -11128,19 +11128,34 @@ function _gxtComponentNode(delegate: any, component: any): any {
     });
   }
   if (delegate.capabilities?.destructor && typeof delegate.destroyComponent === 'function') {
+    // The component is destroyed when gxt tears its node down, or with the
+    // block it rendered in (`_trackBlockComponent`), whichever comes first: a
+    // component a content mustache rendered for a value that left is in the
+    // block of that value (compile.ts `_gxtReleaseComponentSite`), while its
+    // node stays in the render tree of the template around it. Its node is
+    // torn down with it then, without its DOM, which left the document.
+    let nodeTornDown = false;
     const entry: CustomManagedEntry = {
       node: null,
       nodeNow: null,
-      destroyFn: () => delegate.destroyComponent(component),
+      destroyFn: () => {
+        try {
+          delegate.destroyComponent(component);
+        } finally {
+          if (!nodeTornDown) gxtDestroyElementSync(node, true);
+        }
+      },
       destroyed: false,
       order: ++_customManagedOrder,
-      block: null,
+      block: gxtCurrentBlock(),
       blockDestroyed: false,
     };
     _gxtRegisterDestructor(node, () => {
+      nodeTornDown = true;
       _queueComponentOfDestroyedBlock(entry);
       _gxtDestroyComponentsOfDestroyedBlocksOutsideSync();
     });
+    _trackBlockComponent(entry);
   }
   return node;
 }
