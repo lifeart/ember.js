@@ -1,6 +1,7 @@
 // gxt NATIVE layer: Glimmer template semantics the native build gets from gxt
 // — dynamic content (a `{{value}}` renders text / trusted HTML / a DOM node /
-// a component by what the value IS, switching on change), kept whitespace,
+// a component by what the value IS, switching on change; an array is its
+// text, whatever it holds), kept whitespace,
 // `{{#each}}` primitive rows keyed by value, `{{#each-in}}`, `{{#let}}`
 // shadowing its own initializer, `{{#in-element}}` at mount, a component
 // value invoked with arguments (`{{Foo 1 2}}`).
@@ -45,6 +46,53 @@ module('gxt-native | content', function (hooks) {
     run(() => (root.value = 42));
     assert.strictEqual(htmlOf(para()), '42', 'back to text');
     assert.false(node.isConnected, 'the node left with its value');
+  });
+
+  test('an array with a function is its text, and the text follows the value', function (assert) {
+    let noop = () => undefined;
+    let reads = 0;
+    let root;
+    class Root extends Component {
+      @tracked first = 'foo';
+      @tracked other = null;
+      constructor(owner, args) {
+        super(owner, args);
+        root = this;
+      }
+      get value() {
+        reads++;
+        return this.other ?? [this.first, 'bar'].concat(noop);
+      }
+      <template><p>{{this.value}}</p></template>
+    }
+    this.render(Root);
+    let para = () => this.element.querySelector('p');
+    assert.strictEqual(para().textContent, String(['foo', 'bar', noop]), 'the text of the array');
+    assert.strictEqual(reads, 1);
+    run(() => (root.first = 'baz'));
+    assert.strictEqual(para().textContent, String(['baz', 'bar', noop]), 'after a change');
+    assert.strictEqual(reads, 2, 'the value is read again');
+    run(() => (root.other = [{ name: 'object' }, 'x']));
+    assert.strictEqual(para().textContent, '[object Object],x', 'an array with an object');
+    run(() => (root.other = 'text'));
+    assert.strictEqual(para().textContent, 'text', 'a string again');
+  });
+
+  test('an array that starts with an object is its text, and the text follows the value', function (assert) {
+    let root;
+    class Root extends Component {
+      @tracked value = [{ name: 'object' }, 1];
+      constructor(owner, args) {
+        super(owner, args);
+        root = this;
+      }
+      <template><p>{{this.value}}</p></template>
+    }
+    this.render(Root);
+    let para = () => this.element.querySelector('p');
+    assert.strictEqual(para().textContent, '[object Object],1');
+    run(() => (root.value = ['a', () => undefined].slice(0, 1)));
+    assert.strictEqual(para().textContent, 'a');
   });
 
   test('newline whitespace between mustaches renders (Glimmer text nodes)', function (assert) {
