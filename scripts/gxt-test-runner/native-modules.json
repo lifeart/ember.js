@@ -40,6 +40,7 @@
     "packages/@ember/-internals/glimmer/tests/integration/helpers/invoke-helper-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/helpers/default-helper-manager-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/modifiers/on-test.gjs",
+    "packages/@ember/-internals/glimmer/tests/integration/modifiers/custom-modifier-arguments-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/custom-modifier-manager-test.js",
     "packages/@ember/-internals/glimmer/tests/integration/custom-component-manager-test.js",
     "packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/custom-component-manager-test.js",

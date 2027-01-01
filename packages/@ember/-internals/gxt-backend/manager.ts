@@ -8825,6 +8825,54 @@ function _modifierCommit<T>(fn: () => T): T {
   return withCommit ? withCommit(fn) : fn();
 }
 
+// What the hooks of a custom modifier manager read, for the evaluations of the
+// invocation that run no hook. gxt evaluates an invocation in a formula, which
+// depends on the cells its last evaluation read. The hooks read their
+// arguments when they use them (a named argument, an argument of a curried
+// modifier), and whatever else they read: those cells are in the formula's
+// frame only when a hook runs. An evaluation that runs none (no argument the
+// modifier uses changed) would leave the formula without them, and the
+// modifier would never be updated again, so it reads them again
+// (`_readCells`): Glimmer keeps the tag of a modifier's last install or update
+// until the next one.
+//
+// A copy of the cells the tracking frame of now has read, `null` outside a
+// frame. The frame is read outside any frame, as `_cellsOfFrame` reads it.
+function _frameSnapshot(): Set<object> | null {
+  const frame = _gxtGetTracker();
+  if (frame === null) return null;
+  _gxtSetTracker(null);
+  try {
+    return new Set<object>(frame);
+  } finally {
+    _gxtSetTracker(frame);
+  }
+}
+
+// The cells the frame of now has read since `before` was taken of it.
+function _cellsReadSince(before: Set<object> | null): Set<object> | undefined {
+  const frame = _gxtGetTracker();
+  if (frame === null || before === null) return undefined;
+  const cells = new Set<object>();
+  _gxtSetTracker(null);
+  try {
+    for (const cell of frame) {
+      if (!before.has(cell)) cells.add(cell);
+    }
+  } finally {
+    _gxtSetTracker(frame);
+  }
+  return cells;
+}
+
+// The frame of now reads `cells` too.
+function _readCells(cells: Set<object> | undefined): void {
+  if (cells === undefined) return;
+  const frame = _gxtGetTracker();
+  if (frame === null) return;
+  for (const cell of cells) frame.add(cell as never);
+}
+
 // The cache slot of one modifier invocation on an element (see
 // `$_MANAGERS.modifier._cache`). Every invocation of a modifier owns a slot:
 // the first one of `name` on the element is `name`, the next ones are
@@ -10162,6 +10210,7 @@ const $_MANAGERS = {
           // are re-bound during the first evaluation). Skip duplicate updates.
           const currentSyncCycle = getGxtRenderer()?.compilePipeline.getSyncCycleId?.() ?? 0;
           if (cached.__gxtUpdatedInSyncCycle === currentSyncCycle && currentSyncCycle > 0) {
+            _readCells(cached.hookCells);
             return destructor;
           }
           // Mark that this modifier was updated in Phase 1 (GXT native reactivity)
@@ -10293,6 +10342,7 @@ const $_MANAGERS = {
               self._updatedInstances.add(cached.instance);
               // Use lazy args for the actual update call so GXT tracks per-consumed-arg
               const lazyArgs = buildLazyArgs(argSource);
+              const readBefore = _frameSnapshot();
               _modifierCommit(
                 DEBUG
                   ? () =>
@@ -10301,6 +10351,10 @@ const $_MANAGERS = {
                       )
                   : () => cached.manager.updateModifier(cached.instance, lazyArgs)
               );
+              cached.hookCells = _cellsReadSince(readBefore);
+            } else {
+              // No hook runs: the evaluation reads what the last hook read.
+              _readCells(cached.hookCells);
             }
             // Snapshot for next comparison
             cached._lastPositional = [...freshArgs.positional];
@@ -10565,6 +10619,8 @@ const $_MANAGERS = {
         }
       }
 
+      // What the frame has read before the hooks run (see `_frameSnapshot`).
+      const readBeforeHooks = _frameSnapshot();
       beginBacktrackingFrame();
       let instance: any;
       try {
@@ -10687,6 +10743,16 @@ const $_MANAGERS = {
         endBacktrackingFrame();
       }
 
+      // The cells the hooks read: those of this install, or for an instance
+      // that moved here, which runs no hook, those of its install.
+      let hookCells: Set<object> | undefined;
+      if (migratedCached) {
+        hookCells = migratedCached.hookCells;
+        _readCells(hookCells);
+      } else {
+        hookCells = _cellsReadSince(readBeforeHooks);
+      }
+
       // Snapshot initial arg values for change detection.
       // Read UNTRACKED to avoid establishing cell dependencies outside the formula.
       const initialArgs: any = _untracked(buildArgs);
@@ -10714,6 +10780,7 @@ const $_MANAGERS = {
         }
         cached._consumedPositional = _consumedPositional;
         cached._consumedNamed = _consumedNamed;
+        cached.hookCells = hookCells;
         cached._lastPositional = [...initialArgs.positional];
         cached._lastNamed = { ...initialArgs.named };
         cached.__gxtUpdatedInSyncCycle = currentCycle;
@@ -10746,6 +10813,7 @@ const $_MANAGERS = {
           argSource: installArgSource,
           _consumedPositional,
           _consumedNamed,
+          hookCells,
           _lastPositional: [...initialArgs.positional],
           _lastNamed: { ...initialArgs.named },
           __gxtUpdatedInSyncCycle: currentCycle,
