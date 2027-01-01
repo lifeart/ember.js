@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-01T15:02:08.383Z",
+    "capturedAt": "2027-01-01T17:56:47.290Z",
     "gxtVersion": "0.0.104",
-    "emberCommit": "fa16223",
-    "totalTests": 15641,
-    "totalModules": 1486,
+    "emberCommit": "491ede6",
+    "totalTests": 15667,
+    "totalModules": 1487,
     "quarantinedTests": 0,
-    "totalAssertions": 92272,
-    "totalAssertionsPassing": 92075
+    "totalAssertions": 92402,
+    "totalAssertionsPassing": 92205
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -1607,6 +1607,13 @@
       "passing": 1,
       "assertionsTotal": 2,
       "assertionsPassing": 2,
+      "failingTests": []
+    },
+    "Custom modifier manager: an argument that changes": {
+      "total": 26,
+      "passing": 26,
+      "assertionsTotal": 130,
+      "assertionsPassing": 130,
       "failingTests": []
     },
     "Custom modifier manager: destruction order": {
