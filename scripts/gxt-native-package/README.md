@@ -2541,7 +2541,7 @@ template compiled at runtime, which render an element and not the component;
 the curly form `{{link-to …}}` in a template compiled at runtime, which
 throws, because no component is registered as `link-to`.
 
-Known gaps, which are defects of this build:
+A known gap, which is a defect of this build:
 
 - An app in which no template has an SVG or MathML element (an `<svg>`, a
   `<math>`, or an element only they have, such as `<circle>` or `<mrow>`)
@@ -2552,11 +2552,6 @@ Known gaps, which are defects of this build:
   needs it imports the code itself, `import '@lifeart/gxt/foreign-dom';`. In
   an app with such an element in any template, a template's top-level
   elements take the namespace of the element they render into, as in Ember.
-- When two `{{#in-element}}` blocks render into one destination (two modals
-  in one `#portal` element), the block that leaves takes out of the
-  destination everything that was added since it rendered, also what the
-  other block rendered there after it. Ember removes only the nodes of the
-  block that leaves. A destination per block does not have it.
 
 Not exercised by the package checks: engines with routes (`this.mount()` in
 the router map; Ember's own test suite covers them on this build); v2 addons

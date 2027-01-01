@@ -29,3 +29,15 @@ export function values(safe: Element, other: Element, state: object) {
 export function closing(destination: Element, state: object, Content: object, click: () => void) {
   return <template>{{#if state.open}}{{#in-element destination}}{{#if state.show}}<Content @text="shown" /><button type="button" {{on "click" click}}>go</button>{{/if}}{{#each state.items as |item|}}<u>{{item}}</u>{{/each}}{{/in-element}}{{/if}}</template>;
 }
+
+export function appended(destination: Element, state: object) {
+  return <template>{{#if state.first}}{{#in-element destination insertBefore=null}}<i>first</i>{{/in-element}}{{/if}}{{#in-element destination insertBefore=null}}{{#if state.show}}<b>second</b>{{/if}}{{/in-element}}</template>;
+}
+
+export function moving(state: object) {
+  return <template>{{#in-element state.destination}}{{#if state.show}}<i>shown</i>{{/if}}{{/in-element}}</template>;
+}
+
+export function svg(destination: Element) {
+  return <template>{{#in-element destination}}<g><a /></g>{{/in-element}}</template>;
+}

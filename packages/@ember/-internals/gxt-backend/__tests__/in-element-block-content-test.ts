@@ -36,6 +36,17 @@ import { setComponentTemplate } from '@glimmer/manager';
 // @ts-expect-error -- a `.gts` module has no type declarations; its exports are template functions
 import * as templates from './in-element-block-content-templates.gts';
 
+const SVG = 'http://www.w3.org/2000/svg';
+
+// `__GXT_MODE__` is inlined per build: true in the compat build only.
+declare const __GXT_MODE__: boolean;
+// On the compat backend the block of a template compiled at build time does
+// not follow a destination that changes: gxt leaves the move of a block to
+// its Ember host there (the block would render again outside of a render
+// pass), and the compat layer moves the blocks of the templates it compiles
+// at runtime only.
+const followsDestination = __GXT_MODE__ ? '@skip' : '@test';
+
 // What `parent` holds, without comment nodes.
 function content(parent: Element): string {
   return parent.innerHTML.replace(/<!--[\s\S]*?-->/g, '');
@@ -946,6 +957,62 @@ moduleFor(
         log,
         ['content created', 'clicked', 'content destroyed'],
         'the listener is gone'
+      );
+    }
+
+    async ['@test two blocks with insertBefore=null in one destination'](assert: QUnit['assert']) {
+      let destination = this.destination();
+      let state = trackedObject({ first: true, show: true });
+
+      this.render(templates.appended(destination, state));
+      assert.strictEqual(content(destination), '<i>first</i><b>second</b>', 'both');
+
+      await this.change(() => (state.first = false));
+      assert.strictEqual(content(destination), '<b>second</b>', 'the first block left');
+
+      await this.change(() => (state.show = false));
+      assert.strictEqual(content(destination), '', 'the second closed');
+
+      await this.change(() => (state.show = true));
+      assert.strictEqual(content(destination), '<b>second</b>', 'the second open again');
+    }
+
+    async [`${followsDestination} an open {{#if}} follows the block to a new destination`](
+      assert: QUnit['assert']
+    ) {
+      let first = this.destination();
+      let second = this.destination();
+      let state = trackedObject({ destination: first, show: true });
+
+      this.render(templates.moving(state));
+      assert.strictEqual(content(first), '<i>shown</i>', 'in the first');
+
+      await this.change(() => (state.destination = second));
+      assert.strictEqual(content(first), '', 'the first is empty');
+      assert.strictEqual(content(second), '<i>shown</i>', 'in the second');
+
+      await this.change(() => (state.show = false));
+      assert.strictEqual(content(second), '', 'closed');
+
+      await this.change(() => (state.show = true));
+      assert.strictEqual(content(second), '<i>shown</i>', 'open again, in the second');
+      assert.strictEqual(content(first), '', 'the first is empty');
+    }
+
+    ['@test the elements of a block in an <svg> are SVG elements'](assert: QUnit['assert']) {
+      let destination = document.createElementNS(SVG, 'svg');
+      this.fixture.append(destination);
+
+      this.render(templates.svg(destination));
+      assert.deepEqual(
+        Array.from(destination.querySelectorAll('*'), (element) => [
+          element.localName,
+          element.namespaceURI,
+        ]),
+        [
+          ['g', SVG],
+          ['a', SVG],
+        ]
       );
     }
   }
