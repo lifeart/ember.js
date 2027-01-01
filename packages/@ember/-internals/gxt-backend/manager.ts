@@ -9372,6 +9372,18 @@ const $_MANAGERS = {
           });
         }
         try {
+          // A template-only component gxt compiled at build time (the function
+          // of a `<template>`) has no component manager: it renders through
+          // its own template, with the curried arguments.
+          if (gxtIsTemplateFunction(resolvedKomp)) {
+            return _renderBuildTimeComponent(
+              resolvedKomp,
+              resolvedKomp.name || 'template',
+              mergedArgs,
+              fw,
+              owner
+            );
+          }
           const result = this.handle(resolvedKomp, mergedArgs, fw, ctx);
           return result;
         } finally {

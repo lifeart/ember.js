@@ -569,8 +569,9 @@ export const COMPAT_APP_DEBUG_FLAGS = Object.freeze({
  * gxt-backend/ember-gxt-wrappers.ts, not from gxt: its `@lifeart/gxt` import
  * resolves to a facade that re-exports the runtime with these in place. The
  * runtime compile binds the same wrappers. They resolve helpers and components
- * through the container, curry `(modifier …)` values for the modifier manager,
- * and render an in-element block once its destination is in the document.
+ * through the container, curry `(modifier …)` and `(component …)` values for
+ * the modifier and component managers, and render an in-element block once
+ * its destination is in the document.
  */
 export const COMPAT_TEMPLATE_WRAPPERS = Object.freeze([
   '$_tag',
@@ -578,6 +579,7 @@ export const COMPAT_TEMPLATE_WRAPPERS = Object.freeze([
   '$_dc',
   '$_modifierHelper',
   '$_inElement',
+  '$_componentHelper',
 ]);
 
 /**

@@ -5,12 +5,14 @@ import { setupRenderingTest } from 'ember-qunit';
 import { render, settled } from '@ember/test-helpers';
 
 // A `{{value}}` of a `<template>` whose value is a component (a component
-// class, a template-only component) renders the component, invoked without
-// arguments, and destroys it when the value is another one.
+// class, a template-only component, a curried component) renders the
+// component, invoked without arguments, and destroys it when the value is
+// another one.
 
 class State {
   @tracked value;
   @tracked open = true;
+  @tracked text = 'one ';
 
   constructor(value) {
     this.value = value;
@@ -180,5 +182,41 @@ module('Integration | <template> | a component as the value of a mustache', func
       (content) => `${content}[${content}]|${content}`,
       3
     );
+  });
+
+  test('a curried component', async function (assert) {
+    let log = [];
+    let Hello = helloComponent(log);
+    let state = new State(Hello);
+    let Child = <template>{{@value}}{{#if @open}}<p>{{@value}}</p>[{{@value}}]{{/if}}</template>;
+
+    await render(
+      <template><Child @value={{if state.value (component Hello text=state.text) (component Plain)}} @open={{state.open}} /></template>
+    );
+
+    let created = () => log.filter((entry) => entry === 'hello created').length;
+    let destroyed = () => log.filter((entry) => entry === 'hello destroyed').length;
+
+    let one = '<b>one hello</b>';
+    assert.strictEqual(htmlOf(this.element), `${one}<p>${one}</p>[${one}]`, 'curried');
+    assert.strictEqual(created() - destroyed(), 3, 'a component for each mustache');
+    let rendered = log.length;
+
+    state.text = 'two ';
+    await settled();
+    let two = '<b>two hello</b>';
+    assert.strictEqual(htmlOf(this.element), `${two}<p>${two}</p>[${two}]`, 'its argument');
+    assert.strictEqual(log.length, rendered, 'the components stay');
+
+    state.value = null;
+    await settled();
+    let plain = '<em>plain</em>';
+    assert.strictEqual(htmlOf(this.element), `${plain}<p>${plain}</p>[${plain}]`, 'another');
+    assert.strictEqual(destroyed(), created(), 'the curried components are destroyed');
+
+    state.value = Hello;
+    await settled();
+    assert.strictEqual(htmlOf(this.element), `${two}<p>${two}</p>[${two}]`, 'curried again');
+    assert.strictEqual(created() - destroyed(), 3, 'a component for each mustache again');
   });
 });

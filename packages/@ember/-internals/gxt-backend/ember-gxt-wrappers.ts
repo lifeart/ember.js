@@ -3592,6 +3592,17 @@ function _inElementInOrder(
   );
 }
 
+// Build-time (.gjs/.gts) templates call this module's `$_componentHelper`: the
+// one a runtime-compiled template calls (compile.ts installs it as the global
+// `$_componentHelper`), so `(component X arg=…)` is the same curried component
+// in both: a value the component manager, a content mustache and an argument
+// of a helper take as a component. gxt's own is a plain function of the
+// invocation's arguments, which whatever reads a function as a getter (an
+// argument of `{{if}}`) calls with none.
+function _componentHelperCurried(params: unknown[], hash: Record<string, unknown>): unknown {
+  return (globalThis as any).$_componentHelper(params, hash);
+}
+
 // Create module-level wrapped exports for ES module consumers. A build-time
 // template's `(modifier …)` is the curried modifier the modifier manager
 // installs, as a runtime-compiled template's is: gxt's own curry is a plain
@@ -3608,6 +3619,7 @@ export {
   _wrappedDc as $_dc,
   _wrappedModifierHelper as $_modifierHelper,
   _inElementInOrder as $_inElement,
+  _componentHelperCurried as $_componentHelper,
 };
 
 // HTMLInputElement/HTMLTextAreaElement/HTMLSelectElement value — undefined coercion
