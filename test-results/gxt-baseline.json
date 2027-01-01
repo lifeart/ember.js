@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-01T07:27:33.568Z",
-    "gxtVersion": "0.0.101",
-    "emberCommit": "f67effb",
-    "totalTests": 15576,
-    "totalModules": 1479,
+    "capturedAt": "2027-01-01T09:01:51.692Z",
+    "gxtVersion": "0.0.103",
+    "emberCommit": "0b491c6",
+    "totalTests": 15610,
+    "totalModules": 1482,
     "quarantinedTests": 0,
-    "totalAssertions": 91925,
-    "totalAssertionsPassing": 91728
+    "totalAssertions": 92065,
+    "totalAssertionsPassing": 91868
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -2903,11 +2903,32 @@
       "assertionsPassing": 8,
       "failingTests": []
     },
+    "GXT {{#in-element}}: the block leaves its destination when it is destroyed": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
+      "failingTests": []
+    },
+    "GXT {{#in-element}}: the block of a <template> compiled at build time": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 23,
+      "assertionsPassing": 23,
+      "failingTests": []
+    },
     "GXT {{#in-element}}: the namespace of the destination": {
-      "total": 7,
-      "passing": 7,
-      "assertionsTotal": 13,
-      "assertionsPassing": 13,
+      "total": 9,
+      "passing": 9,
+      "assertionsTotal": 16,
+      "assertionsPassing": 16,
+      "failingTests": []
+    },
+    "GXT {{#in-element}}: what the block renders at its top": {
+      "total": 24,
+      "passing": 24,
+      "assertionsTotal": 95,
+      "assertionsPassing": 95,
       "failingTests": []
     },
     "GXT {{debugger}}": {

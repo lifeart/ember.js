@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-31T22:08:04.485Z",
-    "gxtVersion": "0.0.101",
-    "emberCommit": "457cdea",
-    "totalTests": 11302,
-    "totalModules": 1107,
+    "capturedAt": "2027-01-01T09:01:44.340Z",
+    "gxtVersion": "0.0.103",
+    "emberCommit": "0b491c6",
+    "totalTests": 11356,
+    "totalModules": 1111,
     "quarantinedTests": 0,
-    "totalAssertions": 62533,
-    "totalAssertionsPassing": 62533
+    "totalAssertions": 63313,
+    "totalAssertionsPassing": 63313
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -2591,6 +2591,31 @@
       "assertionsTotal": 8,
       "assertionsPassing": 8,
       "failingTests": []
+    },
+    "GXT {{#in-element}}: the block leaves its destination when it is destroyed": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 19,
+      "assertionsPassing": 19,
+      "failingTests": []
+    },
+    "GXT {{#in-element}}: the block of a <template> compiled at build time": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 23,
+      "assertionsPassing": 23,
+      "failingTests": []
+    },
+    "GXT {{#in-element}}: what the block renders at its top": {
+      "total": 24,
+      "passing": 24,
+      "assertionsTotal": 88,
+      "assertionsPassing": 88,
+      "failingTests": [],
+      "skippedTests": [
+        " two blocks with insertBefore=null in one destination",
+        " two components that render their blocks in one destination"
+      ]
     },
     "GXT {{debugger}}": {
       "total": 2,
@@ -5450,11 +5475,10 @@
     "[integration] jit :: Updating SVG": {
       "total": 11,
       "passing": 11,
-      "assertionsTotal": 189,
-      "assertionsPassing": 189,
+      "assertionsTotal": 210,
+      "assertionsPassing": 210,
       "failingTests": [],
       "skippedTests": [
-        "context.root <foreignObject> tag is SVG namespaced",
         "<svg> tag and unsafe expression as sibling",
         "unsafe expression nested inside a namespace"
       ]
@@ -6128,13 +6152,12 @@
     "[integration] jit :: trackedArray() (rendering)": {
       "total": 11,
       "passing": 11,
-      "assertionsTotal": 226,
-      "assertionsPassing": 226,
+      "assertionsTotal": 787,
+      "assertionsPassing": 787,
       "failingTests": [],
       "skippedTests": [
         "{{each-in}} works with new items",
-        "{{each-in}} works when updating old items",
-        "ARRAY_GETTER_METHODS"
+        "{{each-in}} works when updating old items"
       ]
     },
     "[integration] jit :: trackedMap() (rendering)": {
@@ -6641,10 +6664,10 @@
       "failingTests": []
     },
     "gxt-native | content": {
-      "total": 8,
-      "passing": 8,
-      "assertionsTotal": 34,
-      "assertionsPassing": 34,
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 42,
+      "assertionsPassing": 42,
       "failingTests": []
     },
     "gxt-native | curried components": {
@@ -6816,10 +6839,17 @@
       "failingTests": []
     },
     "gxt-native | the namespace an element takes from its parent": {
-      "total": 5,
-      "passing": 5,
-      "assertionsTotal": 11,
-      "assertionsPassing": 11,
+      "total": 15,
+      "passing": 15,
+      "assertionsTotal": 45,
+      "assertionsPassing": 45,
+      "failingTests": []
+    },
+    "gxt-native | the namespace of the rows of an {{#each}}": {
+      "total": 10,
+      "passing": 10,
+      "assertionsTotal": 26,
+      "assertionsPassing": 26,
       "failingTests": []
     },
     "gxt-native | the namespace of trusted HTML": {
