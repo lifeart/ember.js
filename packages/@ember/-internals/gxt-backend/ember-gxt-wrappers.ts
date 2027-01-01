@@ -3621,9 +3621,16 @@ function _inElementInOrder(
 // in both: a value the component manager, a content mustache and an argument
 // of a helper take as a component. gxt's own is a plain function of the
 // invocation's arguments, which whatever reads a function as a getter (an
-// argument of `{{if}}`) calls with none.
-function _componentHelperCurried(params: unknown[], hash: Record<string, unknown>): unknown {
-  return (globalThis as any).$_componentHelper(params, hash);
+// argument of `{{if}}`) calls with none. `ctx` and `site` name the expression
+// (its render context and its index in the template), which gives the same
+// curried component while its definition is the same.
+function _componentHelperCurried(
+  params: unknown[],
+  hash: Record<string, unknown>,
+  ctx?: unknown,
+  site?: number
+): unknown {
+  return (globalThis as any).$_componentHelper(params, hash, ctx, site);
 }
 
 // Create module-level wrapped exports for ES module consumers. A build-time

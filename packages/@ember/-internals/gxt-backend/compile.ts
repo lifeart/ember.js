@@ -2736,7 +2736,7 @@ function _gxtCachedReference(factory: () => unknown): () => unknown {
         value: () => {
           const next = unwrapArg(source);
           if (!sameDefinition(next, currentFirst)) {
-            current = g.$_componentHelper(params, hash, strict);
+            current = g.$_componentHelper(params, hash, undefined, undefined, strict);
             currentFirst = next;
           }
           return current;
@@ -2748,11 +2748,42 @@ function _gxtCachedReference(factory: () => unknown): () => unknown {
       return made;
     };
 
+    // The curried component each `(component …)` expression gave last, by the
+    // render context it is evaluated in and its index in the template (the
+    // compiler passes both). As Glimmer's curried reference, the expression
+    // gives the same curried component while its definition is the same: an
+    // expression around it that is evaluated again
+    // (`{{if this.n (component X a=this.a)}}` after `n` changed) gives the
+    // value it gave, and what rendered it keeps its component.
+    const _curriedSites = new WeakMap<object, Map<number, { first: unknown; curried: any }>>();
+    const curriedOfSite = (ctx: unknown, site: unknown, first: unknown, made: any): any => {
+      if (typeof site !== 'number' || ctx === null || typeof ctx !== 'object') return made;
+      let sites = _curriedSites.get(ctx);
+      if (sites === undefined) {
+        sites = new Map();
+        _curriedSites.set(ctx, sites);
+      }
+      const kept = sites.get(site);
+      if (kept !== undefined && kept.first === first) {
+        // Its arguments are those of this evaluation.
+        kept.curried.__curriedArgs = made.__curriedArgs;
+        kept.curried.__curriedPositionals = made.__curriedPositionals;
+        return kept.curried;
+      }
+      sites.set(site, { first, curried: made });
+      return made;
+    };
+
+    // `ctx`, `site`: the render context the expression is evaluated in and
+    // its index in the template (`curriedOfSite`); a call without them makes
+    // a curried component of its own.
     // `strict`: the call is in a strict-mode template (its `$_componentHelper`
     // passes `true`, see the strict-mode injection in `precompileTemplate`).
     g.$_componentHelper = function $_componentHelper_ember(
       params: any[],
       hash: Record<string, any>,
+      ctx?: unknown,
+      site?: number,
       strict?: boolean
     ) {
       const createCurried = getCreateCurriedComponent();
@@ -2900,12 +2931,11 @@ function _gxtCachedReference(factory: () => unknown): () => unknown {
       }
       try {
         // Create a curried component
-        return followReference(
-          createCurried(first, namedArgs, positionals),
+        return curriedOfSite(
+          ctx,
+          site,
           first,
-          params,
-          hash,
-          strict
+          followReference(createCurried(first, namedArgs, positionals), first, params, hash, strict)
         );
       } finally {
         if (!prevOwner && owner) {
@@ -13311,8 +13341,8 @@ export function precompileTemplate(
           `return $_dc_orig.apply(this, arguments);` +
           `};` +
           `var $_componentHelper_orig = $_componentHelper;` +
-          `var $_componentHelper = function (params, hash) {` +
-          `return $_componentHelper_orig(params, hash, true);` +
+          `var $_componentHelper = function (params, hash, ctx, site) {` +
+          `return $_componentHelper_orig(params, hash, ctx, site, true);` +
           `};`
         : '';
       // Rewrite emitted `globalThis.__gxtUnboundEval(__ubCache,` → local
