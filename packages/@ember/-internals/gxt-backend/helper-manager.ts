@@ -195,6 +195,16 @@ function slotUnchanged(value: unknown, slot: ArgSlot, next: unknown): boolean {
   return true;
 }
 
+// Whether `key` is the index of a list element (`"0"`, `"12"`).
+function isArrayIndex(key: string): boolean {
+  if (key.length === 0) return false;
+  for (let i = 0; i < key.length; i++) {
+    const code = key.charCodeAt(i);
+    if (code < 48 || code > 57) return false;
+  }
+  return true;
+}
+
 function positionalSlots(positional: unknown): ArgSlot[] {
   return Array.isArray(positional) ? positional.map(slotFor) : [];
 }
@@ -207,36 +217,6 @@ function namedSlots(named: unknown): Record<string, ArgSlot> {
     }
   }
   return slots;
-}
-
-function samePositionalArgs(current: unknown, slots: ArgSlot[], next: unknown): boolean {
-  if (!Array.isArray(current) || !Array.isArray(next)) return current === next;
-  if (current.length !== next.length) return false;
-  for (let i = 0; i < current.length; i++) {
-    if (!slotUnchanged(current[i], slots[i] ?? null, next[i])) return false;
-  }
-  return true;
-}
-
-function sameNamedArgs(current: unknown, slots: Record<string, ArgSlot>, next: unknown): boolean {
-  if (
-    current === null ||
-    next === null ||
-    typeof current !== 'object' ||
-    typeof next !== 'object'
-  ) {
-    return current === next;
-  }
-  const keys = Object.keys(current);
-  if (keys.length !== Object.keys(next).length) return false;
-  for (const key of keys) {
-    if (!Object.prototype.hasOwnProperty.call(next, key)) return false;
-    const value = (current as Record<string, unknown>)[key];
-    if (!slotUnchanged(value, slots[key] ?? null, (next as Record<string, unknown>)[key])) {
-      return false;
-    }
-  }
-  return true;
 }
 
 /**
@@ -368,10 +348,12 @@ export class CustomHelperManager {
     // - an assignment compares slot by slot (`Object.is`, function values by
     //   identity, an array's elements too; see `slotUnchanged`) and records a
     //   change only when a slot differs;
-    // - a change bumps a helper-args tag (validator.ts), which invalidates the
-    //   caches that read the args and nothing else: no GXT cell is written, so
-    //   assigning the args while a formula reads the helper does not dirty
-    //   that formula (it already depends on the argument sources it evaluated).
+    // - a change bumps the helper-args tag (validator.ts) of that slot, which
+    //   invalidates the caches that read that argument and nothing else: no
+    //   GXT cell is written, so assigning the args while a formula reads the
+    //   helper does not dirty that formula (it already depends on the argument
+    //   sources it evaluated), and a helper that did not read the argument
+    //   does not compute again.
     //
     // Skip the wrapping for invokeHelper's SimpleArgsProxy: its
     // positional/named are lazy prototype accessors over an internal args
@@ -410,32 +392,125 @@ export class CustomHelperManager {
             positional: positionalSlots(positional),
             named: namedSlots(named),
           };
-          const positionalTag = createHelperArgsTag();
-          const namedTag = createHelperArgsTag();
+          // One tag per positional index and per named key, and one for the
+          // number of positional arguments and for the set of names: the
+          // helper consumes an argument when it reads it (`readPositional`,
+          // `readNamed`), so a change of an argument it did not read leaves
+          // its cached value fresh.
+          const positionalTags: object[] = [];
+          const positionalCountTag = createHelperArgsTag();
+          const namedTags = new Map<string, object>();
+          const namedKeysTag = createHelperArgsTag();
+          const positionalTag = (index: number): object =>
+            (positionalTags[index] ??= createHelperArgsTag());
+          const namedTag = (key: string): object => {
+            let tag = namedTags.get(key);
+            if (tag === undefined) {
+              tag = createHelperArgsTag();
+              namedTags.set(key, tag);
+            }
+            return tag;
+          };
+          const readPositional = (list: unknown): unknown =>
+            Array.isArray(list)
+              ? new Proxy(list, {
+                  get(target, key, receiver) {
+                    if (key === 'length') {
+                      consumeTag(positionalCountTag);
+                    } else if (typeof key === 'string' && isArrayIndex(key)) {
+                      consumeTag(positionalTag(Number(key)));
+                    }
+                    return Reflect.get(target, key, receiver);
+                  },
+                  ownKeys(target) {
+                    consumeTag(positionalCountTag);
+                    return Reflect.ownKeys(target);
+                  },
+                })
+              : list;
+          const readNamed = (record: unknown): unknown =>
+            record !== null && typeof record === 'object'
+              ? new Proxy(record, {
+                  get(target, key, receiver) {
+                    if (typeof key === 'string') consumeTag(namedTag(key));
+                    return Reflect.get(target, key, receiver);
+                  },
+                  has(target, key) {
+                    consumeTag(namedKeysTag);
+                    return Reflect.has(target, key);
+                  },
+                  ownKeys(target) {
+                    consumeTag(namedKeysTag);
+                    return Reflect.ownKeys(target);
+                  },
+                })
+              : record;
+          let positionalView = readPositional(positional);
+          let namedView = readNamed(named);
           Object.defineProperty(args, 'positional', {
             get() {
-              consumeTag(positionalTag);
-              return positional;
+              // A value that is no list is consumed whole.
+              if (!Array.isArray(positional)) consumeTag(positionalCountTag);
+              return positionalView;
             },
             set(next) {
-              if (samePositionalArgs(positional, slots.positional, next)) return;
+              if (!Array.isArray(positional) || !Array.isArray(next)) {
+                if (positional === next) return;
+                bumpHelperArgsTag(positionalCountTag);
+              } else {
+                let changed = positional.length !== next.length;
+                if (changed) bumpHelperArgsTag(positionalCountTag);
+                const count = Math.max(positional.length, next.length);
+                for (let i = 0; i < count; i++) {
+                  if (!slotUnchanged(positional[i], slots.positional[i] ?? null, next[i])) {
+                    bumpHelperArgsTag(positionalTag(i));
+                    changed = true;
+                  }
+                }
+                if (!changed) return;
+              }
               positional = next;
               slots.positional = positionalSlots(next);
-              bumpHelperArgsTag(positionalTag);
+              positionalView = readPositional(next);
             },
             configurable: true,
             enumerable: true,
           });
           Object.defineProperty(args, 'named', {
             get() {
-              consumeTag(namedTag);
-              return named;
+              // A value that is no record is consumed whole.
+              if (named === null || typeof named !== 'object') consumeTag(namedKeysTag);
+              return namedView;
             },
             set(next) {
-              if (sameNamedArgs(named, slots.named, next)) return;
+              if (
+                named === null ||
+                next === null ||
+                typeof named !== 'object' ||
+                typeof next !== 'object'
+              ) {
+                if (named === next) return;
+                bumpHelperArgsTag(namedKeysTag);
+              } else {
+                const keys = Object.keys(named);
+                const nextKeys = Object.keys(next);
+                let changed =
+                  keys.length !== nextKeys.length ||
+                  keys.some((key) => !Object.prototype.hasOwnProperty.call(next, key));
+                if (changed) bumpHelperArgsTag(namedKeysTag);
+                for (const key of new Set([...keys, ...nextKeys])) {
+                  const value = (named as Record<string, unknown>)[key];
+                  const nextValue = (next as Record<string, unknown>)[key];
+                  if (!slotUnchanged(value, slots.named[key] ?? null, nextValue)) {
+                    bumpHelperArgsTag(namedTag(key));
+                    changed = true;
+                  }
+                }
+                if (!changed) return;
+              }
               named = next;
               slots.named = namedSlots(next);
-              bumpHelperArgsTag(namedTag);
+              namedView = readNamed(next);
             },
             configurable: true,
             enumerable: true,

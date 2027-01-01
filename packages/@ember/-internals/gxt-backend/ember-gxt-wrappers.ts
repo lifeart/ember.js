@@ -289,6 +289,19 @@ function isLiveOwner(owner: any): boolean {
   );
 }
 
+// The key of a call of a binding without a site index, in its render scope:
+// one per definition.
+const definitionKeys = new WeakMap<object, string>();
+let definitionKeyCount = 0;
+function definitionKey(definition: object): string {
+  let key = definitionKeys.get(definition);
+  if (key === undefined) {
+    key = `value:${++definitionKeyCount}`;
+    definitionKeys.set(definition, key);
+  }
+  return key;
+}
+
 // The key of a call by name without a site id. Site ids are numbers.
 function helperNameKey(name: string): string {
   return `name:${name}`;
@@ -567,6 +580,204 @@ function hasCallArguments(args: unknown, hash: unknown): boolean {
  * - Helper lookup from Ember's container via owner
  * - Component invocation for kebab-case names ({{foo-bar}})
  */
+// The value of a helper whose manager makes it an instance (a bucket), for one
+// call: the bucket of `instanceKey` in `instances` (a render scope's call
+// sites, see `helperSiteInstances`), created with its first evaluation and
+// kept while the definition stays the same. A call by name and a call of a
+// binding go through it, each with the table and the key of its call site.
+function managedHelperValue(
+  instances: Map<string, any>,
+  instanceKey: string,
+  definition: any,
+  delegate: any,
+  positional: any[],
+  named: Record<string, any>
+): any {
+  // Cache the helper bucket per call (`instances`) so re-renders
+  // don't create new instances; a bucket of another definition (the
+  // name registered again) is not this helper's.
+  // We create a GXT cell to hold the result so GXT's formula system tracks
+  // it and re-renders automatically when the cell is updated.
+  let cached = liveHelperEntry(instances.get(instanceKey));
+  const _cellFor = gxtModule.cellFor;
+  if (!cached || cached.__managerBucket !== true || cached.definition !== definition) {
+    const reactiveArgs = {
+      positional: Object.freeze([...positional]),
+      named: Object.freeze({ ...named }),
+    };
+    // Wrap createHelper in backtracking frame to detect
+    // read-then-write of tracked properties in constructor.
+    // Use the gxt-bridge (manager.ts installs the implementations);
+    // when classic-Ember (gxt-backend not loaded) the bridge is
+    // null and these no-op.
+    const _bt = getGxtRenderer()?.backtracking;
+    // DEBUG-gated: upstream manager getDebugName bodies call the
+    // debug-only @glimmer/util getDebugName and throw in production.
+    const debugName =
+      DEBUG && typeof delegate.getDebugName === 'function'
+        ? delegate.getDebugName(definition)
+        : undefined;
+    if (_bt) _bt.beginFrame(debugName);
+    let bucket: any;
+    try {
+      bucket = delegate.createHelper(definition, reactiveArgs);
+    } finally {
+      if (_bt) _bt.endFrame();
+    }
+
+    // Wire up destroyable if supported
+    let bucketDestroyable: object | null = null;
+    if (delegate.capabilities?.hasDestroyable && typeof delegate.getDestroyable === 'function') {
+      const destroyable = delegate.getDestroyable(bucket);
+      if (destroyable) {
+        bucketDestroyable = destroyable;
+        // Record the instance for destruction (see `pushHelperInstance` in
+        // gxt-bridge.ts).
+        getGxtRenderer()?.compilePipeline.pushHelperInstance?.(destroyable);
+        // Associate with the enclosing `{{#if}}` branch (if any) so that
+        // destroy + willDestroy fire on branch teardown, matching Ember's
+        // classic Helper lifecycle semantics.
+        const ifScope2 = getGxtRenderer()?.compilePipeline.getCurrentHelperScope?.();
+        if (ifScope2 && typeof ifScope2.add === 'function') {
+          ifScope2.add(destroyable);
+        }
+      }
+    }
+
+    // Wrap getValue in backtracking frame
+    const _bt2 = getGxtRenderer()?.backtracking;
+    if (_bt2) _bt2.beginFrame(debugName);
+    let result: any;
+    try {
+      result = delegate.getValue(bucket);
+    } finally {
+      if (_bt2) _bt2.endFrame();
+    }
+
+    // Create a GXT cell to hold the result. Reading cell.value inside
+    // a formula establishes tracking, preventing const-optimization.
+    let helperCell: any = null;
+    if (_cellFor) {
+      const cellHolder = { __v: result };
+      helperCell = _cellFor(cellHolder, '__v', false);
+    }
+
+    // Helper-manager recompute → cell bridge: this manager-bucket
+    // path subscribes the enclosing effect to `helperCell`
+    // (returned below), NOT to the RECOMPUTE_TAG cell. The recompute
+    // bridge (manager.ts `_installHelperRecomputeBridge`) dirties a
+    // cell on the instance's RECOMPUTE_TAG object when `recompute()`
+    // is called. To make the effect re-fire, read that RECOMPUTE_TAG
+    // cell here so the effect subscribes to it; `getValue` (a cache
+    // that consumed the RECOMPUTE_TAG) then re-runs compute().
+    let _gxtRecomputeTag: any = null;
+    if (bucket) {
+      const _inst = (bucket as any).instance;
+      if (_inst && typeof _inst === 'object') {
+        _gxtRecomputeTag = getGxtRenderer()!.compilePipeline.getHelperRecomputeTag!(_inst) ?? null;
+      }
+    }
+    // Read the RECOMPUTE_TAG cell now so the enclosing effect
+    // subscribes to it. When recompute() bumps it via manager.ts's
+    // bridge, the effect re-fires and the cached branch below reads
+    // the re-computed value.
+    if (_gxtRecomputeTag && typeof _gxtRecomputeTag === 'object' && 'value' in _gxtRecomputeTag) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      _gxtRecomputeTag.value;
+    }
+
+    cached = {
+      __managerBucket: true,
+      bucket,
+      delegate,
+      reactiveArgs,
+      lastResult: result,
+      helperCell,
+      recomputeTag: _gxtRecomputeTag,
+      destroyable: bucketDestroyable,
+      definition: definition,
+    } as any;
+    instances.set(instanceKey, cached);
+
+    // Install PROPERTY_DID_CHANGE hook on the helper bucket so that
+    // tracked property changes (e.g., instance.foo = 456) trigger
+    // re-evaluation of getValue and update the GXT cell.
+    if (bucket && typeof bucket === 'object' && helperCell) {
+      const PROP_CHANGE = g.PROPERTY_DID_CHANGE;
+      if (PROP_CHANGE) {
+        const _cached = cached;
+        const origPropChange = bucket[PROP_CHANGE];
+        bucket[PROP_CHANGE] = function (key: string) {
+          if (origPropChange) origPropChange.call(this, key);
+          // Re-compute getValue and update the cell. What the
+          // helper's compute throws reaches the code that changed
+          // the property.
+          const newResult = _cached.delegate.getValue(_cached.bucket);
+          if (!sameArgValue(newResult, _cached.lastResult)) {
+            _cached.lastResult = newResult;
+            if (_cached.helperCell && _cached.helperCell.update) {
+              _cached.helperCell.update(newResult);
+            }
+            // Trigger DOM sync (bridge `syncDomNow`).
+            const syncDomNow = getGxtRenderer()?.compilePipeline.syncDomNow;
+            if (typeof syncDomNow === 'function') {
+              queueMicrotask(() => syncDomNow());
+            }
+          }
+        };
+      }
+    }
+
+    // Read from cell to establish tracking in enclosing formula
+    if (helperCell) return helperCell.value;
+    return result;
+  } else {
+    // A re-evaluation of the formula that renders the helper.
+    // Glimmer semantics: the bucket's args are references
+    // (helper-manager.ts): assigning the current values records a
+    // change only for a slot whose value differs (`Object.is`,
+    // functions by identity), and `getValue` is the helper's cached
+    // reference, which re-runs compute only when an argument or a
+    // tag it consumed changed. Reading it on every evaluation keeps
+    // this formula subscribed to the helper's tracked reads.
+    //
+    // Nothing here writes reactive state: the formula that is
+    // reading the helper must not be dirtied by the read. (Writing
+    // the args unconditionally, or with no comparison when an
+    // argument was a function, dirtied a tag this formula consumed,
+    // so every evaluation scheduled the next one.)
+    const _cachedRT = (cached as any).recomputeTag;
+    if (_cachedRT && typeof _cachedRT === 'object' && 'value' in _cachedRT) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      _cachedRT.value;
+    }
+    cached.reactiveArgs.positional = positional;
+    cached.reactiveArgs.named = named;
+    const _bt3 = getGxtRenderer()?.backtracking;
+    // DEBUG-gated — see the createHelper-path note above.
+    const cachedDebugName =
+      DEBUG && typeof cached.delegate?.getDebugName === 'function'
+        ? cached.delegate.getDebugName(definition)
+        : undefined;
+    if (_bt3) _bt3.beginFrame(cachedDebugName);
+    let result: any;
+    try {
+      result = cached.delegate.getValue(cached.bucket);
+    } finally {
+      if (_bt3) _bt3.endFrame();
+    }
+    cached.lastResult = result;
+    // Subscribe to the cell that the out-of-formula paths update
+    // (the PROPERTY_DID_CHANGE hook above); this read path never
+    // writes it.
+    if (cached.helperCell) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+      cached.helperCell.value;
+    }
+    return result;
+  }
+}
+
 function createEmberMaybeHelper(original: Function) {
   // Cache the last known owner so that re-evaluations during reactive updates
   // (when the ambient owner may be null) can still resolve helpers.
@@ -577,7 +788,9 @@ function createEmberMaybeHelper(original: Function) {
     args: any[],
     hashOrCtx?: any,
     maybeCtx?: any,
-    _site?: unknown,
+    // The call site of a binding's call, a per-template index that gxt's
+    // compiler passes after the render context.
+    bindingSite?: unknown,
     // gxt EMBER_ARG_LABELS (DEBUG builds): the source paths of the arguments,
     // the debug labels of an internal helper's argument references.
     labels?: GxtArgLabels
@@ -623,6 +836,18 @@ function createEmberMaybeHelper(original: Function) {
         siteCtx = ctx;
         siteId = String(typeof site === 'function' ? site() : site);
       }
+    }
+    // The call of a binding in a template compiled at build time: its render
+    // context and its site index name it (`(binding, positional, named, ctx,
+    // site)`). The prefix keeps it apart from a site id of the transform.
+    if (
+      siteCtx === null &&
+      typeof bindingSite === 'number' &&
+      ctx !== null &&
+      typeof ctx === 'object'
+    ) {
+      siteCtx = ctx;
+      siteId = `site:${bindingSite}`;
     }
 
     // Detect a destroyed render context. When a prior test's component was torn
@@ -723,7 +948,22 @@ function createEmberMaybeHelper(original: Function) {
         const named = unwrapHash(hash);
 
         if (typeof helperMgr.getDelegateFor === 'function') {
-          const delegate = helperMgr.getDelegateFor(getAmbientOwner());
+          // The render scope of the call, when it comes with one: the helper's
+          // instance lives in it. Its owner is the owner of the render that
+          // created the scope, as for a call by name (`helperScopeOwners`): an
+          // update evaluates the call outside of any render.
+          const valueScope: object | null =
+            siteCtx ?? (ctx !== null && typeof ctx === 'object' ? ctx : null);
+          let valueOwner = getAmbientOwner();
+          if (valueScope !== null) {
+            const scopeOwner = helperScopeOwners.get(valueScope);
+            if (isLiveOwner(scopeOwner)) {
+              valueOwner = scopeOwner;
+            } else if (isLiveOwner(valueOwner)) {
+              helperScopeOwners.set(valueScope, valueOwner);
+            }
+          }
+          const delegate = helperMgr.getDelegateFor(valueOwner);
           // Validate that capabilities were created via helperCapabilities()
           const _FROM_CAPS = g.FROM_CAPABILITIES;
           if (
@@ -746,7 +986,26 @@ function createEmberMaybeHelper(original: Function) {
             typeof delegate.createHelper === 'function' &&
             delegate.capabilities?.hasValue
           ) {
-            // Check cache — reuse the same bucket across re-evaluations
+            // One instance per call site and render scope, created with the
+            // scope's render and destroyed with the scope, as Glimmer keeps a
+            // helper per call site of a block instance: two calls of one
+            // helper, the rows of a list and the renders of a component each
+            // have their own. A call without a site index (a path a template
+            // compiled at runtime calls) is keyed by its definition in its
+            // scope.
+            if (valueScope !== null) {
+              return managedHelperValue(
+                helperSiteInstancesFor(valueScope),
+                siteCtx !== null ? siteId : definitionKey(nameOrFn),
+                nameOrFn,
+                delegate,
+                positional,
+                named
+              );
+            }
+
+            // A call that comes with no render scope (a caller inside the
+            // backend): one bucket per definition.
             let cached = managedHelperBucketCache.get(nameOrFn);
             if (!cached) {
               // Build a reactive args object so the helper can read updated values
@@ -1020,201 +1279,14 @@ function createEmberMaybeHelper(original: Function) {
               typeof delegate.createHelper === 'function' &&
               delegate.capabilities?.hasValue
             ) {
-              // Cache the helper bucket per call (`instances`) so re-renders
-              // don't create new instances; a bucket of another definition (the
-              // name registered again) is not this helper's.
-              // We create a GXT cell to hold the result so GXT's formula system tracks
-              // it and re-renders automatically when the cell is updated.
-              let cached = liveHelperEntry(instances.get(instanceKey));
-              const _cellFor = gxtModule.cellFor;
-              if (
-                !cached ||
-                cached.__managerBucket !== true ||
-                cached.definition !== factoryClass
-              ) {
-                const reactiveArgs = {
-                  positional: Object.freeze([...positional]),
-                  named: Object.freeze({ ...named }),
-                };
-                // Wrap createHelper in backtracking frame to detect
-                // read-then-write of tracked properties in constructor.
-                // Use the gxt-bridge (manager.ts installs the implementations);
-                // when classic-Ember (gxt-backend not loaded) the bridge is
-                // null and these no-op.
-                const _bt = getGxtRenderer()?.backtracking;
-                // DEBUG-gated: upstream manager getDebugName bodies call the
-                // debug-only @glimmer/util getDebugName and throw in production.
-                const debugName =
-                  DEBUG && typeof delegate.getDebugName === 'function'
-                    ? delegate.getDebugName(factoryClass)
-                    : undefined;
-                if (_bt) _bt.beginFrame(debugName);
-                let bucket: any;
-                try {
-                  bucket = delegate.createHelper(factoryClass, reactiveArgs);
-                } finally {
-                  if (_bt) _bt.endFrame();
-                }
-
-                // Wire up destroyable if supported
-                let bucketDestroyable: object | null = null;
-                if (
-                  delegate.capabilities?.hasDestroyable &&
-                  typeof delegate.getDestroyable === 'function'
-                ) {
-                  const destroyable = delegate.getDestroyable(bucket);
-                  if (destroyable) {
-                    bucketDestroyable = destroyable;
-                    // Record the instance for destruction (see `pushHelperInstance` in
-                    // gxt-bridge.ts).
-                    getGxtRenderer()?.compilePipeline.pushHelperInstance?.(destroyable);
-                    // Associate with the enclosing `{{#if}}` branch (if any) so that
-                    // destroy + willDestroy fire on branch teardown, matching Ember's
-                    // classic Helper lifecycle semantics.
-                    const ifScope2 = getGxtRenderer()?.compilePipeline.getCurrentHelperScope?.();
-                    if (ifScope2 && typeof ifScope2.add === 'function') {
-                      ifScope2.add(destroyable);
-                    }
-                  }
-                }
-
-                // Wrap getValue in backtracking frame
-                const _bt2 = getGxtRenderer()?.backtracking;
-                if (_bt2) _bt2.beginFrame(debugName);
-                let result: any;
-                try {
-                  result = delegate.getValue(bucket);
-                } finally {
-                  if (_bt2) _bt2.endFrame();
-                }
-
-                // Create a GXT cell to hold the result. Reading cell.value inside
-                // a formula establishes tracking, preventing const-optimization.
-                let helperCell: any = null;
-                if (_cellFor) {
-                  const cellHolder = { __v: result };
-                  helperCell = _cellFor(cellHolder, '__v', false);
-                }
-
-                // Helper-manager recompute → cell bridge: this manager-bucket
-                // path subscribes the enclosing effect to `helperCell`
-                // (returned below), NOT to the RECOMPUTE_TAG cell. The recompute
-                // bridge (manager.ts `_installHelperRecomputeBridge`) dirties a
-                // cell on the instance's RECOMPUTE_TAG object when `recompute()`
-                // is called. To make the effect re-fire, read that RECOMPUTE_TAG
-                // cell here so the effect subscribes to it; `getValue` (a cache
-                // that consumed the RECOMPUTE_TAG) then re-runs compute().
-                let _gxtRecomputeTag: any = null;
-                if (bucket) {
-                  const _inst = (bucket as any).instance;
-                  if (_inst && typeof _inst === 'object') {
-                    _gxtRecomputeTag =
-                      getGxtRenderer()!.compilePipeline.getHelperRecomputeTag!(_inst) ?? null;
-                  }
-                }
-                // Read the RECOMPUTE_TAG cell now so the enclosing effect
-                // subscribes to it. When recompute() bumps it via manager.ts's
-                // bridge, the effect re-fires and the cached branch below reads
-                // the re-computed value.
-                if (
-                  _gxtRecomputeTag &&
-                  typeof _gxtRecomputeTag === 'object' &&
-                  'value' in _gxtRecomputeTag
-                ) {
-                  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-                  _gxtRecomputeTag.value;
-                }
-
-                cached = {
-                  __managerBucket: true,
-                  bucket,
-                  delegate,
-                  reactiveArgs,
-                  lastResult: result,
-                  helperCell,
-                  recomputeTag: _gxtRecomputeTag,
-                  destroyable: bucketDestroyable,
-                  definition: factoryClass,
-                } as any;
-                instances.set(instanceKey, cached);
-
-                // Install PROPERTY_DID_CHANGE hook on the helper bucket so that
-                // tracked property changes (e.g., instance.foo = 456) trigger
-                // re-evaluation of getValue and update the GXT cell.
-                if (bucket && typeof bucket === 'object' && helperCell) {
-                  const PROP_CHANGE = g.PROPERTY_DID_CHANGE;
-                  if (PROP_CHANGE) {
-                    const _cached = cached;
-                    const origPropChange = bucket[PROP_CHANGE];
-                    bucket[PROP_CHANGE] = function (key: string) {
-                      if (origPropChange) origPropChange.call(this, key);
-                      // Re-compute getValue and update the cell. What the
-                      // helper's compute throws reaches the code that changed
-                      // the property.
-                      const newResult = _cached.delegate.getValue(_cached.bucket);
-                      if (!sameArgValue(newResult, _cached.lastResult)) {
-                        _cached.lastResult = newResult;
-                        if (_cached.helperCell && _cached.helperCell.update) {
-                          _cached.helperCell.update(newResult);
-                        }
-                        // Trigger DOM sync (bridge `syncDomNow`).
-                        const syncDomNow = getGxtRenderer()?.compilePipeline.syncDomNow;
-                        if (typeof syncDomNow === 'function') {
-                          queueMicrotask(() => syncDomNow());
-                        }
-                      }
-                    };
-                  }
-                }
-
-                // Read from cell to establish tracking in enclosing formula
-                if (helperCell) return helperCell.value;
-                return result;
-              } else {
-                // A re-evaluation of the formula that renders the helper.
-                // Glimmer semantics: the bucket's args are references
-                // (helper-manager.ts): assigning the current values records a
-                // change only for a slot whose value differs (`Object.is`,
-                // functions by identity), and `getValue` is the helper's cached
-                // reference, which re-runs compute only when an argument or a
-                // tag it consumed changed. Reading it on every evaluation keeps
-                // this formula subscribed to the helper's tracked reads.
-                //
-                // Nothing here writes reactive state: the formula that is
-                // reading the helper must not be dirtied by the read. (Writing
-                // the args unconditionally, or with no comparison when an
-                // argument was a function, dirtied a tag this formula consumed,
-                // so every evaluation scheduled the next one.)
-                const _cachedRT = (cached as any).recomputeTag;
-                if (_cachedRT && typeof _cachedRT === 'object' && 'value' in _cachedRT) {
-                  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-                  _cachedRT.value;
-                }
-                cached.reactiveArgs.positional = positional;
-                cached.reactiveArgs.named = named;
-                const _bt3 = getGxtRenderer()?.backtracking;
-                // DEBUG-gated — see the createHelper-path note above.
-                const cachedDebugName =
-                  DEBUG && typeof cached.delegate?.getDebugName === 'function'
-                    ? cached.delegate.getDebugName(factoryClass)
-                    : undefined;
-                if (_bt3) _bt3.beginFrame(cachedDebugName);
-                let result: any;
-                try {
-                  result = cached.delegate.getValue(cached.bucket);
-                } finally {
-                  if (_bt3) _bt3.endFrame();
-                }
-                cached.lastResult = result;
-                // Subscribe to the cell that the out-of-formula paths update
-                // (the PROPERTY_DID_CHANGE hook above); this read path never
-                // writes it.
-                if (cached.helperCell) {
-                  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-                  cached.helperCell.value;
-                }
-                return result;
-              }
+              return managedHelperValue(
+                instances,
+                instanceKey,
+                factoryClass,
+                delegate,
+                positional,
+                named
+              );
             }
           }
 

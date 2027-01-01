@@ -37,6 +37,7 @@
     "packages/@ember/-internals/glimmer/tests/integration/syntax/let-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/syntax/public-in-element-test.js",
     "packages/@ember/-internals/glimmer/tests/integration/helpers/custom-helper-test.js",
+    "packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/helpers/class-helper-instances-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/helpers/invoke-helper-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/helpers/default-helper-manager-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/modifiers/on-test.gjs",
