@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2026-12-31T22:07:59.689Z",
+    "capturedAt": "2027-01-01T07:27:33.568Z",
     "gxtVersion": "0.0.101",
-    "emberCommit": "457cdea",
-    "totalTests": 15564,
-    "totalModules": 1477,
+    "emberCommit": "f67effb",
+    "totalTests": 15576,
+    "totalModules": 1479,
     "quarantinedTests": 0,
-    "totalAssertions": 91906,
-    "totalAssertionsPassing": 91709
+    "totalAssertions": 91925,
+    "totalAssertionsPassing": 91728
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -2826,6 +2826,13 @@
       "assertionsPassing": 9,
       "failingTests": []
     },
+    "GXT roots and components: the namespace of the parent element": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
     "GXT route manager wrappers": {
       "total": 8,
       "passing": 8,
@@ -2894,6 +2901,13 @@
       "passing": 2,
       "assertionsTotal": 8,
       "assertionsPassing": 8,
+      "failingTests": []
+    },
+    "GXT {{#in-element}}: the namespace of the destination": {
+      "total": 7,
+      "passing": 7,
+      "assertionsTotal": 13,
+      "assertionsPassing": 13,
       "failingTests": []
     },
     "GXT {{debugger}}": {
