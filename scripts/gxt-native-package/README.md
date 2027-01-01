@@ -2543,12 +2543,15 @@ throws, because no component is registered as `link-to`.
 
 Known gaps, which are defects of this build:
 
-- A template rendered into an SVG element (`renderComponent` into an `<svg>`,
-  an `{{#in-element}}` whose destination is one) creates its top-level
-  elements, and the elements inside them, as HTML elements: a `<circle>`
-  written at the top of that template is not an SVG element and is not drawn.
-  An `<svg>` that the template itself writes, and what is inside it, are SVG
-  elements.
+- An app in which no template has an SVG or MathML element (an `<svg>`, a
+  `<math>`, or an element only they have, such as `<circle>` or `<mrow>`)
+  does not ship the code that creates such elements. What it renders into an
+  SVG or MathML element (`renderComponent` into an `<svg>`, an
+  `{{#in-element}}` whose destination is one) is created as HTML elements: an
+  `<a>` rendered into an `<svg>` of the page is not an SVG link. An app that
+  needs it imports the code itself, `import '@lifeart/gxt/foreign-dom';`. In
+  an app with such an element in any template, a template's top-level
+  elements take the namespace of the element they render into, as in Ember.
 - `{{value}}` whose first value is an array that holds a function renders the
   array's other items one after the other (`foobar` where Ember renders
   `foo,bar,() => {}`) and does not render again when the value changes. An

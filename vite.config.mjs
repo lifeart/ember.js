@@ -750,6 +750,7 @@ function nativeConfig(mode) {
         '@lifeart/gxt/runtime-scope',
         '@lifeart/gxt/glimmer-compatibility',
         '@lifeart/gxt/item-references',
+        '@lifeart/gxt/foreign-dom',
       ],
     },
     publicDir: 'tests/public',
@@ -765,6 +766,7 @@ function nativeConfig(mode) {
         '@lifeart/gxt/glimmer-compatibility',
         '@lifeart/gxt/runtime-compiler',
         '@lifeart/gxt/item-references',
+        '@lifeart/gxt/foreign-dom',
         '@lifeart/gxt/runtime-scope',
       ],
       alias: [
@@ -799,6 +801,12 @@ function nativeConfig(mode) {
         {
           find: '@lifeart/gxt/item-references',
           replacement: resolveGxtPath(`./node_modules/@lifeart/gxt/dist/gxt.item-references.es.js`),
+        },
+        // The module a compiled template with an SVG or MathML element imports
+        // for its side effect.
+        {
+          find: '@lifeart/gxt/foreign-dom',
+          replacement: resolveGxtPath(`./node_modules/@lifeart/gxt/dist/gxt.foreign-dom.es.js`),
         },
         {
           find: '@lifeart/gxt',

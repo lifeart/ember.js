@@ -54,6 +54,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+  GXT_FOREIGN_DOM_MODULE,
   GXT_NATIVE_DIST_DROPPED_ENTRIES,
   GXT_NATIVE_FORBIDDEN,
   NATIVE_COMPILER_OPTIONS,
@@ -839,6 +840,23 @@ log('  ok: decorators in a compiled .gjs import decorator-transforms/runtime (de
 // `{{debugger}}` statement. A gxt compiler without the options for them
 // (`byNameRuntime`, `eachInRuntime`, `debuggerRuntime`) would compile the
 // templates without the imports, and an app would have no such module.
+//
+// The same for gxt's own entry for SVG and MathML content rendered into an
+// element outside its template: a module imports it when one of its templates
+// has an SVG or MathML element. gxt resolves the entry and keeps its file from
+// tree shaking (`sideEffects`), or an app would drop the import.
+{
+  const entry = relative(
+    gxtRoot,
+    realpathSync(fileURLToPath(import.meta.resolve(GXT_FOREIGN_DOM_MODULE)))
+  );
+  const kept = Array.isArray(gxtPkg.sideEffects) ? gxtPkg.sideEffects : [];
+  if (!kept.includes(`./${entry.split(sep).join('/')}`)) {
+    fail(
+      `@lifeart/gxt does not list ${entry} (\`${GXT_FOREIGN_DOM_MODULE}\`) in its \`sideEffects\`: a bundler would drop a module's import of it`
+    );
+  }
+}
 for (const mode of ['production', 'development']) {
   const plugins = emberGxtNative();
   const [resolver] = plugins;
@@ -852,6 +870,24 @@ for (const mode of ['production', 'development']) {
       'probe-loose.js',
       `import { precompileTemplate } from '@ember/template-compilation';\nexport default precompileTemplate('<FooBar />{{foo-bar this.value}}');\n`,
       [NATIVE_COMPILER_OPTIONS.byNameRuntime.import],
+    ],
+    [
+      'a strict-mode template with an `<svg>`',
+      'probe-svg.gjs',
+      `export default <template><svg><circle r={{@r}} /></svg></template>;\n`,
+      [GXT_FOREIGN_DOM_MODULE],
+    ],
+    [
+      'a strict-mode template with an SVG element and no `<svg>`',
+      'probe-svg-child.gjs',
+      `export default <template>{{#in-element @legend}}<rect />{{/in-element}}</template>;\n`,
+      [GXT_FOREIGN_DOM_MODULE],
+    ],
+    [
+      'a strict-mode template with elements HTML and SVG both have',
+      'probe-html.gjs',
+      `export default <template><a href={{@href}}>{{@title}}</a><style></style></template>;\n`,
+      [],
     ],
     [
       'a strict-mode template with `{{#each-in}}` and `{{debugger}}`',
@@ -870,18 +906,19 @@ for (const mode of ['production', 'development']) {
     ],
   ]) {
     const out = await compile.transform(source, join(OUT, file));
-    const imports = sideEffectImports(out?.code ?? '').filter((specifier) =>
-      NATIVE_SIDE_EFFECT_MODULES.includes(specifier)
+    const imports = sideEffectImports(out?.code ?? '').filter(
+      (specifier) =>
+        NATIVE_SIDE_EFFECT_MODULES.includes(specifier) || specifier === GXT_FOREIGN_DOM_MODULE
     );
     if (JSON.stringify(imports) !== JSON.stringify([...expected].sort())) {
       fail(
-        `preset (${mode}): the module of ${what} imports ${JSON.stringify(imports)} for the host features of its templates, expected ${JSON.stringify(expected)} (a @lifeart/gxt compiler without \`byNameRuntime\` / \`eachInRuntime\` / \`debuggerRuntime\`?)`
+        `preset (${mode}): the module of ${what} imports ${JSON.stringify(imports)} for what its templates use, expected ${JSON.stringify(expected)} (a @lifeart/gxt compiler without \`byNameRuntime\` / \`eachInRuntime\` / \`debuggerRuntime\`, or one that does not import \`${GXT_FOREIGN_DOM_MODULE}\`?)`
       );
     }
   }
 }
 log(
-  '  ok: a compiled module imports the modules of resolution by name, `{{#each-in}}` and `{{debugger}}` where its templates use them, and nowhere else (dev + prod)'
+  '  ok: a compiled module imports the modules of resolution by name, `{{#each-in}}`, `{{debugger}}` and SVG / MathML content where its templates use them, and nowhere else (dev + prod)'
 );
 
 // A template tagged with `hbs` in a .js file is compiled at build time: the

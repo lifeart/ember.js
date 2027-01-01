@@ -416,6 +416,17 @@ export const NATIVE_SIDE_EFFECT_MODULES = Object.freeze([
 ]);
 
 /**
+ * The gxt entry that registers the SVG and MathML dom api for an element
+ * outside a template (the target of a root, the destination of an
+ * `{{#in-element}}`). The gxt compiler names it itself: a module whose
+ * templates have an SVG or MathML element imports it for its side effect, so
+ * an app with no such template does not carry that api, and what it renders
+ * into an SVG or MathML element is created by the HTML api. gxt lists the
+ * entry's file in its `sideEffects`.
+ */
+export const GXT_FOREIGN_DOM_MODULE = '@lifeart/gxt/foreign-dom';
+
+/**
  * What a native compile gives the gxt compiler plugin besides its flags: ONE
  * constant shared by the dist build, the test pages and the apps built from a
  * dist.

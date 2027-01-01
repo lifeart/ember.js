@@ -39,7 +39,12 @@
 //      `{{debugger}}` imports the dist's module of that feature for its side
 //      effect (`byNameRuntime`, `eachInRuntime`, `debuggerRuntime`): resolution
 //      by name, the entries of the block's source, the statement's callback.
-//      An app whose templates use none of them ships none of the three;
+//      An app whose templates use none of them ships none of the three.
+//      The compiler does the same with gxt's own entry for SVG and MathML
+//      content rendered into an element outside its template
+//      (`@lifeart/gxt/foreign-dom`): a module with an SVG or MathML element
+//      in a template imports it, an app with no such element does not ship
+//      gxt's dom api for them;
 //   3. fails loudly instead of building something subtly wrong: a gxt that
 //      lacks an export the dist imports (e.g. the published 0.0.81, which
 //      predates the native hooks), a second gxt copy, @embroider/vite's

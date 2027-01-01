@@ -143,7 +143,13 @@ const assertNativeFlag = flag('--assert-native');
 const assertNoRuntimeCompilerFlag = flag('--assert-no-runtime-compiler');
 const jsonOut = opt('--json', null);
 const buildTimeoutMs = Number(opt('--build-timeout', '900')) * 1000;
+// What only the class of gxt's SVG and MathML dom api has: the name it gives
+// for the MathML namespace.
+const FOREIGN_DOM_API_TEXT = 'mathml:dom-api';
+const FOREIGN_DOM_API_RE = /(?<![\w-])mathml:dom-api/;
 // strict (default): app/ — <template> .gjs, build-time compiled on every variant.
+// loose: it also has an `<svg>` in a template and renders into an SVG element
+// of the page, the one app with SVG or MathML elements.
 // loose: app-loose/ — same app with resolver-mode precompileTemplate() templates
 // (wire-format at build time on classic, RUNTIME-compiled on gxt).
 // lists: app-lists/ — a small app with a list keyed by position and an
@@ -784,6 +790,61 @@ function assertNative(result) {
   }
   console.log(
     `[assert-native] ${result.variant}: item reference runtime in the closure: ${itemRefsChunks.length ? 'yes' : 'no'} (flavor ${result.flavor}: ${result.flavor === 'lists' ? 'required' : 'forbidden'})`
+  );
+  // gxt's SVG and MathML dom api ships only with a template that has an SVG
+  // or MathML element: the module of such a template imports the entry that
+  // registers it for an element outside a template
+  // (`@lifeart/gxt/foreign-dom`), and an `<svg>` of a template creates it.
+  // The `loose` flavor has an `<svg>` and renders a `<rect>` into an SVG
+  // element of the page, no other app has such an element. Checked both ways,
+  // by the entry and by the text only that api's class has.
+  const foreignDomChunks = Object.keys(stats.graph).filter(
+    (id) => /@lifeart\/gxt\/dist\/gxt\.foreign-dom\.es\.js$/.test(id) && (rendered.get(id) ?? 0) > 0
+  );
+  const foreignDomFiles = result.files.filter((file) =>
+    FOREIGN_DOM_API_RE.test(readFileSync(join(DIST_ROOT, result.variant, file), 'utf8'))
+  );
+  if (result.flavor === 'loose') {
+    if (foreignDomChunks.length === 0) {
+      violations.push({
+        id: '@lifeart/gxt/foreign-dom',
+        reason:
+          'the loose flavor has SVG elements in a template, but the entry that registers the SVG and MathML dom api is not in its closure',
+        shipped: 0,
+        rendered: 0,
+      });
+    }
+    if (foreignDomFiles.length === 0) {
+      violations.push({
+        id: FOREIGN_DOM_API_TEXT,
+        reason:
+          'the loose flavor has SVG elements in a template, but the SVG and MathML dom api is not in its shipped code',
+        shipped: 0,
+        rendered: 0,
+      });
+    }
+  } else {
+    for (const id of foreignDomChunks) {
+      violations.push({
+        id,
+        reason:
+          'the entry that registers the SVG and MathML dom api ships although no template has an SVG or MathML element',
+        shipped: 0,
+        rendered: rendered.get(id) ?? 0,
+      });
+    }
+    for (const file of foreignDomFiles) {
+      violations.push({
+        id: `${file}: ${FOREIGN_DOM_API_TEXT}`,
+        reason:
+          'the SVG and MathML dom api ships although no template has an SVG or MathML element',
+        shipped: 0,
+        rendered: 0,
+      });
+    }
+  }
+  console.log(
+    `[assert-native] ${result.variant}: SVG and MathML dom api in the closure: entry ${foreignDomChunks.length ? 'yes' : 'no'}, class ${foreignDomFiles.length ? 'yes' : 'no'} (flavor ${result.flavor}: ${result.flavor === 'loose' ? 'required' : 'forbidden'})`
   );
   // The `{{mount}}` keyword's module (the dist entry a compiled template
   // imports `$_mount` from) ships only with a template that uses the keyword:
