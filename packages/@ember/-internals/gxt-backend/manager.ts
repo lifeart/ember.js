@@ -11000,15 +11000,22 @@ export function gxtIsTemplateFunction(value: unknown): value is Function {
  * with the arguments `args` and no attributes, in the owner of the render it
  * is in: the nodes it rendered, in a fragment.
  */
-export function gxtRenderTemplateFunction(fn: Function, args: object): unknown {
+export function gxtRenderTemplateFunction(fn: Function, args: object, fw: unknown = null): unknown {
   const render = _renderBuildTimeComponent(
     fn,
     fn.name || 'template',
     args,
-    null,
+    fw,
     getOwnerWithFallback()
   );
   return render === null ? null : render();
+}
+
+// `compilePipeline.renderTemplateFunction` (gxt-bridge.ts): what a dynamic
+// invocation renders when its value is such a component
+// (ember-gxt-wrappers.ts `renderComponent`).
+function _gxtRenderIfTemplateFunction(value: unknown, args: object, fw: unknown): unknown {
+  return _gxtIsTemplateFn(value) ? gxtRenderTemplateFunction(value, args, fw) : undefined;
 }
 
 // The custom component manager factory (`setComponentManager`) of a component
@@ -15542,6 +15549,7 @@ setGxtRenderer({
     syncWrapper: __GXT_CLASSIC_COMPONENTS__ ? _gxtSyncWrapper : undefined,
     snapshotLiveInstances: _gxtSnapshotLiveInstances,
     syncAllWrappers: _gxtSyncAllWrappers,
+    renderTemplateFunction: _gxtRenderIfTemplateFunction,
     clearInstancePools: _gxtClearInstancePools,
     // `clearRenderErrors` is read cross-package by `internal-test-helpers/`.
     clearRenderErrors,

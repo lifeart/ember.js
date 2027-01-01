@@ -402,6 +402,14 @@ export interface GxtCompilePipelineCapabilities {
    */
   syncAllWrappers(): void;
 
+  /**
+   * Render `value` when it is a template-only component gxt compiled at build
+   * time (the function of a `<template>`, which has no component manager),
+   * invoked with `args` and the forwarded attributes `fw`: the nodes it
+   * rendered, in a fragment. `undefined` when `value` is not one.
+   */
+  renderTemplateFunction(value: unknown, args: object, fw: unknown): unknown;
+
   /** Destroy the custom-managed components still alive and empty the component-instance pools. */
   clearInstancePools(): void;
 

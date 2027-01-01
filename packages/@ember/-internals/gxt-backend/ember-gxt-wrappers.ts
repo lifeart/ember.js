@@ -2554,6 +2554,38 @@ function createEmberDc(original: Function) {
     return [];
   }
 
+  // The arguments of a dynamic invocation, for the component it renders, and
+  // the attributes it forwards (`fw`, null when it has none).
+  function invocationArgs(
+    gxtArgs: any,
+    allowPositionalParams: boolean
+  ): { mergedArgs: any; fw: any } {
+    const { mergedArgs } = extractArgsAndSlots(gxtArgs, allowPositionalParams);
+    // Derive fw (forwarded splat attrs) from the invocation's own props tuple
+    // `gxtArgs[$PROPS_SYMBOL]` and re-home @-args onto mergedArgs, so a dynamic-tag
+    // invocation (`<x.foo class="…" @a=… {{on …}} />`) forwards class/attrs to
+    // the resolved component's `...attributes` the way a static invocation does.
+    // An invocation with modifiers alone (`<x.foo {{on …}} />`) forwards them
+    // too: its tuple has no props or attributes, only events.
+    let fw: any = null;
+    const tuple = gxtArgs && typeof gxtArgs === 'object' ? (gxtArgs as any)[$PROPS_SYMBOL] : null;
+    if (
+      gxtModule.hasDynamicSplatProps(tuple) ||
+      (Array.isArray(tuple) && Array.isArray(tuple[2]) && tuple[2].length > 0)
+    ) {
+      const derived = gxtModule.deriveManagerFwFromPropsTuple(tuple);
+      fw = derived.fw;
+      for (const [name, getter] of derived.argEntries) {
+        Object.defineProperty(mergedArgs, name, {
+          get: getter,
+          enumerable: true,
+          configurable: true,
+        });
+      }
+    }
+    return { mergedArgs, fw };
+  }
+
   // Renders the component of `componentValue` for the invocation `invocation`
   // (see `followDefinition`); `captureInstance` receives the Ember component
   // instance the render creates.
@@ -2570,7 +2602,20 @@ function createEmberDc(original: Function) {
       if (stringError !== null) throw stringError;
     }
     const managers = g.$_MANAGERS;
-    if (!managers?.component?.canHandle?.(componentValue)) return null;
+    if (!managers?.component?.canHandle?.(componentValue)) {
+      // A template-only component gxt compiled at build time (the function of
+      // a `<template>`) has no component manager: its own template renders
+      // it. Any other value is no component, and renders nothing.
+      if (typeof componentValue !== 'function') return null;
+      const invoked = invocationArgs(gxtArgs, allowPositionalParams);
+      return (
+        getGxtRenderer()?.compilePipeline.renderTemplateFunction(
+          componentValue,
+          invoked.mergedArgs,
+          invoked.fw
+        ) ?? null
+      );
+    }
 
     // Track the component definition for the runtime resolver-cache counters.
     // The dynamic-component path (`{{component this.name}}`) lands here
@@ -2588,29 +2633,7 @@ function createEmberDc(original: Function) {
       _trackComponentDefinition(componentValue);
     }
 
-    const { mergedArgs } = extractArgsAndSlots(gxtArgs, allowPositionalParams);
-    // Derive fw (forwarded splat attrs) from the invocation's own props tuple
-    // `gxtArgs[$PROPS_SYMBOL]` and re-home @-args onto mergedArgs, so a dynamic-tag
-    // invocation (`<x.foo class="…" @a=… {{on …}} />`) forwards class/attrs to
-    // the resolved component's `...attributes` the way a static invocation does.
-    // An invocation with modifiers alone (`<x.foo {{on …}} />`) forwards them
-    // too: its tuple has no props or attributes, only events.
-    let __fw: any = null;
-    const __tuple = gxtArgs && typeof gxtArgs === 'object' ? (gxtArgs as any)[$PROPS_SYMBOL] : null;
-    if (
-      gxtModule.hasDynamicSplatProps(__tuple) ||
-      (Array.isArray(__tuple) && Array.isArray(__tuple[2]) && __tuple[2].length > 0)
-    ) {
-      const __derived = gxtModule.deriveManagerFwFromPropsTuple(__tuple);
-      __fw = __derived.fw;
-      for (const [__name, __getter] of __derived.argEntries) {
-        Object.defineProperty(mergedArgs, __name, {
-          get: __getter,
-          enumerable: true,
-          configurable: true,
-        });
-      }
-    }
+    const { mergedArgs, fw: __fw } = invocationArgs(gxtArgs, allowPositionalParams);
     // The per-render dc-capture callback: renderClassicComponent /
     // renderGlimmerComponent fire it when the Ember instance is created. A
     // non-enumerable own property of these arguments, which only this render

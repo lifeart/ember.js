@@ -185,6 +185,34 @@ module('Integration | <template> | a component as the value of a mustache', func
     );
   });
 
+  test('an argument invoked as a component, a curried component and then a template-only component', async function (assert) {
+    let log = [];
+    let Hello = helloComponent(log);
+    let state = new State(Hello);
+    let Child = <template><@value />|{{#if @open}}<@value />{{/if}}</template>;
+
+    await render(
+      <template><Child @value={{if state.value (component Hello text=state.text) Plain}} @open={{state.open}} /></template>
+    );
+
+    let one = '<b>one hello</b>';
+    assert.strictEqual(htmlOf(this.element), `${one}|${one}`, 'curried');
+
+    state.value = null;
+    await settled();
+    let plain = '<em>plain</em>';
+    assert.strictEqual(htmlOf(this.element), `${plain}|${plain}`, 'template-only');
+    assert.deepEqual(
+      log,
+      times(2, 'hello created', 'hello destroyed'),
+      'the curried components are destroyed'
+    );
+
+    state.value = Hello;
+    await settled();
+    assert.strictEqual(htmlOf(this.element), `${one}|${one}`, 'curried again');
+  });
+
   // The curried component is the value of an `{{if}}` here, which makes the
   // curried value again each time the argument is read. The test does not
   // assert how many components are created at first render: the compat backend
