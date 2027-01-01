@@ -23,7 +23,7 @@
 // `--flavor mount` checks the mount app (app-mount/): `{{mount}}` renders a
 // routeless engine's application template with the model, in place (no element
 // around it), and the engine follows the model. Its template uses the
-// keywords `on` and `gt` without importing them.
+// keywords `on`, `gt`, `gte`, `lt`, `lte` and `neq` without importing them.
 //
 // Exit 0 = every check passed; 1 = some check failed (details printed).
 import { createServer } from 'node:http';
@@ -154,6 +154,11 @@ try {
         '[data-test-length]',
         'short'
       );
+      await waitText(
+        'render: the keyword helpers `gte`, `lt`, `lte` and `neq`, which it does not import either',
+        '[data-test-compare]',
+        '- lt lte -'
+      );
       // The button has its listener from the keyword modifier `on`, which the
       // template does not import either.
       await page.click('[data-test-rename]');
@@ -163,6 +168,11 @@ try {
         'Chat with Tomster'
       );
       await waitText('update: the keyword helper follows the name', '[data-test-length]', 'long');
+      await waitText(
+        'update: the other keyword helpers follow the name',
+        '[data-test-compare]',
+        'gte - - neq'
+      );
     }
   } else if (flavor === 'lists') {
     const booted = await waitText('render: lists app', '[data-test-title]', 'Lists app', 15000);
