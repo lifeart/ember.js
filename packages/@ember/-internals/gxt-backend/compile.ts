@@ -1557,18 +1557,30 @@ function _afterFlushAfterInsertQueue(): void {
       // one is swept as unclaimed — firing willDestroyElement on every reactive
       // change and never firing didInsertElement. The target element is
       // stable across renders, so use it as the block's pool-parent key.
+      //
+      // The block's first elements are children of the destination and take
+      // its namespace (`_gxtNamespaceIn`), as Glimmer's take the namespace of
+      // the element they are appended to, wherever the block is written: SVG
+      // elements in an `<svg>`, HTML elements in an HTML element, also for a
+      // block written inside an `<svg>`.
       const _ieRenderRoots = () => {
         const _push = getGxtRenderer()?.viewUtils?.pushParentView;
         const _pop = getGxtRenderer()?.viewUtils?.popParentView;
-        if (typeof _push === 'function' && typeof _pop === 'function') {
-          _push(target as any);
-          try {
-            return gxtRenderInBlock(render.content, blockOfInElement, () => roots(ctx));
-          } finally {
-            _pop();
+        const prevNamespace = _gxtNamespace;
+        _gxtNamespace = _gxtNamespaceIn(target);
+        try {
+          if (typeof _push === 'function' && typeof _pop === 'function') {
+            _push(target as any);
+            try {
+              return gxtRenderInBlock(render.content, blockOfInElement, () => roots(ctx));
+            } finally {
+              _pop();
+            }
           }
+          return gxtRenderInBlock(render.content, blockOfInElement, () => roots(ctx));
+        } finally {
+          _gxtNamespace = prevNamespace;
         }
-        return gxtRenderInBlock(render.content, blockOfInElement, () => roots(ctx));
       };
       let nodes: any[];
       try {
@@ -9779,18 +9791,29 @@ function _resolveHasBlockArgs(arg1: any, arg2: any): { slots: any; name: string 
 // Save/restore tolerates `undefined`, so no lazy-init is needed.
 let _gxtNamespace: string | undefined;
 
-// The namespace a render into `parent` starts in: the SVG namespace inside an
-// SVG element other than an HTML integration point (`<foreignObject>`,
-// `<desc>`, `<title>`), as Glimmer's `DOMOperations.createElement` decides from
-// the parent element; otherwise none (HTML).
-function _gxtRootNamespace(parent: Element | null): string | undefined {
-  return parent !== null &&
-    parent.namespaceURI === 'http://www.w3.org/2000/svg' &&
-    parent.localName !== 'foreignObject' &&
-    parent.localName !== 'desc' &&
-    parent.localName !== 'title'
-    ? 'svg'
-    : undefined;
+// The namespace a render into `parent` starts in (a root in the element it
+// renders into, the block of an `{{#in-element}}` in its destination), as
+// Glimmer's `DOMOperations.createElement` decides from the parent element,
+// which is the HTML parser's rule for a child: the SVG namespace in an SVG
+// element and the MathML namespace in a MathML element, other than an HTML
+// integration point (`<foreignObject>`, `<desc>`, `<title>`; `<mi>`, `<mo>`,
+// `<mn>`, `<ms>`, `<mtext>`; an `<annotation-xml>` whose encoding is HTML);
+// otherwise none (HTML).
+function _gxtNamespaceIn(parent: Element | null): string | undefined {
+  if (parent === null) return undefined;
+  const name = parent.localName;
+  if (parent.namespaceURI === _GXT_SVG_NAMESPACE) {
+    return name === 'foreignObject' || name === 'desc' || name === 'title' ? undefined : 'svg';
+  }
+  if (parent.namespaceURI !== _GXT_MATHML_NAMESPACE) return undefined;
+  if (name === 'mi' || name === 'mo' || name === 'mn' || name === 'ms' || name === 'mtext') {
+    return undefined;
+  }
+  if (name === 'annotation-xml') {
+    const encoding = (parent.getAttribute('encoding') ?? '').toLowerCase();
+    if (encoding === 'text/html' || encoding === 'application/xhtml+xml') return undefined;
+  }
+  return 'mathml';
 }
 
 // Override $_c to handle CurriedComponent — when a GXT binding (e.g., from {{#let}})
@@ -14052,7 +14075,7 @@ function _gxtTemplateFactory(
         // the render destroys exactly its tree. Other renders share the ambient
         // root.
         // Such a render starts in the namespace of the element it renders into
-        // (`_gxtRootNamespace`), as Glimmer's element builder creates elements
+        // (`_gxtNamespaceIn`), as Glimmer's element builder creates elements
         // in the namespace of their parent. Its root is the block of the
         // components it renders in no other block (manager.ts
         // `gxtRenderInBlock`): destroying the render destroys them.
@@ -14060,7 +14083,7 @@ function _gxtTemplateFactory(
           const prevRootContext = _gxtRootContext;
           const prevNamespace = _gxtNamespace;
           _gxtRootContext = renderRoot;
-          _gxtNamespace = _gxtRootNamespace(parentElement);
+          _gxtNamespace = _gxtNamespaceIn(parentElement);
           // The root is the node the render's template renders in.
           gxtSetParentContext(renderRoot as any);
           try {
