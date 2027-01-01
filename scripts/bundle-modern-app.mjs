@@ -298,6 +298,8 @@ function bootCheck(variant) {
       join(DIST_ROOT, tagOf(variant)),
       '--flavor',
       flavor,
+      // The compat backend: see boot-check.mjs.
+      ...(variant === 'gxt' ? ['--compat'] : []),
       '--json',
       out,
     ],

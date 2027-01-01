@@ -4,10 +4,12 @@
 // Playwright (Chromium; `--browser firefox | webkit` or GXT_BROWSER for another) and
 // asserts render, a tracked update, the tracked collection, the custom modifier,
 // URL sanitization of a bound attribute, LinkTo navigation across both routes,
-// and that the app's decorators need no `dt7948` global.
+// and that the app's decorators need no `dt7948` global. The loose app also
+// renders SVG: in an `<svg>` of a template and into an SVG element of the page
+// (`--compat`, for a build on the compat backend, reads the first only).
 //
 //   node smoke-tests/modern-app/boot-check.mjs <distDir> [--json out.json] [--flavor strict|loose|lists|mount]
-//     [--browser chromium|firefox|webkit]
+//     [--browser chromium|firefox|webkit] [--compat]
 //   node smoke-tests/modern-app/boot-check.mjs --url <running app URL> [--json out.json]
 //     (--url: check an already-served app, e.g. a vite dev server, instead of
 //     static-serving a build)
@@ -36,6 +38,7 @@ const argOf = (name) => {
 const jsonOut = argOf('--json');
 const appUrl = argOf('--url');
 const flavor = argOf('--flavor') ?? 'strict';
+const compat = process.argv.includes('--compat');
 const browserKind = browserName(argOf('--browser'));
 if (!['strict', 'loose', 'lists', 'mount'].includes(flavor)) {
   console.error(`[boot-check] unknown --flavor ${flavor}; expected strict | loose | lists | mount`);
@@ -238,6 +241,26 @@ try {
       `li=${await count('[data-test-items] li')}`
     );
     await waitText('if: conditional block', '[data-test-item-count]', '1 items');
+    if (flavor === 'loose') {
+      // The loose app has an `<svg>` in a template and renders a `<rect>` into
+      // an SVG element of the page (components/chart.js). With `--compat` the
+      // `<rect>` is not read: on the compat backend gxt creates the elements
+      // of an `{{#in-element}}` block with the dom api of the place the block
+      // is written in, so that `<rect>` is an HTML element there.
+      const selectors = ['[data-test-chart]', '[data-test-chart] circle'];
+      if (!compat) selectors.push('#legend > [data-test-legend]');
+      const namespaces = await page.evaluate(
+        (list) => list.map((selector) => document.querySelector(selector)?.namespaceURI ?? null),
+        selectors
+      );
+      record(
+        compat
+          ? 'render: SVG elements in an <svg> of a template'
+          : 'render: SVG elements, in an <svg> of a template and in an {{#in-element}} into an SVG element of the page',
+        namespaces.every((namespace) => namespace === 'http://www.w3.org/2000/svg'),
+        `namespaces: ${JSON.stringify(namespaces)}`
+      );
+    }
 
     await page.click('[data-test-increment]');
     await waitText('update: {{on}} click -> @tracked', '[data-test-count]', 'Count: 1 (x2 = 2)');
