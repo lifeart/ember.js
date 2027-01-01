@@ -13715,6 +13715,17 @@ function _gxtTemplateFactory(
           return finalResult;
         }
 
+        // The nodes of a component definition rendered with `args`, as
+        // `_gxtRenderComponentDefinition` renders it, its result through
+        // `itemToNode`.
+        const renderComponentNodes = (definition: object, args: object): Node[] => {
+          const _compRes: any = _gxtRenderComponentDefinition(definition, args);
+          const _compNode =
+            _compRes instanceof Node ? _compRes : _compRes ? itemToNode(_compRes, depth + 1) : null;
+          if (_compNode === null) return [];
+          return _compNode.nodeType === 11 ? Array.from(_compNode.childNodes) : [_compNode];
+        };
+
         // A curried component renders in a region of its own between two
         // markers (a component definition called with arguments,
         // `isComponentInvocation`, renders as dynamic content below instead).
@@ -13787,23 +13798,33 @@ function _gxtTemplateFactory(
               // A value that is not a component: its text, HTML or node.
               if (_gxtShowCurriedRegionContent(curriedRenderInfo, newFinal)) return;
 
+              const isCurried = Boolean(newFinal && newFinal.__isCurriedComponent);
+              // A component definition that is not curried (a component class,
+              // a template-only component): the region renders it as the
+              // component of that value, as Glimmer's dynamic content does.
+              const isDefinition =
+                !isCurried && typeof newFinal !== 'string' && _gxtIsComponentDefinition(newFinal);
               if (
-                newFinal &&
-                newFinal.__isCurriedComponent &&
+                (isCurried || isDefinition) &&
                 _curriedRegionCurrent(curriedRenderInfo, newFinal)
               ) {
                 return;
               }
 
-              // The region shows no curried value until the next one renders
+              // The region shows no component value until the next one renders
               // (also when destroying the replaced one throws).
               curriedRenderInfo.lastCurried = undefined;
               _gxtReleaseComponentSite(
                 curriedRenderInfo.site,
                 _removeNodesBetween(parent, startMarker, endMarker)
               );
-              const isCurried = Boolean(newFinal && newFinal.__isCurriedComponent);
-              if (
+              if (isDefinition) {
+                const nodes = _gxtRenderInSite(curriedRenderInfo.site, (args) =>
+                  renderComponentNodes(newFinal, args)
+                );
+                for (const node of nodes) parent.insertBefore(node, endMarker);
+                curriedRenderInfo.lastCurried = newFinal;
+              } else if (
                 (isCurried || (newFinal && typeof newFinal === 'string')) &&
                 managers.component.canHandle(newFinal)
               ) {
@@ -13822,16 +13843,8 @@ function _gxtTemplateFactory(
 
         // The dynamic content of the binding (`_gxtDynamicContent`): it shows
         // the value of the evaluation above and subscribes to the cells that
-        // evaluation read. A component definition renders as
-        // `_gxtRenderComponentDefinition` renders it, its result through
-        // `itemToNode`.
-        const renderComponentNodes = (definition: object, args: object): Node[] => {
-          const _compRes: any = _gxtRenderComponentDefinition(definition, args);
-          const _compNode =
-            _compRes instanceof Node ? _compRes : _compRes ? itemToNode(_compRes, depth + 1) : null;
-          if (_compNode === null) return [];
-          return _compNode.nodeType === 11 ? Array.from(_compNode.childNodes) : [_compNode];
-        };
+        // evaluation read. A component definition renders through
+        // `renderComponentNodes`.
         const dynamicContent = (): DocumentFragment => {
           const { fragment } = _gxtDynamicContent(item, {
             owner: _gxtTemplateOwner(),

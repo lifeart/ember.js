@@ -385,6 +385,53 @@ moduleFor(
       this.assert.strictEqual(content(element), `<p>${two}</p>[${two}]`, 'curried again');
     }
 
+    async ['@test a curried component at the top of a template that other values replace']() {
+      let Hello = this.hello();
+      let Plain = this.plain();
+      let state = trackedObject({ text: 'one ', curried: true, other: Plain as unknown });
+      let Child = setComponentTemplate(
+        precompileTemplate('{{@value}}', { strictMode: true }),
+        templateOnly()
+      );
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<Child @value={{if state.curried (component Hello text=state.text) state.other}} />',
+          { strictMode: true, scope: () => ({ state, Child, Hello }) }
+        ),
+        templateOnly()
+      );
+
+      let element = this.render(Root);
+      this.assert.strictEqual(content(element), '<b>one hello</b>', 'curried');
+      this.assert.deepEqual(this.log, ['hello created']);
+
+      await this.change(() => (state.text = 'two '));
+      this.assert.strictEqual(content(element), '<b>two hello</b>', 'its argument');
+      this.assert.strictEqual(this.log.length, 1, 'the component stays');
+
+      await this.change(() => (state.curried = false));
+      this.assert.strictEqual(content(element), '<i>plain</i>', 'a template-only component');
+      this.assert.deepEqual(this.log, ['hello created', 'hello destroyed'], 'destroyed');
+
+      await this.change(() => (state.other = Hello));
+      this.assert.strictEqual(content(element), '<b>hello</b>', 'a component class');
+      this.assert.deepEqual(this.log, ['hello created', 'hello destroyed', 'hello created']);
+
+      await this.change(() => (state.other = 'some <text>'));
+      this.assert.strictEqual(content(element), 'some &lt;text&gt;', 'text');
+      this.assert.deepEqual(this.log.slice(3), ['hello destroyed'], 'the class is destroyed');
+
+      await this.change(() => (state.other = null));
+      this.assert.strictEqual(content(element), '', 'nothing');
+
+      await this.change(() => (state.other = Plain));
+      this.assert.strictEqual(content(element), '<i>plain</i>', 'the template-only one again');
+
+      await this.change(() => (state.curried = true));
+      this.assert.strictEqual(content(element), '<b>two hello</b>', 'curried again');
+      this.assert.deepEqual(this.log.slice(4), ['hello created'], 'created again');
+    }
+
     async ['@test as the value of an attribute a template-only component is text']() {
       let Plain = this.plain();
       let state = trackedObject<State>({ value: Plain, open: true });
