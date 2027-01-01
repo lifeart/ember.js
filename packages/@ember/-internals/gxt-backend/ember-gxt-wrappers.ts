@@ -932,6 +932,28 @@ function createEmberMaybeHelper(original: Function) {
     // curried helper. (Called as a plain function helper below, it would take
     // the first positional argument's value for the list of them.)
     if (typeof nameOrFn === 'function' && (nameOrFn as any).__isEmberCurriedHelper === true) {
+      // A curried helper whose manager makes it an instance, called in a
+      // render scope: the call has an instance of its own in the scope's
+      // table, as the call of the definition has (`managedHelperValue`),
+      // created with the scope's render and destroyed with the scope, and
+      // kept while the curried definition is the same. Its arguments are the
+      // curried ones of the value called now, and the call's after them: the
+      // value an evaluation of the `(helper …)` expression makes again
+      // computes the same instance. (The curried function's own instance,
+      // below, is one no scope destroys.)
+      const from = (nameOrFn as any).__gxtCurriedHelper;
+      const callScope: object | null =
+        siteCtx ?? (ctx !== null && typeof ctx === 'object' ? ctx : null);
+      if (from !== undefined && callScope !== null) {
+        return managedHelperValue(
+          helperSiteInstancesFor(callScope),
+          siteCtx !== null ? siteId : definitionKey(from.definition),
+          from.definition,
+          from.delegate,
+          [...from.positional, ...unwrapArgs(Array.isArray(args) ? args : [])],
+          { ...from.named, ...unwrapHash(hash) }
+        );
+      }
       return (nameOrFn as any)(Array.isArray(args) ? args : [], callNamedArgs(hash));
     }
 

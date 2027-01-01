@@ -30,7 +30,8 @@ import {
   tagMayNameComponent,
   isTemplateOnlySelf,
   sameArgValue,
-  sameCurriedHelper,
+  sameCurriedHelperDefinition,
+  adoptCurriedHelper,
 } from './utils';
 import { getDebuggerCallback } from '@glimmer/runtime/lib/debugger-callback';
 import {
@@ -3635,6 +3636,9 @@ function _gxtHasManagerIn(managers: WeakMap<object, unknown> | undefined, value:
 interface _GxtContentHelper {
   // The block the binding was created in (manager.ts `gxtCurrentBlock`).
   block: object | null;
+  // The render context the binding is owned by, when it has one: the
+  // template's or the block's, which gxt destroys with what it rendered.
+  scope: object | null;
   // The helper value `instance` was created for.
   value: unknown;
   instance: GxtHelperInstance | null;
@@ -3644,9 +3648,10 @@ interface _GxtContentHelper {
   registered: boolean;
 }
 
-function _gxtContentHelper(): _GxtContentHelper {
+function _gxtContentHelper(scope: unknown = null): _GxtContentHelper {
   return {
     block: gxtCurrentBlock(),
+    scope: scope !== null && typeof scope === 'object' ? scope : null,
     value: undefined,
     instance: null,
     used: false,
@@ -3666,15 +3671,17 @@ function _gxtReleaseContentHelper(helper: _GxtContentHelper): void {
 // an invocation cannot own.
 const _GXT_NOT_OWNED = Symbol('not an owned helper');
 
-// Whether the helper value `value` is `shown`, the one the binding's instance
-// was created for: the same value, or a curried helper equal to it (utils.ts
-// `sameCurriedHelper`). A `(helper …)` expression makes a curried function
-// each time its binding is evaluated, which is after every change of what the
-// helper read. Glimmer's reference to the curried value changes only with the
-// definition or a curried argument, and the helper created for it lives until
-// then.
+// Whether the binding's instance, created for the helper value `shown`, is
+// the one of the helper value `value`: the same value, or a curried helper of
+// the same definition (utils.ts `sameCurriedHelperDefinition`). A `(helper …)`
+// expression makes a curried function each time its binding is evaluated,
+// which is after every change of what the helper read. Glimmer's reference to
+// the curried value changes only with the definition, its curried arguments
+// are references, and the helper created for it lives until then: the
+// instance stays while the definition does, and reads the arguments of the
+// value it is given now.
 function _gxtSameHelperValue(shown: unknown, value: unknown): boolean {
-  return shown === value || sameCurriedHelper(shown, value);
+  return shown === value || sameCurriedHelperDefinition(shown, value);
 }
 
 // The value of `fn` through the binding's instance of it, created when the
@@ -3682,7 +3689,9 @@ function _gxtSameHelperValue(shown: unknown, value: unknown): boolean {
 // a delegate, or a curried helper of one (manager.ts `__gxtHelperInstance`).
 function _gxtOwnedHelperValue(fn: any, helper: _GxtContentHelper): unknown {
   let instance = _gxtSameHelperValue(helper.value, fn) ? helper.instance : null;
-  if (instance === null) {
+  if (instance !== null) {
+    adoptCurriedHelper(helper.value, fn);
+  } else {
     let create: ((...args: never[]) => GxtHelperInstance) | null = null;
     if (typeof fn.__gxtHelperInstance === 'function') {
       create = fn.__gxtHelperInstance;
@@ -3695,9 +3704,16 @@ function _gxtOwnedHelperValue(fn: any, helper: _GxtContentHelper): unknown {
     instance = create();
     helper.instance = instance;
     helper.value = fn;
-    if (!helper.registered && helper.block !== null) {
+    if (!helper.registered && (helper.block !== null || helper.scope !== null)) {
       helper.registered = true;
-      _gxtRegisterDestructor(helper.block, () => _gxtReleaseContentHelper(helper));
+      const release = () => _gxtReleaseContentHelper(helper);
+      if (helper.block !== null) _gxtRegisterDestructor(helper.block, release);
+      // The binding's render context too: a build-time template's content is
+      // in no block of the component manager, and its context is what gxt
+      // destroys with the render.
+      if (helper.scope !== null && helper.scope !== helper.block) {
+        _gxtRegisterDestructor(helper.scope, release);
+      }
     }
   }
   helper.used = true;
@@ -4093,7 +4109,7 @@ function _gxtContentChild(
   const read = _gxtEvaluateOncePerCreation(getter, thisPath);
   const outer = _gxtGetTracker();
   const cells = new Set<any>();
-  const helper = _gxtContentHelper();
+  const helper = _gxtContentHelper(owner);
   _gxtSetTracker(cells);
   let value: unknown;
   try {

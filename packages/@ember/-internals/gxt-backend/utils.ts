@@ -836,13 +836,17 @@ function isCurriedModifierValue(value: unknown): value is CurriedModifierValue {
 /**
  * Whether two curried helpers (`(helper …)`) are the same curried value: both
  * hold a helper instance of the same definition, through the same manager
- * delegate, curried with the same arguments (manager.ts `_curryDelegateHelper`
- * records them as `__gxtCurriedHelper`).
+ * delegate, and their curried arguments have the same values now (manager.ts
+ * `_curryDelegateHelper` records them as `__gxtCurriedHelper`, which reads the
+ * arguments when it is read).
  *
  * Glimmer's curry reference returns the same curried value while the
- * definition and the curried arguments stay the same. The compat compiler
- * re-evaluates the `(helper …)` call on every read, which curries a new
- * function each time.
+ * definition stays the same, and its curried arguments are references. The
+ * compat compiler re-evaluates the `(helper …)` call on every read, which
+ * curries a new function each time: after a change of a curried argument the
+ * function made before and the one made now read the same values, and are the
+ * same curried value; the functions of two expressions that curry different
+ * values are not.
  */
 export function sameCurriedHelper(a: unknown, b: unknown): boolean {
   if (typeof a !== 'function' || typeof b !== 'function') return false;
@@ -877,6 +881,31 @@ export function sameArgValue(a: unknown, b: unknown): boolean {
 }
 
 /**
+ * Whether two curried helpers (`(helper …)`) curry the same definition, each
+ * with a helper instance of its own (`__gxtCurriedHelper`). An invocation
+ * keeps its helper instance for them: the second is the first made again by
+ * an evaluation of its expression, or the value of another expression for the
+ * same helper, and the instance takes its arguments (`adoptCurriedHelper`).
+ */
+export function sameCurriedHelperDefinition(a: unknown, b: unknown): boolean {
+  if (typeof a !== 'function' || typeof b !== 'function') return false;
+  const from = (a as any).__gxtCurriedHelper;
+  const other = (b as any).__gxtCurriedHelper;
+  return from !== undefined && other !== undefined && from.definition === other.definition;
+}
+
+/**
+ * Gives the curried helper `kept` the curried arguments of `next`, a curried
+ * helper of the same definition that a later evaluation made: what holds
+ * `kept` reads the arguments as the expression passes them now.
+ */
+export function adoptCurriedHelper(kept: unknown, next: unknown): void {
+  if (typeof kept === 'function' && kept !== next) {
+    (kept as { __gxtAdoptCurried?: (next: unknown) => void }).__gxtAdoptCurried?.(next);
+  }
+}
+
+/**
  * The value a reference holds after reading `next` when it held `prev`: `prev`
  * when both are values of one call site that stand for the same thing (two
  * `(fn …)` values binding the same callback, two curried modifiers of the
@@ -885,7 +914,10 @@ export function sameArgValue(a: unknown, b: unknown): boolean {
  */
 export function keepArgValue(prev: unknown, next: unknown): unknown {
   if (prev === next) return next;
-  if (sameCurriedHelper(prev, next)) return prev;
+  if (sameCurriedHelper(prev, next)) {
+    adoptCurriedHelper(prev, next);
+    return prev;
+  }
   if (isFnHelperValue(prev) && isFnHelperValue(next)) {
     if (!sameFnCallback(prev[FN_HELPER_TARGET], next[FN_HELPER_TARGET])) return next;
     prev[FN_HELPER_CALL] = next[FN_HELPER_CALL];

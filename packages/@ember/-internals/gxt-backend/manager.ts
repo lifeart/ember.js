@@ -8539,9 +8539,15 @@ function _assertHelperDelegateCapabilities(delegate: any): void {
 // created by the first call, and each call of the curried function updates its
 // args object in place before `getValue`, so the helper instance stays stable
 // (its tracked state re-renders, `getValue` counts are per instance). An
-// invocation that owns its helper (a content binding) creates its own instance
-// instead (`__gxtHelperInstance`). `createHelper` and `getValue` run in a
+// invocation that owns its helper (a content binding, a call in a render
+// scope) creates its own instance instead (`__gxtHelperInstance`, the
+// `__gxtCurriedHelper` record). `createHelper` and `getValue` run in a
 // backtracking frame.
+//
+// The curried arguments are references, as Glimmer's are: they are read when
+// the helper is invoked and each time its value is read, not kept as the
+// values they had when the expression was evaluated. A change of one computes
+// the helper again; it does not make another curried value.
 //
 // It is also what invoking the definition answers (`helper.handle`), and the
 // caller calls it. The curried function holds the helper instance: a caller
@@ -8549,19 +8555,23 @@ function _assertHelperDelegateCapabilities(delegate: any): void {
 // again, or it gets a new instance for every evaluation. gxt's content binding
 // keeps it (compile.ts `classifyContent`), by its `__gxtCurriedHelper`.
 function _curryDelegateHelper(delegate: any, definition: any, params: any, hash: any): any {
-  const curriedPositionals = _helperPositionalArgs(params);
-  const curriedNamed = _helperNamedArgs(hash);
+  // The curried arguments as the expression passed them (values and getters):
+  // those of this evaluation, or of a later one of the same curried value
+  // (`__gxtAdoptCurried`).
+  let source = { params, hash };
+  const positionalNow = (): any[] => _helperPositionalArgs(source.params);
+  const namedNow = (): Record<string, any> => _helperNamedArgs(source.hash);
   const reactiveArgs: { positional: any[]; named: Record<string, any> } = {
-    positional: [...curriedPositionals],
-    named: { ...curriedNamed },
+    positional: positionalNow(),
+    named: namedNow(),
   };
   // The helper instance the calls of the curried value read, created by the
   // first call (Glimmer creates a helper when it is invoked).
   let bucket: any;
   let created = false;
   const curried = function __emberCurriedHelper(additionalParams?: any[], additionalHash?: any) {
-    const newPositional = [...curriedPositionals, ..._helperPositionalArgs(additionalParams)];
-    const newNamed = { ...curriedNamed, ..._helperNamedArgs(additionalHash) };
+    const newPositional = [...positionalNow(), ..._helperPositionalArgs(additionalParams)];
+    const newNamed = { ...namedNow(), ..._helperNamedArgs(additionalHash) };
     reactiveArgs.positional = newPositional;
     reactiveArgs.named = newNamed;
     beginBacktrackingFrame();
@@ -8576,33 +8586,43 @@ function _curryDelegateHelper(delegate: any, definition: any, params: any, hash:
     }
   };
   (curried as any).__isEmberCurriedHelper = true;
-  // What was curried: two curried functions of the same definition with the
-  // same arguments are the same curried value (utils.ts `sameCurriedHelper`).
+  // What was curried: two curried functions of the same definition whose
+  // arguments have the same values now are the same curried value (utils.ts
+  // `sameCurriedHelper`).
   const curriedFrom: GxtCurriedHelper = {
     delegate,
     definition,
-    positional: curriedPositionals,
-    named: curriedNamed,
+    get positional() {
+      return positionalNow();
+    },
+    get named() {
+      return namedNow();
+    },
   };
   (curried as any).__gxtCurriedHelper = curriedFrom;
+  (curried as any).__gxtCurriedSource = () => source;
+  (curried as any).__gxtAdoptCurried = (next: any) => {
+    const from = typeof next?.__gxtCurriedSource === 'function' ? next.__gxtCurriedSource() : null;
+    if (from !== null) source = from;
+  };
   // A helper instance with the curried arguments (and `positional` / `named`
   // after them) for an invocation that owns it.
   (curried as any).__gxtHelperInstance = (positional: any[] = [], named: object = {}) =>
-    _gxtCreateHelperInstance(delegate, definition, {
-      positional: [...curriedPositionals, ...positional],
-      named: { ...curriedNamed, ...named },
-    });
+    _gxtCreateHelperInstance(delegate, definition, () => ({
+      positional: [...positionalNow(), ...positional],
+      named: { ...namedNow(), ...named },
+    }));
   return curried;
 }
 
 // What a curried helper with a helper instance of its own was curried from
 // (`_curryDelegateHelper`): the manager delegate, the definition and the
-// curried arguments' values.
+// values the curried arguments have when they are read.
 export interface GxtCurriedHelper {
-  delegate: unknown;
-  definition: unknown;
-  positional: unknown[];
-  named: Record<string, unknown>;
+  readonly delegate: unknown;
+  readonly definition: unknown;
+  readonly positional: unknown[];
+  readonly named: Record<string, unknown>;
 }
 
 /**
@@ -8616,14 +8636,17 @@ export interface GxtHelperInstance {
   destroy(): void;
 }
 
-// Creates the helper of `definition` through its delegate, with `args`. Its
+// Creates the helper of `definition` through its delegate, with the arguments
+// `readArgs` gives, which are read again each time the helper's value is: the
+// delegate is told of the ones that changed (helper-manager.ts). Its
 // destroyable is also destroyed at test teardown, as the helpers `$_maybeHelper`
 // creates, if its invocation did not destroy it before.
 function _gxtCreateHelperInstance(
   delegate: any,
   definition: any,
-  args: { positional: any[]; named: Record<string, any> }
+  readArgs: () => { positional: any[]; named: Record<string, any> }
 ): GxtHelperInstance {
+  const args = readArgs();
   let bucket: any;
   beginBacktrackingFrame();
   try {
@@ -8636,8 +8659,16 @@ function _gxtCreateHelperInstance(
       ? delegate.getDestroyable(bucket)
       : null;
   if (destroyable) getGxtRenderer()?.compilePipeline.pushHelperInstance?.(destroyable);
+  let created = true;
   return {
     value() {
+      if (created) {
+        created = false;
+      } else {
+        const now = readArgs();
+        args.positional = now.positional;
+        args.named = now.named;
+      }
       beginBacktrackingFrame();
       try {
         return delegate.getValue(bucket);
