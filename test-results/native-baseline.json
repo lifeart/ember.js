@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-01T09:01:44.340Z",
-    "gxtVersion": "0.0.103",
-    "emberCommit": "0b491c6",
-    "totalTests": 11356,
-    "totalModules": 1111,
+    "capturedAt": "2027-01-01T13:38:02.788Z",
+    "gxtVersion": "0.0.104",
+    "emberCommit": "c986532",
+    "totalTests": 11379,
+    "totalModules": 1114,
     "quarantinedTests": 0,
-    "totalAssertions": 63313,
-    "totalAssertionsPassing": 63313
+    "totalAssertions": 63498,
+    "totalAssertionsPassing": 63498
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -1271,6 +1271,20 @@
       "passing": 4,
       "assertionsTotal": 30,
       "assertionsPassing": 30,
+      "failingTests": []
+    },
+    "Content: a component as the value of a mustache": {
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 125,
+      "assertionsPassing": 125,
+      "failingTests": []
+    },
+    "Content: what a template reads after a component that is replaced": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
       "failingTests": []
     },
     "Controller Injections": {
@@ -2600,22 +2614,18 @@
       "failingTests": []
     },
     "GXT {{#in-element}}: the block of a <template> compiled at build time": {
-      "total": 5,
-      "passing": 5,
-      "assertionsTotal": 23,
-      "assertionsPassing": 23,
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 34,
+      "assertionsPassing": 34,
       "failingTests": []
     },
     "GXT {{#in-element}}: what the block renders at its top": {
       "total": 24,
       "passing": 24,
-      "assertionsTotal": 88,
-      "assertionsPassing": 88,
-      "failingTests": [],
-      "skippedTests": [
-        " two blocks with insertBefore=null in one destination",
-        " two components that render their blocks in one destination"
-      ]
+      "assertionsTotal": 95,
+      "assertionsPassing": 95,
+      "failingTests": []
     },
     "GXT {{debugger}}": {
       "total": 2,
@@ -2922,6 +2932,13 @@
       "passing": 16,
       "assertionsTotal": 62,
       "assertionsPassing": 62,
+      "failingTests": []
+    },
+    "Integration | <template> | a component as the value of a mustache": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 34,
+      "assertionsPassing": 34,
       "failingTests": []
     },
     "Integration | <template> | bound attributes": {

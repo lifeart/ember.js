@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-01T09:01:51.692Z",
-    "gxtVersion": "0.0.103",
-    "emberCommit": "0b491c6",
-    "totalTests": 15610,
-    "totalModules": 1482,
+    "capturedAt": "2027-01-01T13:38:09.082Z",
+    "gxtVersion": "0.0.104",
+    "emberCommit": "c986532",
+    "totalTests": 15633,
+    "totalModules": 1485,
     "quarantinedTests": 0,
-    "totalAssertions": 92065,
-    "totalAssertionsPassing": 91868
+    "totalAssertions": 92237,
+    "totalAssertionsPassing": 92040
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -1560,6 +1560,20 @@
       "assertionsPassing": 30,
       "failingTests": []
     },
+    "Content: a component as the value of a mustache": {
+      "total": 14,
+      "passing": 14,
+      "assertionsTotal": 125,
+      "assertionsPassing": 125,
+      "failingTests": []
+    },
+    "Content: what a template reads after a component that is replaced": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 8,
+      "assertionsPassing": 8,
+      "failingTests": []
+    },
     "Controller Injections": {
       "total": 2,
       "passing": 2,
@@ -2911,11 +2925,14 @@
       "failingTests": []
     },
     "GXT {{#in-element}}: the block of a <template> compiled at build time": {
-      "total": 5,
-      "passing": 5,
-      "assertionsTotal": 23,
-      "assertionsPassing": 23,
-      "failingTests": []
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 28,
+      "assertionsPassing": 28,
+      "failingTests": [],
+      "skippedTests": [
+        " an open {{#if}} follows the block to a new destination"
+      ]
     },
     "GXT {{#in-element}}: the namespace of the destination": {
       "total": 9,
@@ -3271,6 +3288,13 @@
       "passing": 16,
       "assertionsTotal": 62,
       "assertionsPassing": 62,
+      "failingTests": []
+    },
+    "Integration | <template> | a component as the value of a mustache": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 34,
+      "assertionsPassing": 34,
       "failingTests": []
     },
     "Integration | <template> | bound attributes": {
