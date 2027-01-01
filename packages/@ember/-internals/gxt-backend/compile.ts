@@ -7588,6 +7588,36 @@ function patchGlobalEachSync() {
       };
     }
 
+    // The namespace (`<svg>`, MathML) the list renders in (`_gxtNamespace`). A
+    // row, or the inverse block, that renders later (an item is added, the
+    // list becomes empty), outside of the render that created the list, is
+    // created in that namespace too, as a branch of an `{{#if}}` is.
+    const _namespaceOfEach = _gxtNamespace;
+    if (_namespaceOfEach !== undefined) {
+      const rowFn = fn;
+      fn = function rowInNamespace(item: any, index: any, ctx0: any) {
+        const prevNamespace = _gxtNamespace;
+        _gxtNamespace = _namespaceOfEach;
+        try {
+          return rowFn(item, index, ctx0);
+        } finally {
+          _gxtNamespace = prevNamespace;
+        }
+      };
+      if (typeof inverseFn === 'function') {
+        const emptyFn = inverseFn;
+        inverseFn = function inverseInNamespace(ctx0: any) {
+          const prevNamespace = _gxtNamespace;
+          _gxtNamespace = _namespaceOfEach;
+          try {
+            return emptyFn(ctx0);
+          } finally {
+            _gxtNamespace = prevNamespace;
+          }
+        };
+      }
+    }
+
     // Wrap items cell/getter to normalize collection values.
     // CRITICAL: $_eachSync expects a Cell/MergedCell (with .id and .value),
     // NOT a plain getter function. Wrap in the module-local `gxtFormula`

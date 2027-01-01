@@ -176,6 +176,28 @@ moduleFor(
       assert.deepEqual(elements(first), ['g:html', 'a:html'], 'in the HTML element again');
     }
 
+    async ['@test what a block in an <svg> renders later is SVG too'](assert: QUnit['assert']) {
+      let destination = this.foreign(SVG, 'svg');
+      let state = trackedObject({ show: false, items: [1] });
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '{{#in-element destination}}<g>{{#if state.show}}<rect />{{/if}}{{#each state.items key="@index"}}<circle />{{/each}}</g>{{/in-element}}',
+          { strictMode: true, scope: () => ({ destination, state }) }
+        ),
+        templateOnly()
+      );
+
+      this.renderInto(Root, this.html());
+      assert.deepEqual(elements(destination), ['g:svg', 'circle:svg']);
+
+      run(() => {
+        state.show = true;
+        state.items = [1, 2];
+      });
+      await renderSettled();
+      assert.deepEqual(elements(destination), ['g:svg', 'rect:svg', 'circle:svg', 'circle:svg']);
+    }
+
     // Glimmer refuses an element that ends foreign content in the HTML parser
     // ("Cannot create a div inside an SVG context"). What is stated here is
     // the least of it: no HTML `<div>` becomes a child of the `<svg>`.
@@ -266,6 +288,35 @@ moduleFor(
         'circle:svg',
         'math:mathml',
         'mrow:mathml',
+      ]);
+    }
+
+    async ['@test what a template renders later in its <svg> is SVG too'](assert: QUnit['assert']) {
+      let state = trackedObject({ show: false, items: [1] });
+      let Circle = setComponentTemplate(precompileTemplate('<circle r="1" />'), templateOnly());
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<svg>{{#if state.show}}<rect /><Circle />{{/if}}{{#each state.items key="@index"}}<path />{{/each}}</svg>',
+          { strictMode: true, scope: () => ({ state, Circle }) }
+        ),
+        templateOnly()
+      );
+      let target = this.html();
+
+      this.renderInto(Root, target);
+      assert.deepEqual(elements(target), ['svg:svg', 'path:svg']);
+
+      run(() => {
+        state.show = true;
+        state.items = [1, 2];
+      });
+      await renderSettled();
+      assert.deepEqual(elements(target), [
+        'svg:svg',
+        'rect:svg',
+        'circle:svg',
+        'path:svg',
+        'path:svg',
       ]);
     }
   }
