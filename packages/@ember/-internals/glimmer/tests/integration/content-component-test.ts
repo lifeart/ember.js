@@ -813,3 +813,77 @@ moduleFor(
     }
   }
 );
+
+// A property of an element (`title`) whose value is a class or another
+// function gets the string of the value, as the element makes it; an attribute
+// the element has no property for (`data-value`) is left out, and in a quoted
+// value with other parts it is the string. No component is created and no
+// function is called.
+
+moduleFor(
+  'Attributes: a function as the value of an attribute or a property',
+  class extends ContentComponentTestCase {
+    async ['@test a component class']() {
+      let state = this.state();
+      let Hello = state.value;
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<p title={{state.value}} data-value={{state.value}} data-text="{{state.value}}!"></p>',
+          { strictMode: true, scope: () => ({ state }) }
+        ),
+        templateOnly()
+      );
+
+      let p = this.render(Root).querySelector('p')!;
+      this.assert.strictEqual(p.getAttribute('title'), String(Hello), 'the property');
+      this.assert.strictEqual(p.getAttribute('data-value'), null, 'no attribute');
+      this.assert.strictEqual(p.getAttribute('data-text'), `${String(Hello)}!`, 'in a string');
+      this.assert.deepEqual(this.log, [], 'no component is created');
+
+      await this.change(() => (state.value = 'some text'));
+      this.assert.strictEqual(p.getAttribute('title'), 'some text', 'text');
+      this.assert.strictEqual(p.getAttribute('data-value'), 'some text', 'the attribute is text');
+      this.assert.strictEqual(p.getAttribute('data-text'), 'some text!', 'text in a string');
+
+      await this.change(() => (state.value = Hello));
+      this.assert.strictEqual(p.getAttribute('title'), String(Hello), 'the class again');
+      this.assert.strictEqual(p.getAttribute('data-value'), null, 'no attribute again');
+      this.assert.strictEqual(
+        p.getAttribute('data-text'),
+        `${String(Hello)}!`,
+        'in a string again'
+      );
+    }
+
+    async ['@test a function']() {
+      let calls = 0;
+      let shout = () => {
+        calls++;
+        return 'called';
+      };
+      let named = function named() {
+        calls++;
+        return 'called';
+      };
+      let state = trackedObject<State>({ value: shout, open: true });
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '<p title={{state.value}} data-value={{state.value}} data-text="{{state.value}}!"></p>',
+          { strictMode: true, scope: () => ({ state }) }
+        ),
+        templateOnly()
+      );
+
+      let p = this.render(Root).querySelector('p')!;
+      this.assert.strictEqual(p.getAttribute('title'), String(shout), 'an arrow function');
+      this.assert.strictEqual(p.getAttribute('data-value'), null, 'no attribute');
+      this.assert.strictEqual(p.getAttribute('data-text'), `${String(shout)}!`, 'in a string');
+
+      await this.change(() => (state.value = named));
+      this.assert.strictEqual(p.getAttribute('title'), String(named), 'a function');
+      this.assert.strictEqual(p.getAttribute('data-value'), null, 'no attribute');
+      this.assert.strictEqual(p.getAttribute('data-text'), `${String(named)}!`, 'in a string');
+      this.assert.strictEqual(calls, 0, 'neither is called');
+    }
+  }
+);
