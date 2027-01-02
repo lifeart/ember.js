@@ -19,7 +19,6 @@ import type { AstTransform } from '@lifeart/gxt/runtime-compiler';
 // (runtime-compiler-install.ts); a precompiled app ships none.
 import { gxtRuntimeCompiler } from './runtime-compiler-seam';
 import { getGxtRenderer, installCompilePipelinePart } from './gxt-bridge';
-import { gxtExplicitThisTransform, gxtTemplateLocals } from './ast-transforms';
 
 /**
  * The scope of the implicit form, `template(source, { eval })`: every free
@@ -32,7 +31,7 @@ function _extractScopeFromEval(
   evalFn: (v: string) => unknown
 ): Record<string, unknown> | undefined {
   const scope: Record<string, unknown> = {};
-  for (const name of gxtTemplateLocals(parseGxtTemplate(templateString))) {
+  for (const name of gxtRuntimeCompiler().templateLocals(parseGxtTemplate(templateString))) {
     // A name that is not a plain JS identifier (`has-block`, `-in-element`,
     // a reserved word such as `if`) is not a variable of the caller's scope.
     if (gxtRuntimeCompiler().escapeBindingName(name) !== name) continue;
@@ -154,7 +153,7 @@ export function gxtTemplate(
       // Avoid clobbering an existing alias — extremely unlikely, but guard
       // against pathological user-supplied scopes.
       if (!Object.prototype.hasOwnProperty.call(scopeValues, explicitThisAlias)) {
-        plugins = { ast: [gxtExplicitThisTransform(explicitThisAlias)] };
+        plugins = { ast: [gxtRuntimeCompiler().explicitThisTransform(explicitThisAlias)] };
         scopeValues = { ...scopeValues, [explicitThisAlias]: scopeValues['this'] };
         delete (scopeValues as Record<string, unknown>)['this'];
       }

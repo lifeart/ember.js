@@ -45,7 +45,7 @@ import {
   type EachInEntry,
   type GxtArgLabels,
 } from './utils';
-import { GXT_ANGLE_BRACKET_KEY, GXT_HELPER_SITE_KEY } from './ast-transforms';
+import { GXT_ANGLE_BRACKET_KEY, GXT_HELPER_SITE_KEY } from './dialect-contract';
 import { recordArgSource } from './arg-sources';
 import {
   gxtDebugParent,

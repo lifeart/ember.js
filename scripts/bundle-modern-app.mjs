@@ -1349,9 +1349,11 @@ if (assertNativeFlag) {
 // compiler: no module of gxt's compiler (`plugins/compiler/*`, which the gxt
 // dist ships in its compiler chunk, `flags-*`, shared by the runtime-compiler
 // and the build-time compiler entries), no `@glimmer/syntax`,
-// `@handlebars/parser` or `simple-html-tokenizer` module, and not the compat
-// module that installs the runtime compiler. Judged on the shipped (minified)
-// bytes, attributed to their source modules by the bundle's sourcemap.
+// `@handlebars/parser` or `simple-html-tokenizer` module, not the compat
+// module that installs the runtime compiler, and none of what only a compile
+// runs and that module installs with it: the Ember dialect transforms and the
+// syntax checks of a template. Judged on the shipped (minified) bytes,
+// attributed to their source modules by the bundle's sourcemap.
 const RUNTIME_COMPILER_MODULES = [
   [/^gxt:dist\/(compile-|flags-|gxt\.runtime-compiler\.|gxt\.compiler\.)/, 'gxt template compiler'],
   [/(^|\/)plugins\/compiler\//, 'gxt template compiler'],
@@ -1359,6 +1361,8 @@ const RUNTIME_COMPILER_MODULES = [
   [/^npm:@handlebars\/parser\/|^packages\/@handlebars\/parser\//, '@handlebars/parser'],
   [/^npm:simple-html-tokenizer\//, 'simple-html-tokenizer'],
   [/gxt-backend\/runtime-compiler-install\.ts$/, 'installs the gxt runtime compiler'],
+  [/gxt-backend\/ast-transforms\.ts$/, 'Ember dialect transforms of the runtime compile'],
+  [/gxt-backend\/template-syntax\.ts$/, 'syntax checks of the runtime compile'],
 ];
 if (assertNoRuntimeCompilerFlag) {
   for (const r of results) {

@@ -258,21 +258,20 @@ import {
   GXT_RUNTIME_SYMBOLS,
 } from '@lifeart/gxt/runtime-scope';
 import { gxtRuntimeCompiler } from './runtime-compiler-seam';
-// The GXT Ember-dialect AST transforms live in ./ast-transforms.
-// `precompileTemplate` calls `buildGxtDialectTransforms` and annotates its
-// findings object with `GxtAssertFindings`; the `__gxtCommentLookup` resolver
-// reads the HTML-comment registry (owned there) via `lookupGxtComment`.
+// The GXT Ember-dialect AST transforms live in ./ast-transforms, which only
+// the runtime compiler's installer imports: `precompileTemplate` gets
+// `buildDialectTransforms` and the rest from the seam above, so a precompiled
+// app ships none of them. It annotates its findings object with
+// `GxtAssertFindings`. What the transforms write into a template and this
+// module reads back is in ./dialect-contract: the `__gxtCommentLookup` resolver
+// reads the HTML-comment registry via `lookupGxtComment`.
+import type { buildGxtDialectTransforms, GxtAssertFindings } from './ast-transforms';
 import {
-  buildGxtDialectTransforms,
-  buildGxtLexicalTransforms,
   GXT_SHADOWED_KEYWORD_ALIASES,
-  gxtTemplateLocals,
   lookupGxtComment,
   GXT_BLOCK_SCOPE_KEY,
   _GXT_ON_EXT_ALIAS,
-  type GxtAssertFindings,
-} from './ast-transforms';
-import { templateSyntaxError } from './template-syntax';
+} from './dialect-contract';
 
 // GXT's reactive tracker (setTracker/getTracker) is needed for {{unbound}}.
 
@@ -9746,7 +9745,7 @@ const _emberBuiltinHelpers: Record<string, any> = {
 //
 // The alias name uses a hyphen so it can never collide with a user-defined
 // modifier (Glimmer's Handlebars parser accepts hyphenated identifiers).
-// `_GXT_ON_EXT_ALIAS` (from ast-transforms.ts) is the shared contract string, so
+// `_GXT_ON_EXT_ALIAS` (from dialect-contract.ts) is the shared contract string, so
 // the `gxtOnModifierTransform` rewrite (see `buildGxtDialectTransforms`) and
 // this registration stay in sync.
 let _gxtOnExtAliasInstalled = false;
@@ -12888,7 +12887,9 @@ export function precompileTemplate(
       if (names.length > 0) {
         // A template that does not parse throws the parser's error here.
         const used = new Set(
-          gxtTemplateLocals(parseGxtTemplate(templateString), { includeHtmlElements: true })
+          gxtRuntimeCompiler().templateLocals(parseGxtTemplate(templateString), {
+            includeHtmlElements: true,
+          })
         );
         let mergedScope: Record<string, unknown> | undefined;
         for (const name of names) {
@@ -13054,9 +13055,9 @@ export function precompileTemplate(
     // like keywords, keywords the scope shadows) run before the user's AST
     // plugins, as the source rewrites they replace did.
     transforms: [
-      ...buildGxtLexicalTransforms(options?.scopeValues),
+      ...gxtRuntimeCompiler().buildLexicalTransforms(options?.scopeValues),
       ...userAstPlugins,
-      ...buildGxtDialectTransforms(
+      ...gxtRuntimeCompiler().buildDialectTransforms(
         _includeOnExtTransform,
         options?.scopeValues,
         _gxtDialectFindings,
@@ -13125,14 +13126,24 @@ export function precompileTemplate(
   }
   if (_gxtDialectFindings.duplicateName) {
     const { message, loc } = _gxtDialectFindings.duplicateName;
-    throw templateSyntaxError(message, templateString, options?.moduleName, loc);
+    throw gxtRuntimeCompiler().templateSyntaxError(
+      message,
+      templateString,
+      options?.moduleName,
+      loc
+    );
   }
   // A name that is not in scope (in a strict-mode template any name that is no
   // keyword, in a loose-mode one the value of an argument, `@arg={{foo}}`), or
   // a keyword or a named block where the template language has none.
   if (_gxtDialectFindings.notInScope) {
     const { message, loc } = _gxtDialectFindings.notInScope;
-    throw templateSyntaxError(message, templateString, options?.moduleName, loc);
+    throw gxtRuntimeCompiler().templateSyntaxError(
+      message,
+      templateString,
+      options?.moduleName,
+      loc
+    );
   }
   if (_gxtDialectFindings.dottedTag && !__strictModeFlag) {
     const { head, tail } = _gxtDialectFindings.dottedTag;

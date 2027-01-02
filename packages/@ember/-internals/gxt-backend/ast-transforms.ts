@@ -9,12 +9,14 @@
  * shape, the ~14 visitors + their local helpers/constants, and the
  * `buildGxtDialectTransforms` assembler) lived in `compile.ts`; it is moved here
  * verbatim to shrink that file. The module is a LEAF — it imports nothing from
- * `compile.ts`; `compile.ts` imports `buildGxtDialectTransforms`,
- * `GxtAssertFindings`, and `lookupGxtComment` back from here.
+ * `compile.ts`.
  *
- * Seam: `gxtHtmlCommentTransform` writes the HTML-comment registry; the
- * `__gxtCommentLookup` builtin resolver in `compile.ts` reads it back at render
- * time via the exported `lookupGxtComment`.
+ * Nothing imports this module but the runtime compiler's installer
+ * (runtime-compiler-install.ts): the compile pipeline gets the transforms
+ * from the seam the compiler is installed on (runtime-compiler-seam.ts), so an
+ * app that compiles no template at runtime ships none of them. What a
+ * transform writes into a template and the render layer reads back (argument
+ * and attribute names, the HTML-comment registry) is in dialect-contract.ts.
  */
 // Public AST-transform hook type. `transforms: AstTransform[]` runs
 // `@glimmer/syntax`-style visitors on the parsed template AST after preprocess,
@@ -23,32 +25,20 @@ import type { AstTransform as GxtAstTransform } from '@lifeart/gxt/runtime-compi
 import { DEBUG } from '@glimmer/env';
 import { gxtRuntimeCompiler } from './runtime-compiler-seam';
 import {
+  _GXT_ON_EXT_ALIAS,
+  GXT_ANGLE_BRACKET_KEY,
+  GXT_BLOCK_SCOPE_KEY,
+  GXT_HELPER_SITE_KEY,
+  GXT_SHADOWED_KEYWORD_ALIASES,
+  OUTLET_FROM_SCOPE,
+  OUTLET_SOURCE_ATTRIBUTE,
+  registerGxtComment,
+} from './dialect-contract';
+import {
   isUpperCaseName as _gxtIsUpperCase,
   walkTemplateScopes as walkGxtScopes,
   type TemplateScopeVisitor as GxtScopeVisitor,
 } from './template-syntax';
-
-// The `{{on}}` → `{{on-ext}}` rewrite contract: `gxtOnModifierTransform` (below)
-// rewrites `{{on …}}` to this modifier name, and compile.ts registers the same
-// name as an alias for the `on` modifier (`_ensureOnExtAlias`). Shared here as the
-// single source of truth; the hyphen guarantees no collision with user modifiers.
-export const _GXT_ON_EXT_ALIAS = 'on-ext';
-
-// ── HTML-comment registry seam ────────────────────────────────────────────
-// `gxtHtmlCommentTransform` (below) registers each `<!-- ... -->` body under a
-// unique plain-ASCII token and emits `(__gxtCommentLookup "<token>")`; the
-// `__gxtCommentLookup` resolver in compile.ts reads it back at render time via
-// `lookupGxtComment` (so curly-brace-containing comment bodies never go through
-// the GXT parser). The counter monotonically increments so each token is unique
-// within the process.
-const _gxtCommentRegistry: Record<string, string> = Object.create(null);
-let _gxtCommentCounter = 0;
-
-/** Resolve a registry token back to its literal HTML-comment source (or ''). */
-export function lookupGxtComment(token: unknown): string {
-  const key = typeof token === 'string' ? token : String(token ?? '');
-  return _gxtCommentRegistry[key] || '';
-}
 
 /**
  * Counter for unique `-with-dynamic-vars` scope variable names. Shared across
@@ -224,22 +214,6 @@ function gxtBlockParamNamesTransform(_env: GxtAstEnv) {
 }
 
 /**
- * The keywords a strict-mode scope can shadow in block position, each with the
- * scope name compile.ts binds the scope's value to for
- * `gxtShadowedKeywordTransform`.
- */
-export const GXT_SHADOWED_KEYWORD_ALIASES: Readonly<Record<string, string>> = {
-  if: 'GxtShadowedIfBinding',
-  unless: 'GxtShadowedUnlessBinding',
-  each: 'GxtShadowedEachBinding',
-  'each-in': 'GxtShadowedEachInBinding',
-  let: 'GxtShadowedLetBinding',
-  with: 'GxtShadowedWithBinding',
-  input: 'GxtShadowedInputBinding',
-  textarea: 'GxtShadowedTextareaBinding',
-};
-
-/**
  * A block keyword that the scope shadows is an invocation of the scope's
  * value, as in Glimmer (a lexical name wins over a keyword):
  *
@@ -326,10 +300,6 @@ export function gxtExplicitThisTransform(alias: string): GxtAstTransform {
     },
   })) as unknown as GxtAstTransform;
 }
-
-/** The attribute of an `<ember-outlet>` whose template has no `@outlet`, and its value. */
-export const OUTLET_SOURCE_ATTRIBUTE = 'data-outlet';
-export const OUTLET_FROM_SCOPE = 'scope';
 
 /**
  * `{{outlet}}` → `<ember-outlet />`.
@@ -467,12 +437,6 @@ function gxtBlockByNameTransform(scopeValues: Record<string, unknown> | undefine
     };
   };
 }
-
-// The internal argument `gxtAngleBracketDynamicTransform` gives an angle-bracket
-// invocation through a path; its value is the path. `$_dc_ember`
-// (ember-gxt-wrappers.ts) reads it and drops it from the component's arguments
-// (an `_`-prefixed key).
-export const GXT_ANGLE_BRACKET_KEY = '__gxtAngleBracket__';
 
 /**
  * `<this.Foo …>`, `<@foo.Bar …>`, `<foo.Bar …>` (an angle-bracket invocation of
@@ -1143,14 +1107,6 @@ function _gxtBpTagMatches(tag: string): boolean {
 }
 
 /**
- * The named-argument marker of a block scope (`gxtBlockParamsTransform`): the
- * `$_dc` invocation whose arguments carry it is the block of a by-name
- * component invocation, not a component (compile.ts `$_dc` returns a
- * `GxtBlockScope` for it).
- */
-export const GXT_BLOCK_SCOPE_KEY = '__gxtBlockScope__';
-
-/**
  * Angle-bracket block params of a component invoked by name, bound per block
  * invocation:
  *   `<Foo as |x y|>{{x}} {{y.prop}}</Foo>`
@@ -1531,12 +1487,10 @@ function gxtTripleMustacheVisitor(env: GxtAstEnv, scopeValues?: Record<string, u
  *
  * The upstream GXT compiler strips `<!-- ... -->` from the emitted template;
  * Ember classic templates treat them as first-class DOM nodes (rehydration and
- * `assertHTML` tests assert on them verbatim). Each comment is registered in the
- * module-local `_gxtCommentRegistry` under a stable plain-ASCII token, and the
- * emitted `<EmberHtmlRaw>` calls the `__gxtCommentLookup` built-in (resolved at
- * render time) to recover the literal comment source — `__gxtCommentLookup` +
- * `_gxtCommentRegistry` + the `<!---->` / `<!--/htmlRaw-->` marker stripping in
- * snapshot.ts are all UNTOUCHED; only detection moves to the AST.
+ * `assertHTML` tests assert on them verbatim). Each comment is registered
+ * (`registerGxtComment`, dialect-contract.ts) under a stable plain-ASCII token,
+ * and the emitted `<EmberHtmlRaw>` calls the `__gxtCommentLookup` built-in
+ * (resolved at render time) to recover the literal comment source.
  *
  * Replaces the former `_preserveHtmlComments` string scanner. An HTML comment
  * parses as a `CommentStatement` whose `value` is the inner text (without the
@@ -1560,8 +1514,7 @@ function gxtHtmlCommentTransform(env: GxtAstEnv) {
     visitor: {
       CommentStatement(node: any): unknown {
         const full = '<!--' + node.value + '-->';
-        const token = `__gxtCmt_${++_gxtCommentCounter}`;
-        _gxtCommentRegistry[token] = full;
+        const token = registerGxtComment(full);
         const value = b.mustache(b.sexpr(b.path('__gxtCommentLookup'), [b.string(token)]));
         const el: any = b.element('EmberHtmlRaw', {
           attrs: [b.attr('@value', value)],
@@ -2374,11 +2327,6 @@ function _gxtFirstString(node: any): string | null {
 }
 
 // ── Helper call sites ──────────────────────────────────────────────────────
-// The named-argument key that carries a helper call's site id (see
-// `gxtHelperCallSiteTransform`); `$_maybeHelper_ember` takes it out of the
-// call's named arguments before anything else reads them.
-export const GXT_HELPER_SITE_KEY = '__gxtSite';
-
 // Site ids are unique across every template compiled in the process, so two
 // templates rendered with the same `this` cannot share a site.
 let _gxtHelperCallSiteCounter = 0;

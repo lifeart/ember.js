@@ -3,7 +3,8 @@
 // with the compiler chunk it shares with the build-time compiler).
 //
 // A precompiled app never compiles a template at runtime, so its closure must
-// not carry the compiler: the render layer imports only this seam, and the
+// not carry the compiler, nor the Ember dialect transforms and syntax checks
+// that only a compile runs: the render layer imports only this seam, and the
 // entries an app compiles through at runtime — `@ember/template-compilation`,
 // `@ember/template-compiler`, `@ember/template-compiler/runtime`,
 // `ember-template-compiler` — install it here (`./runtime-compiler-install`,
@@ -11,15 +12,28 @@
 // `setupGlobalScope` come from `@lifeart/gxt/runtime-scope`, which carries no
 // compiler either.
 import type { compileTemplate, escapeBindingName } from '@lifeart/gxt/runtime-compiler';
-import type { templateSyntaxFindings } from './template-syntax';
+import type {
+  buildGxtDialectTransforms,
+  buildGxtLexicalTransforms,
+  gxtExplicitThisTransform,
+  gxtTemplateLocals,
+} from './ast-transforms';
+import type { templateSyntaxError, templateSyntaxFindings } from './template-syntax';
 
 export interface GxtRuntimeCompiler {
   compileTemplate: typeof compileTemplate;
   escapeBindingName: typeof escapeBindingName;
-  // The syntax checks of a template the runtime compile makes
-  // (template-syntax.ts): only a runtime compile runs them, so they come with
-  // the compiler and a precompiled app ships none of them either.
+  // What only a runtime compile runs comes with the compiler, so a precompiled
+  // app ships none of it either: the Ember dialect of a template
+  // (ast-transforms.ts: the transforms of its AST and the names it uses), and
+  // the syntax checks Glimmer makes (template-syntax.ts) with the error they
+  // throw.
+  buildDialectTransforms: typeof buildGxtDialectTransforms;
+  buildLexicalTransforms: typeof buildGxtLexicalTransforms;
+  explicitThisTransform: typeof gxtExplicitThisTransform;
+  templateLocals: typeof gxtTemplateLocals;
   templateSyntaxFindings: typeof templateSyntaxFindings;
+  templateSyntaxError: typeof templateSyntaxError;
 }
 
 let installed: GxtRuntimeCompiler | null = null;

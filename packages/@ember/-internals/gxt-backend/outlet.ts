@@ -34,7 +34,7 @@ import { isDestroying } from './destroyable';
 import { DEBUG } from '@glimmer/env';
 import { templateOnlyComponent } from '@glimmer/runtime/lib/component/template-only';
 import { hasClassicInterop, invokableFor, type RouteManager } from 'router_js';
-import { OUTLET_FROM_SCOPE, OUTLET_SOURCE_ATTRIBUTE } from './ast-transforms';
+import { OUTLET_FROM_SCOPE, OUTLET_SOURCE_ATTRIBUTE } from './dialect-contract';
 import {
   captureRenderError,
   componentCapabilities,
