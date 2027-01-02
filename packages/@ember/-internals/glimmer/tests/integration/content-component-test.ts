@@ -1,4 +1,9 @@
-import { AbstractStrictTestCase, buildOwner, moduleFor } from 'internal-test-helpers';
+import {
+  AbstractStrictTestCase,
+  buildOwner,
+  GXT_RENDERING,
+  moduleFor,
+} from 'internal-test-helpers';
 import type Owner from '@ember/owner';
 import { trackedObject } from '@ember/reactive/collections';
 import { renderComponent, renderSettled } from '@ember/renderer';
@@ -810,6 +815,212 @@ moduleFor(
           { created: 3, destroyed: 1, html: inner('b', 'c') },
         ]
       );
+    }
+  }
+);
+
+// What a helper returns is rendered as its text, whatever it is: a
+// `{{helper …}}` or a `{{(helper …)}}` whose result is a component or a
+// function prints the string of the result, creates no component and calls no
+// function. Only a value the template reads (a property, an argument, a block
+// param) is invoked as a component.
+//
+// The native backend appends what a helper returns as dynamic content, like a
+// value the template reads: a returned component is rendered and a returned
+// function is called. Telling the two apart takes a mark on every helper call
+// in content position, which the templates of every native app would carry,
+// for a case where Glimmer prints the text of the value. There the tests state
+// what native does.
+const NATIVE_BUILD = GXT_RENDERING && !__GXT_MODE__;
+
+moduleFor(
+  'Content: the result of a helper is text',
+  class extends ContentComponentTestCase {
+    picked: unknown[] = [];
+
+    // A helper that returns its argument, and keeps it.
+    pick = (value: unknown): unknown => {
+      this.picked.push(value);
+      return value;
+    };
+
+    async ['@test a component class']() {
+      let state = this.state();
+      let Hello = state.value;
+      let pick = this.pick;
+      let Root = setComponentTemplate(
+        precompileTemplate('[{{pick state.value}}]<p>{{(pick state.value)}}</p>', {
+          strictMode: true,
+          scope: () => ({ state, pick }),
+        }),
+        templateOnly()
+      );
+
+      let element = this.render(Root);
+      let text = NATIVE_BUILD ? '[hello]hello' : `[${String(Hello)}]${String(Hello)}`;
+      let created = NATIVE_BUILD ? ['hello created', 'hello created'] : [];
+      this.assert.strictEqual(element.textContent, text, 'the content');
+      this.assert.strictEqual(
+        element.querySelectorAll('b').length,
+        NATIVE_BUILD ? 2 : 0,
+        'the components rendered'
+      );
+      this.assert.deepEqual(this.log, created, 'the components created');
+
+      await this.change(() => (state.value = 'some text'));
+      this.assert.strictEqual(element.textContent, '[some text]some text', 'text');
+
+      await this.change(() => (state.value = Hello));
+      this.assert.strictEqual(element.textContent, text, 'the content again');
+      this.assert.deepEqual(
+        this.log,
+        NATIVE_BUILD ? [...created, 'hello destroyed', 'hello destroyed', ...created] : [],
+        'the components created and destroyed'
+      );
+    }
+
+    async ['@test a template-only component']() {
+      let Plain = this.plain();
+      let state = trackedObject<State>({ value: Plain, open: true });
+      let pick = this.pick;
+      let Root = setComponentTemplate(
+        precompileTemplate('[{{pick state.value}}]<p>{{(pick state.value)}}</p>', {
+          strictMode: true,
+          scope: () => ({ state, pick }),
+        }),
+        templateOnly()
+      );
+
+      let element = this.render(Root);
+      this.assert.strictEqual(
+        element.textContent,
+        NATIVE_BUILD ? '[plain]plain' : `[${String(Plain)}]${String(Plain)}`,
+        'the content'
+      );
+      this.assert.strictEqual(
+        element.querySelectorAll('i').length,
+        NATIVE_BUILD ? 2 : 0,
+        'the components rendered'
+      );
+    }
+
+    async ['@test a curried component']() {
+      let Hello = this.hello();
+      let pick = this.pick;
+      let Root = setComponentTemplate(
+        precompileTemplate('[{{pick (component Hello text="one ")}}]', {
+          strictMode: true,
+          scope: () => ({ Hello, pick }),
+        }),
+        templateOnly()
+      );
+
+      let element = this.render(Root);
+      this.assert.notStrictEqual(this.picked.length, 0, 'the helper ran');
+      this.assert.strictEqual(
+        element.textContent,
+        NATIVE_BUILD ? '[one hello]' : `[${String(this.picked[0])}]`,
+        'the content'
+      );
+      this.assert.strictEqual(
+        element.querySelectorAll('b').length,
+        NATIVE_BUILD ? 1 : 0,
+        'the components rendered'
+      );
+      this.assert.deepEqual(this.log, NATIVE_BUILD ? ['hello created'] : [], 'and created');
+    }
+
+    async ['@test a helper without arguments']() {
+      let Hello = this.hello();
+      let giveHello = () => Hello;
+      let Root = setComponentTemplate(
+        precompileTemplate('<p>{{(giveHello)}}</p>', {
+          strictMode: true,
+          scope: () => ({ giveHello }),
+        }),
+        templateOnly()
+      );
+
+      let element = this.render(Root);
+      this.assert.strictEqual(
+        element.textContent,
+        NATIVE_BUILD ? 'hello' : String(Hello),
+        'the content'
+      );
+      this.assert.deepEqual(
+        this.log,
+        NATIVE_BUILD ? ['hello created'] : [],
+        'the components created'
+      );
+    }
+
+    async ['@test a function in scope is a helper without arguments']() {
+      let Hello = this.hello();
+      let giveHello = () => Hello;
+      let Root = setComponentTemplate(
+        precompileTemplate('[{{giveHello}}]', {
+          strictMode: true,
+          scope: () => ({ giveHello }),
+        }),
+        templateOnly()
+      );
+
+      let element = this.render(Root);
+      this.assert.strictEqual(
+        element.textContent,
+        NATIVE_BUILD ? '[hello]' : `[${String(Hello)}]`,
+        'the content'
+      );
+      this.assert.deepEqual(
+        this.log,
+        NATIVE_BUILD ? ['hello created'] : [],
+        'the components created'
+      );
+    }
+
+    async ['@test a function']() {
+      let calls = 0;
+      let shout = () => {
+        calls++;
+        return 'called';
+      };
+      let state = trackedObject<State>({ value: shout, open: true });
+      let pick = this.pick;
+      let Root = setComponentTemplate(
+        precompileTemplate('[{{pick state.value}}]<p>{{(pick state.value)}}</p>', {
+          strictMode: true,
+          scope: () => ({ state, pick }),
+        }),
+        templateOnly()
+      );
+
+      let element = this.render(Root);
+      this.assert.strictEqual(
+        element.textContent,
+        NATIVE_BUILD ? '[called]called' : `[${String(shout)}]${String(shout)}`,
+        'the content'
+      );
+      this.assert.strictEqual(calls, NATIVE_BUILD ? 2 : 0, 'the calls of the function');
+    }
+
+    async ['@test as a block param it is a component']() {
+      let state = this.state();
+      let pick = this.pick;
+      let Root = setComponentTemplate(
+        precompileTemplate(
+          '{{#let (pick state.value) as |Value|}}[{{Value}}]<Value @text="one " />{{/let}}',
+          { strictMode: true, scope: () => ({ state, pick }) }
+        ),
+        templateOnly()
+      );
+
+      let element = this.render(Root);
+      this.assert.strictEqual(
+        content(element),
+        '[<b>hello</b>]<b>one hello</b>',
+        'rendered and invoked'
+      );
+      this.assert.deepEqual(this.log, ['hello created', 'hello created'], 'two components');
     }
   }
 );

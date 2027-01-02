@@ -93,6 +93,7 @@
     "packages/@ember/-internals/glimmer/tests/integration/template-tag-content-component-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/template-tag-content-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/template-tag-attribute-test.gjs",
+    "packages/@ember/-internals/glimmer/tests/integration/template-tag-helper-result-test.gjs",
     "packages/@ember/-internals/glimmer/tests/utils/string-test.js",
     "packages/@ember/-internals/meta/tests/listeners_test.js",
     "packages/@ember/-internals/meta/tests/meta_test.js",

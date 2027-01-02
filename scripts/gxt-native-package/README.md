@@ -2342,6 +2342,11 @@ reference app (`smoke-tests/modern-app/app`) and mount app
 loose-mode reference app is built against the same dist with the same compiler
 flags, not through this package.
 
+What differs from Ember on the Glimmer VM: what a helper returns to a
+`{{helper arg}}` in content position is rendered like a value the template
+reads (a returned component is rendered, a returned function is called),
+where Ember prints the text of that value.
+
 ### `<Input>` and `<Textarea>`
 
 Ember's built-in form components, with Ember's own classes:
