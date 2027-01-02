@@ -533,7 +533,7 @@ const RULES = [
   ],
   [/gxt-backend\/gxt-bridge\.ts$/, 'gxt-backend: gxt-bridge registry', V],
   [
-    /gxt-backend\/(ast-transforms|ember-template-compiler|glimmer-syntax)\.ts$/,
+    /gxt-backend\/(ast-transforms|template-syntax|ember-template-compiler|glimmer-syntax)\.ts$/,
     'gxt-backend: runtime-compile support',
     L,
   ],

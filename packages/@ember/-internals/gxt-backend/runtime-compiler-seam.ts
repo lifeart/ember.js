@@ -11,10 +11,15 @@
 // `setupGlobalScope` come from `@lifeart/gxt/runtime-scope`, which carries no
 // compiler either.
 import type { compileTemplate, escapeBindingName } from '@lifeart/gxt/runtime-compiler';
+import type { templateSyntaxFindings } from './template-syntax';
 
 export interface GxtRuntimeCompiler {
   compileTemplate: typeof compileTemplate;
   escapeBindingName: typeof escapeBindingName;
+  // The syntax checks of a template the runtime compile makes
+  // (template-syntax.ts): only a runtime compile runs them, so they come with
+  // the compiler and a precompiled app ships none of them either.
+  templateSyntaxFindings: typeof templateSyntaxFindings;
 }
 
 let installed: GxtRuntimeCompiler | null = null;

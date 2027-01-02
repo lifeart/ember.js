@@ -1,4 +1,5 @@
-// Loads the gxt runtime compiler and installs it on the seam
+// Loads the gxt runtime compiler, and the syntax checks of the templates it
+// compiles (template-syntax.ts), and installs them on the seam
 // (runtime-compiler-seam.ts). The entries an app compiles templates through at
 // runtime call `installRuntimeCompiler`: the published
 // `@ember/template-compilation` (template-compilation-entry.ts),
@@ -12,8 +13,9 @@
 // precompiled app ships no compiler.
 import { compileTemplate, escapeBindingName } from '@lifeart/gxt/runtime-compiler';
 import { installGxtRuntimeCompiler } from './runtime-compiler-seam';
+import { templateSyntaxFindings } from './template-syntax';
 
-const RUNTIME_COMPILER = { compileTemplate, escapeBindingName };
+const RUNTIME_COMPILER = { compileTemplate, escapeBindingName, templateSyntaxFindings };
 
 export function installRuntimeCompiler(): void {
   installGxtRuntimeCompiler(RUNTIME_COMPILER);
