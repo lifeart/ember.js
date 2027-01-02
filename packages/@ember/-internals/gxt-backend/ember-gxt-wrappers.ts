@@ -567,6 +567,27 @@ export function isComponentInvocation(value: unknown): boolean {
   return typeof value === 'function' && componentInvocations.has(value);
 }
 
+// The result of a helper call in content position (`{{helper arg}}`,
+// `{{(helper arg)}}`), as content: Glimmer appends what a helper returns
+// without asking what it is, so a value that dynamic content would render or
+// call (a component, a helper, any other function) is its text. A function
+// that is the value of a mustache is such a helper too, without arguments
+// (compile.ts `_gxtContentFunctionValue`).
+export function helperResultContent(value: unknown): unknown {
+  if (typeof value !== 'function') {
+    if (value === null || typeof value !== 'object') return value;
+    if (
+      (value as { __isCurriedComponent?: boolean }).__isCurriedComponent !== true &&
+      findHelperManager(value) === null &&
+      getGxtRenderer()?.compilePipeline.getManagers?.()?.component?.canHandle?.(value) !== true
+    ) {
+      return value;
+    }
+    if (typeof (value as { toString?: unknown }).toString !== 'function') return '';
+  }
+  return String(value);
+}
+
 // Whether a `$_maybeHelper` call passes an argument: a positional one, or a
 // named one (`callNamedArgs`).
 function hasCallArguments(args: unknown, hash: unknown): boolean {
@@ -784,6 +805,8 @@ function createEmberMaybeHelper(original: Function) {
   // Cache the last known owner so that re-evaluations during reactive updates
   // (when the ambient owner may be null) can still resolve helpers.
   let _cachedHelperOwner: any = null;
+  // Whether the call being dispatched resolved its name to a helper.
+  let namedHelperCall = false;
 
   const wrapped = function $_maybeHelper_ember(
     nameOrFn: string | Function,
@@ -795,8 +818,31 @@ function createEmberMaybeHelper(original: Function) {
     bindingSite?: unknown,
     // gxt EMBER_ARG_LABELS (DEBUG builds): the source paths of the arguments,
     // the debug labels of an internal helper's argument references.
-    labels?: GxtArgLabels
+    labels?: GxtArgLabels,
+    // gxt's mark of a call that is a mustache in content position.
+    content?: boolean
   ): any {
+    if (content === true) {
+      // The call itself, then its result as content: text when a helper
+      // returned it (`helperResultContent`). A component invoked with
+      // arguments, a keyword and a name that is a property of the render
+      // context give a value, which is dynamic content as before.
+      const outer = namedHelperCall;
+      namedHelperCall = false;
+      let result: unknown;
+      let helperCall: boolean;
+      try {
+        result = wrapped(nameOrFn, args, hashOrCtx, maybeCtx, bindingSite, labels);
+        helperCall =
+          typeof nameOrFn === 'string'
+            ? namedHelperCall
+            : (nameOrFn as { __isCurriedComponent?: boolean } | null)?.__isCurriedComponent !==
+                true && !isComponentInvocation(result);
+      } finally {
+        namedHelperCall = outer;
+      }
+      return helperCall ? helperResultContent(result) : result;
+    }
     // Which argument is the call site's named-argument hash and which its
     // render context. gxt's emission (compiler `we`): a call by NAME passes the
     // render context last — `(name, positional, ctx)`, or with named arguments
@@ -1281,6 +1327,7 @@ function createEmberMaybeHelper(original: Function) {
       const factory = owner.factoryFor(`helper:${name}`);
 
       if (factory) {
+        namedHelperCall = true;
         _trackHelperDefinition(factory.class || name);
         const positional = unwrapArgs(args || []);
         const named = unwrapHash(hash);
@@ -1425,6 +1472,7 @@ function createEmberMaybeHelper(original: Function) {
       // Also try direct lookup (for programmatically registered helpers)
       const helper = owner.lookup(`helper:${name}`);
       if (helper && !factory) {
+        namedHelperCall = true;
         _trackHelperDefinition(helper);
         const positional = unwrapArgs(args || []);
         const named = unwrapHash(hash);

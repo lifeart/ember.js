@@ -564,6 +564,7 @@ import {
   GXT_STRICT_TEMPLATE_KEY,
   elementSetup,
   installEmberWrappers,
+  helperResultContent,
   isComponentInvocation,
   stringDefinitionError,
 } from './ember-gxt-wrappers';
@@ -3799,10 +3800,12 @@ function _gxtOwnedHelperValue(fn: any, helper: _GxtContentHelper): unknown {
 // What a function value of a content binding renders, as Glimmer decides
 // (`toDynamicContentType`): a component definition renders as a component (it
 // is the value as it is), a helper definition renders the value of the helper
-// invoked without arguments, and any other function is the binding's getter
-// (or a plain-function helper), called. A class is never called as a plain
-// function. With the binding's `helper`, a helper value is rendered through
-// the instance the binding owns.
+// invoked without arguments, a getter gxt's compiler made of an argument is
+// read, and any other function is a plain-function helper: it is called
+// without arguments, and what it returns is content as the result of a helper
+// call is (`helperResultContent`: a returned component or function is its
+// text). A class is never called as a plain function. With the binding's
+// `helper`, a helper value is rendered through the instance the binding owns.
 function _gxtContentFunctionValue(fn: Function, helper: _GxtContentHelper | null = null): unknown {
   if (_gxtIsComponentDefinition(fn)) return fn;
   if (helper !== null) {
@@ -3810,7 +3813,7 @@ function _gxtContentFunctionValue(fn: Function, helper: _GxtContentHelper | null
     if (value !== _GXT_NOT_OWNED) return value;
   }
   if (_gxtHasHelperManager(fn)) return (globalThis as any).$_maybeHelper(fn, [], {});
-  return fn();
+  return _gxtIsArgThunk(fn) ? fn() : helperResultContent(fn());
 }
 
 // What an object helper definition (`fn`, `hash`, … of @ember/helper as a
