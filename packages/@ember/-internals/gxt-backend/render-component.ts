@@ -28,6 +28,13 @@ import {
   getAmbientOwner,
   setAmbientOwner,
 } from './gxt-bridge';
+import {
+  gxtCreateRender,
+  gxtCurrentBlock,
+  gxtDestroyRender,
+  gxtRenderInBlock,
+  type GxtRender,
+} from './manager';
 
 // The render passes of a renderer's roots (`RendererState#renderRoots` in
 // base-renderer.ts) in GXT builds: each pass renders the roots there were when
@@ -580,6 +587,20 @@ export function _renderComponentGxt(
       for (const e of stale) {
         e.destroy();
       }
+      // Destroying the target's last entry dropped the target's bookkeeping
+      // (`doDomCleanup`). This render is the target's now: it is kept, so the
+      // next render into the element finds this one and replaces it.
+      if (stale.length > 0 && GXT_RENDER_STATE.get(targetElement) !== targetState) {
+        GXT_RENDER_STATE.set(targetElement, targetState);
+      }
+      // The modifiers of a render that was replaced are destroyed with it,
+      // now: no evaluation takes them back. (Left queued, the destroy of one
+      // would be taken for a modifier that moves to an element of the render
+      // that follows, which then installed no modifier of its own.) Inside a
+      // sync, the sync destroys them at its end.
+      if (stale.length > 0 && !(getGxtRenderer()?.compilePipeline.isSyncing?.() ?? false)) {
+        getGxtRenderer()?.compilePipeline.destroyPendingModifiers?.();
+      }
     }
     // Initial render into a target that has not yet been claimed by
     // renderComponent: clear any pre-existing contents of the target element.
@@ -609,6 +630,8 @@ export function _renderComponentGxt(
   // context's tree destroys exactly the render.
   let renderRoot: object | null = null;
   let renderedContext: object | null = null;
+  // The block the template rendered in (`renderTemplate`).
+  let ownedRender: GxtRender | null = null;
   // An error of the commit of a root of `BaseRenderer#render` (see the end of
   // the render), thrown once the render is complete.
   let commitError: { error: unknown } | null = null;
@@ -669,6 +692,21 @@ export function _renderComponentGxt(
   // The render's bindings stop and its blocks and components are destroyed,
   // as destroying a Glimmer render result destroys its tree.
   const destroyRenderTree = () => {
+    // What the template rendered in its block first: the components, and
+    // with the block its helpers and modifiers, as destroying a Glimmer
+    // render result destroys them. The rest is torn down also when a
+    // destructor throws.
+    try {
+      if (ownedRender !== null) {
+        const owned = ownedRender;
+        ownedRender = null;
+        gxtDestroyRender(owned);
+      }
+    } finally {
+      destroyGxtTree();
+    }
+  };
+  const destroyGxtTree = () => {
     if (renderedContext !== null) {
       const context = renderedContext;
       renderedContext = null;
@@ -727,7 +765,16 @@ export function _renderComponentGxt(
       GXT_RENDER_ROOTS.add(renderRoot);
     }
     if (ctx !== null && typeof ctx === 'object') renderedContext = ctx;
-    template.render(ctx, parent, renderRoot);
+    // The render is a block of its own, in the block that renders it (a
+    // render from inside a template) or in none: destroying the render
+    // destroys what the template rendered (`destroyRenderTree`), when the
+    // result is destroyed or a later render into the element replaces it,
+    // not only when the owner is destroyed.
+    const owned = gxtCreateRender(null);
+    ownedRender = owned;
+    gxtRenderInBlock(owned.block, gxtCurrentBlock(), () =>
+      template.render(ctx, parent, renderRoot)
+    );
   };
   const renderIntoRegion = (template: any, ctx: any) => {
     if (!(targetElement instanceof Element)) {
