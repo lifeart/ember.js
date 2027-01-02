@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+# Scratch: @lifeart/gxt built from lifeart/glimmer-next@GXT_REF in every job that runs.
+env:
+  GXT_REF: '15d917c726b0c3e01bd92cb81ea4f71b18179a92'
+
 # The suite runs in 5 shards in parallel (runner.mjs --shard i/5: every 5th
 # module of the sorted list). `GXT full suite` merges them into the
 # gxt-summary.json / gxt-last-run.json of one unsharded run and gates that:
@@ -47,6 +51,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install-playwright: 'true'
+      - uses: ./.github/actions/gxt-from-ref
+        with:
+          ref: ${{ env.GXT_REF }}
       # runner.mjs exits 1 on any failing test, known reds included, so the
       # verdict comes from baseline-gate.mjs: no test of the shard's modules
       # red that the baseline lists green, no timeout or harness error. That

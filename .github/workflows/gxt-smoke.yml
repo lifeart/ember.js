@@ -40,6 +40,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install-playwright: 'true'
+      - uses: ./.github/actions/gxt-from-ref
+        with:
+          ref: '15d917c726b0c3e01bd92cb81ea4f71b18179a92'
       # runner.mjs exits 1 on any failing test, known reds included, so the
       # verdict comes from baseline-gate.mjs: no test of the shard's modules
       # red that test-results/gxt-baseline.json lists green, no timeout or

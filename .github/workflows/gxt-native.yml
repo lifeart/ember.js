@@ -21,6 +21,10 @@ on:
 permissions:
   contents: read
 
+# Scratch: @lifeart/gxt built from lifeart/glimmer-next@GXT_REF in every job that runs.
+env:
+  GXT_REF: '15d917c726b0c3e01bd92cb81ea4f71b18179a92'
+
 jobs:
   modern-app:
     name: gxt-native modern app from dist + package consumer
@@ -33,6 +37,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install-playwright: 'true'
+      - uses: ./.github/actions/gxt-from-ref
+        with:
+          ref: ${{ env.GXT_REF }}
       # First, so that the dist snapshots below already hold the
       # @glimmer/component .d.ts files it also emits (the package build
       # compares its glimmer-component output with that snapshot).
@@ -111,9 +118,11 @@ jobs:
       # and follows its model (production build and dev server).
       - name: Consumer app acceptance (npm install of the tarball, byte comparison, prod + dev boot)
         run: |
+          npm pack "$GXT_PKG" --pack-destination "$RUNNER_TEMP/tarballs"
           node smoke-tests/gxt-native-package/run.mjs \
             --app "$RUNNER_TEMP/consumer-app" \
             --package "$(ls "$RUNNER_TEMP"/tarballs/ember-source-gxt-native-*.tgz)" \
+            --gxt "$(ls "$RUNNER_TEMP"/tarballs/lifeart-gxt-*.tgz)" \
             --dev --no-typescript
       - name: Upload run artifacts
         if: always()
@@ -265,13 +274,19 @@ jobs:
         with:
           install-playwright: 'true'
           node-version: ${{ matrix.node }}
+      - uses: ./.github/actions/gxt-from-ref
+        with:
+          ref: ${{ env.GXT_REF }}
       - name: Follow the guide, ${{ matrix.name }} (build the tarball; new app with npm; build, preview, dev, test, addons; on Vite 8 also pnpm, the type check and apps of the app blueprint; on Node 24 the starter app only, and Yarn)
         env:
           VITE_MAJOR: ${{ matrix.vite }}
           STARTER: ${{ matrix.starter }}
         run: |
+          mkdir -p "$RUNNER_TEMP/gxt-tarball"
+          npm pack "$GXT_PKG" --pack-destination "$RUNNER_TEMP/gxt-tarball"
           node smoke-tests/gxt-native-package/guide-check.mjs \
             --vite "$VITE_MAJOR" $STARTER \
+            --gxt "$(ls "$RUNNER_TEMP"/gxt-tarball/lifeart-gxt-*.tgz)" \
             --json "$RUNNER_TEMP/guide-check.json"
       # The tarball the guide's build command packed (into ../gxt-native): the
       # guide names this artifact as the second way to get the package. Every
@@ -338,6 +353,9 @@ jobs:
         with:
           install-playwright: 'true'
           playwright-browsers: chromium ${{ matrix.browser }}
+      - uses: ./.github/actions/gxt-from-ref
+        with:
+          ref: ${{ env.GXT_REF }}
       # boot-check.mjs drives the browser that GXT_BROWSER names.
       - name: Modern app from dist, strict (build dists, boot-check in ${{ matrix.name }})
         run: |
@@ -362,7 +380,10 @@ jobs:
             "$RUNNER_TEMP/modern-app-lists.json" "$RUNNER_TEMP/modern-app-mount.json"
       - name: Follow the guide for the starter app in ${{ matrix.name }} (build the tarball; new app with npm; build, preview, dev, test)
         run: |
+          mkdir -p "$RUNNER_TEMP/gxt-tarball"
+          npm pack "$GXT_PKG" --pack-destination "$RUNNER_TEMP/gxt-tarball"
           node smoke-tests/gxt-native-package/guide-check.mjs \
+            --gxt "$(ls "$RUNNER_TEMP"/gxt-tarball/lifeart-gxt-*.tgz)" \
             --starter --browser "$GXT_BROWSER" \
             --json "$RUNNER_TEMP/guide-check.json"
       - name: Upload run artifacts
@@ -397,6 +418,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install-playwright: 'true'
+      - uses: ./.github/actions/gxt-from-ref
+        with:
+          ref: ${{ env.GXT_REF }}
       # runner.mjs exits 1 on any failing test, known reds included, so the
       # verdict comes from baseline-gate.mjs: no test of the shard's modules
       # red that the baseline lists green, no timeout or harness error. That
