@@ -2518,6 +2518,10 @@ Refused loudly:
   as a block, `{{#link-to …}}`) in a loose-mode template that the preset
   compiles (a `precompileTemplate()` call, a template tagged with `hbs`): the
   preset fails the build. Write `<Input>`, `<Textarea>` and `<LinkTo>`.
+- A template with a syntax error that Ember's template compiler reports for a
+  keyword or a named block (`{{#each}}` without a list, `{{#yield}}`, a named
+  block outside a component): the preset fails the build with that message,
+  the file and the place in the template.
 - Glimmer VM packages (`@glimmer/opcode-compiler`, `@glimmer/vm`,
   `@glimmer/node`, …) and the wire-format template compiler
   (`ember-template-compiler`): not shipped; the preset refuses the import and

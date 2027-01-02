@@ -3612,6 +3612,32 @@ function refusedBuildOf(args, name, configSource, messages) {
     }
   }
   {
+    // A template with one of the syntax errors Glimmer reports and the gxt
+    // compiler does not: the preset checks the templates it compiles.
+    const component = join(appDir, 'app/components/guide-check-syntax.gjs');
+    mkdirSync(dirname(component), { recursive: true });
+    writeFileSync(component, `<template>\n  {{#each}}a row{{/each}}\n</template>\n`);
+    try {
+      refusedBuild(
+        'refused: a template with a syntax error fails the build with the message Glimmer has for it, and names the file and the place in the template',
+        `import base from './vite.config.mjs';\n` +
+          `const imports = {\n` +
+          `  name: 'guide-check-import',\n` +
+          `  enforce: 'pre',\n` +
+          `  transform(code, id) {\n` +
+          `    if (id.endsWith('/app/main.js')) return \`import './components/guide-check-syntax.gjs';\\n\${code}\`;\n` +
+          `  },\n` +
+          `};\n` +
+          `export default { ...base, plugins: [...base.plugins, imports] };\n`,
+        '{{#each}} requires an iterable value to be passed as its first positional parameter, did not receive any parameters',
+        'app/components/guide-check-syntax.gjs',
+        '@ line 2 : column 9'
+      );
+    } finally {
+      rmSync(component, { force: true });
+    }
+  }
+  {
     // A v1 addon: an ember-cli addon whose package says nothing of a v2
     // format and has no `exports`.
     const addon = join(nm, 'guide-check-v1-addon');

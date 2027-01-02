@@ -53,6 +53,7 @@ import {
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { templateSyntaxSource } from './gxt-template-checks.mjs';
 import {
   GXT_FOREIGN_DOM_MODULE,
   GXT_NATIVE_DIST_DROPPED_ENTRIES,
@@ -509,6 +510,11 @@ log(
 mkdirSync(join(OUT, 'vite'), { recursive: true });
 copyFileSync(join(TEMPLATES, 'vite.mjs'), join(OUT, 'vite', 'index.mjs'));
 copyFileSync(join(TEMPLATES, 'loose-built-ins.mjs'), join(OUT, 'vite', 'loose-built-ins.mjs'));
+// The syntax checks of the templates an app's build compiles: the driver, and
+// the checks themselves (gxt-backend/template-syntax.ts, which imports
+// nothing) as JavaScript. The preset imports both; the dist has neither.
+copyFileSync(join(TEMPLATES, 'template-checks.mjs'), join(OUT, 'vite', 'template-checks.mjs'));
+writeFileSync(join(OUT, 'vite', 'template-syntax.mjs'), templateSyntaxSource());
 copyFileSync(join(TEMPLATES, 'vite.d.ts'), join(OUT, 'vite', 'index.d.ts'));
 copyFileSync(join(TEMPLATES, 'vite-virtual.d.ts'), join(OUT, 'vite', 'virtual.d.ts'));
 mkdirSync(join(OUT, 'lib'), { recursive: true });

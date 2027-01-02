@@ -31,7 +31,12 @@
 //      `@ember/component` or `@ember/routing` (loose-built-ins.mjs): the
 //      package registers none of them by name, so only an app that uses one
 //      ships it. The curly forms `{{input …}}` and `{{textarea …}}` in such
-//      a template fail the build. A template
+//      a template fail the build. So does a template with one of the syntax
+//      errors Glimmer reports for a keyword or a named block (`{{#each}}`
+//      without a list, a keyword where the template language has none, a
+//      named block outside a component), with Glimmer's message and the
+//      place in the template (template-checks.mjs; the checks are
+//      template-syntax.mjs, and the built app has none of them). A template
 //      that calls `mut`, `readonly` or `unbound` imports the helper from the
 //      keywords module of the dist (the compiler's `keywordRuntime`): the
 //      package registers none of them by name either. A module whose
@@ -112,6 +117,7 @@ import { fileURLToPath } from 'node:url';
 import { loadEnv, parseAst, version as VITE_VERSION } from 'vite';
 import { compiler as gxtCompiler } from '@lifeart/gxt/compiler';
 import { mayNameBuiltIns, transformLooseBuiltIns } from './loose-built-ins.mjs';
+import { buildTimeTemplateTools, checkBuildTimeTemplates } from './template-checks.mjs';
 
 const PKG_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PKG = JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf8'));
@@ -350,6 +356,8 @@ const HBS_FILE = /\.(js|ts)$/;
 // The files whose loose-mode `precompileTemplate()` calls get the built-in
 // components they name: those of the app, and the modules of its addons.
 const LOOSE_TEMPLATE_FILE = /\.(m?js|ts)$/;
+// The files with `<template>`s.
+const TEMPLATE_TAG_FILE = /\.g[jt]s$/;
 
 // Babel, as the gxt compiler runs it: @lifeart/gxt depends on @babel/core.
 let babel = null;
@@ -361,6 +369,18 @@ function gxtBabel() {
 let syntax = null;
 function gxtSyntax() {
   return (syntax ??= createRequire(gxtFile('@lifeart/gxt/compiler'))('@glimmer/syntax'));
+}
+
+// The syntax checks of the templates the gxt compiler compiles
+// (template-checks.mjs). The checks themselves are next to this file in the
+// package (`template-syntax.mjs`, Ember's gxt-backend/template-syntax.ts as
+// JavaScript). File names in an error are relative to the app.
+let templateTools = null;
+function templateSyntaxTools(root) {
+  return (templateTools ??= buildTimeTemplateTools(gxtFile('@lifeart/gxt/compiler'), {
+    templateSyntax: () => import(new URL('./template-syntax.mjs', import.meta.url).href),
+    root,
+  }));
 }
 
 // Babel plugin: a template tagged with the `hbs` of one of HBS_MODULES
@@ -1742,6 +1762,29 @@ export function emberGxtNative(options = {}) {
         const file = id.replace(DEP_VERSION_QUERY, '').split('?')[0];
         if (!LOOSE_TEMPLATE_FILE.test(file) || !mayNameBuiltIns(code)) return null;
         return transformLooseBuiltIns(gxtBabel(), code, file, gxtSyntax);
+      },
+    },
+    {
+      // The gxt compiler reports none of the syntax errors Glimmer reports
+      // for a keyword or a named block (`{{#each}}` without a list, a keyword
+      // where the template language has none, a named block outside a
+      // component): it compiles such a template to something. They are
+      // checked here, on the templates the next plugin compiles (the
+      // `<template>`s of a `.gjs` / `.gts` file, the `precompileTemplate()`
+      // calls of the app's files and of its addons, also the ones the
+      // plugins above made), and the build fails with Glimmer's message.
+      name: 'ember-gxt-native:template-syntax',
+      enforce: 'pre',
+      async transform(code, id) {
+        if (isTestHelpersModule(id)) return null;
+        const file = id.replace(DEP_VERSION_QUERY, '').split('?')[0];
+        const precompileTemplate =
+          LOOSE_TEMPLATE_FILE.test(file) && code.includes('precompileTemplate');
+        if (!precompileTemplate && !TEMPLATE_TAG_FILE.test(file)) return null;
+        await checkBuildTimeTemplates(code, file, templateSyntaxTools(root ?? process.cwd()), {
+          precompileTemplate,
+        });
+        return null;
       },
     },
     {

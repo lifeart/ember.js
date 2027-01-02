@@ -715,6 +715,9 @@ function nativeConfig(mode) {
       gxtNativeIntegrationHarness(),
       gxtNativeTestHelpersTemplates(),
       gxtNativeLooseBuiltIns(),
+      // The syntax errors Glimmer reports and the gxt compiler does not, on
+      // the templates the next plugin compiles at build time.
+      ...isolateTestCompileErrors(gxtNativeTemplateSyntax()),
       // The test harness compiles with the DEBUG flags (argument labels), as
       // the runtime compile of a DEBUG build does.
       ...isolateTestCompileErrors(
@@ -968,6 +971,33 @@ function gxtNativeLooseBuiltIns() {
       if (!/\.(js|ts)$/.test(file) || file.includes('/node_modules/')) return null;
       if (!mayNameBuiltIns(code)) return null;
       return transformLooseBuiltIns(babelCore, code, file, gxtSyntax);
+    },
+  };
+}
+
+/**
+ * The native build's check of the templates the gxt compiler compiles at
+ * build time (scripts/gxt-template-checks.mjs), as the Vite preset of the
+ * gxt-native package checks an app's: the `<template>`s of a `.gjs` / `.gts`
+ * module and the `precompileTemplate(…)` calls of Ember's own modules. A
+ * template with one of the syntax errors Glimmer reports for a keyword or a
+ * named block fails the build (a test module's becomes its failing test,
+ * `isolateTestCompileErrors`); a test file's `precompileTemplate(…)` call is
+ * left to what the test expects of it.
+ */
+function gxtNativeTemplateSyntax() {
+  const tools = buildTimeTemplateTools();
+  return {
+    name: 'gxt-native-template-syntax',
+    enforce: 'pre',
+    async transform(code, id) {
+      const file = id.split('?')[0];
+      if (file.includes('/node_modules/')) return null;
+      const precompileTemplate =
+        /\.(js|ts)$/.test(file) && !isTestModuleId(id) && mayCallPrecompileTemplate(code);
+      if (!precompileTemplate && !/\.g[jt]s$/.test(file)) return null;
+      await checkBuildTimeTemplates(code, id, tools, { precompileTemplate });
+      return null;
     },
   };
 }

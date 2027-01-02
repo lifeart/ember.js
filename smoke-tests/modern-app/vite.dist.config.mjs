@@ -36,6 +36,10 @@ import {
   mayNameBuiltIns,
   transformLooseBuiltIns,
 } from '../../scripts/gxt-native-package/loose-built-ins.mjs';
+import {
+  buildTimeTemplateTools,
+  checkBuildTimeTemplates,
+} from '../../scripts/gxt-template-checks.mjs';
 import { EMBER_ROOT, bundleStats, strictResolverEntry } from './harness-shared.mjs';
 
 const APP_DIR = join(EMBER_ROOT, 'smoke-tests/modern-app');
@@ -107,6 +111,27 @@ function looseBuiltIns(include) {
       }
       if (!mayNameBuiltIns(code)) return null;
       return transformLooseBuiltIns(babelCore, code, file, gxtSyntax);
+    },
+  };
+}
+
+// As the package's Vite preset checks the templates the gxt compiler compiles
+// (`<template>`s, `precompileTemplate()` calls) for the syntax errors Glimmer
+// reports and that compiler does not: the build fails on one
+// (scripts/gxt-native-package/template-checks.mjs).
+function templateSyntax(include) {
+  const tools = buildTimeTemplateTools(join(pkgDir('@lifeart/gxt'), 'dist/gxt.compiler.es.js'));
+  const prefixes = include.map((pattern) => pattern.replace(/\*\*$/, ''));
+  return {
+    name: 'modern-app-template-syntax',
+    enforce: 'pre',
+    async transform(code, id) {
+      const file = id.split('?')[0];
+      if (!prefixes.some((prefix) => file.startsWith(prefix))) return null;
+      const precompileTemplate = /\.(js|ts)$/.test(file) && code.includes('precompileTemplate');
+      if (!precompileTemplate && !/\.g[jt]s$/.test(file)) return null;
+      await checkBuildTimeTemplates(code, file, tools, { precompileTemplate });
+      return null;
     },
   };
 }
@@ -185,6 +210,7 @@ export function distAppConfig({ mode, appDir, input, outDir, statsDir, flavor, d
           // import decorator-transforms' runtime under the native flags).
           [
             looseBuiltIns(include),
+            templateSyntax(include),
             compiler(mode, {
               ...NATIVE_COMPILER_OPTIONS,
               flags: { ...NATIVE_FLAGS },

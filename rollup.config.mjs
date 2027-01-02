@@ -1172,6 +1172,9 @@ export function gxtBuildFlags() {
 // `precompileTemplate` call sites). The dev dist compiles in development mode
 // without the HMR footer. The emitted templates import the gxt runtime from
 // `@lifeart/gxt` (external) and reference no build-flag identifier.
+// A module's templates are checked first for the syntax errors Glimmer
+// reports and the gxt compiler does not (scripts/gxt-template-checks.mjs), so
+// the build fails on one; the dist has none of the check.
 function gxtNativeCompiler(mode) {
   const plugin = gxtCompiler(mode, {
     ...NATIVE_COMPILER_OPTIONS,
@@ -1187,7 +1190,19 @@ function gxtNativeCompiler(mode) {
         .join(', ')}); refusing to emit templates compiled with gxt default flags`
     );
   }
-  return { name: 'gxt-native-compiler', transform: plugin.transform };
+  const tools = buildTimeTemplateTools();
+  return {
+    name: 'gxt-native-compiler',
+    async transform(code, id) {
+      const file = id.split('?')[0];
+      const precompileTemplate =
+        /\.(js|ts)$/.test(file) && gxtCompilerModule.mayCallPrecompileTemplate(code);
+      if (precompileTemplate || /\.g[jt]s$/.test(file)) {
+        await checkBuildTimeTemplates(code, id, tools, { precompileTemplate });
+      }
+      return plugin.transform.call(this, code, id);
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------
