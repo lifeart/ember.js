@@ -44,6 +44,7 @@
     "packages/@ember/-internals/glimmer/tests/integration/modifiers/on-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/modifiers/custom-modifier-arguments-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/custom-modifier-manager-test.js",
+    "packages/@ember/-internals/glimmer/tests/integration/first-render-evaluation-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/clear-render-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/custom-component-manager-test.js",
     "packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/custom-component-manager-test.js",
