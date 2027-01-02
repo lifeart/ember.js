@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-01T21:40:03.141Z",
+    "capturedAt": "2027-01-02T04:13:31.611Z",
     "gxtVersion": "0.0.105",
-    "emberCommit": "73eb5f7",
-    "totalTests": 11444,
-    "totalModules": 1120,
+    "emberCommit": "cabc8b3",
+    "totalTests": 11457,
+    "totalModules": 1121,
     "quarantinedTests": 0,
-    "totalAssertions": 63732,
-    "totalAssertionsPassing": 63732
+    "totalAssertions": 63763,
+    "totalAssertionsPassing": 63763
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -2442,10 +2442,10 @@
       "failingTests": []
     },
     "GXT helper args: renderComponent roots settle": {
-      "total": 18,
-      "passing": 18,
-      "assertionsTotal": 30,
-      "assertionsPassing": 30,
+      "total": 19,
+      "passing": 19,
+      "assertionsTotal": 34,
+      "assertionsPassing": 34,
       "failingTests": []
     },
     "GXT helper call sites: calls without a positional argument": {
@@ -6751,10 +6751,10 @@
       "failingTests": []
     },
     "gxt-native | helpers": {
-      "total": 22,
-      "passing": 22,
-      "assertionsTotal": 74,
-      "assertionsPassing": 74,
+      "total": 23,
+      "passing": 23,
+      "assertionsTotal": 79,
+      "assertionsPassing": 79,
       "failingTests": []
     },
     "gxt-native | keyword helpers in a build-time strict template": {
@@ -7694,6 +7694,13 @@
       "passing": 11,
       "assertionsTotal": 39,
       "assertionsPassing": 39,
+      "failingTests": []
+    },
+    "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Curried class-based helper: one instance per invocation": {
+      "total": 11,
+      "passing": 11,
+      "assertionsTotal": 22,
+      "assertionsPassing": 22,
       "failingTests": []
     },
     "without UNSTABLE_EMBER_DROP_CLASSIC_FEATURES: Ember.A": {
