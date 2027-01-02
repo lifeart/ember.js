@@ -4947,7 +4947,7 @@ packages:
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
   '@lifeart/gxt@0.0.105':
-    resolution: {integrity: sha512-opLdJs4AcSjYZfurWncd2n6lQq1KQdsjJSHKOBUJXZeME9zTP1kb8In1av18+Brdzq3If38k41ea/DSy99KLJQ==}
+    resolution: {integrity: sha512-2g+eksK9zLFgBNrW7f5rVsJF8nNw0oQf9UW/ztGIvfPWJyv2LY47dOEycjkxl4wnFOYvRT7R3G7hCgynXeSsOQ==}
     peerDependencies:
       '@glint/template': ^1.3.0
       typescript: '>=5.0.0'
