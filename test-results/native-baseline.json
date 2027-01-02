@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-02T06:58:16.708Z",
+    "capturedAt": "2027-01-02T09:12:59.116Z",
     "gxtVersion": "0.0.105",
-    "emberCommit": "6ff8c91",
-    "totalTests": 11525,
-    "totalModules": 1124,
+    "emberCommit": "5f2e7e3",
+    "totalTests": 11735,
+    "totalModules": 1125,
     "quarantinedTests": 0,
-    "totalAssertions": 64062,
-    "totalAssertionsPassing": 64062
+    "totalAssertions": 64272,
+    "totalAssertionsPassing": 64272
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -422,6 +422,13 @@
       "passing": 28,
       "assertionsTotal": 84,
       "assertionsPassing": 84,
+      "failingTests": []
+    },
+    "A getter or an accessor pair read by a template": {
+      "total": 210,
+      "passing": 210,
+      "assertionsTotal": 210,
+      "assertionsPassing": 210,
       "failingTests": []
     },
     "Adapter Errors: .then callback": {

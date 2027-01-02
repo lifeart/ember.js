@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-02T06:58:11.725Z",
+    "capturedAt": "2027-01-02T09:12:43.779Z",
     "gxtVersion": "0.0.105",
-    "emberCommit": "6ff8c91",
-    "totalTests": 15778,
-    "totalModules": 1495,
+    "emberCommit": "5f2e7e3",
+    "totalTests": 15997,
+    "totalModules": 1498,
     "quarantinedTests": 0,
-    "totalAssertions": 92692,
-    "totalAssertionsPassing": 92584
+    "totalAssertions": 92955,
+    "totalAssertionsPassing": 92847
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -419,6 +419,27 @@
       "passing": 28,
       "assertionsTotal": 84,
       "assertionsPassing": 84,
+      "failingTests": []
+    },
+    "A getter or an accessor pair read by a route's template": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 23,
+      "assertionsPassing": 23,
+      "failingTests": []
+    },
+    "A getter or an accessor pair read by a template": {
+      "total": 210,
+      "passing": 210,
+      "assertionsTotal": 210,
+      "assertionsPassing": 210,
+      "failingTests": []
+    },
+    "A getter or an accessor pair read by the template of a classic component": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 30,
+      "assertionsPassing": 30,
       "failingTests": []
     },
     "Adapter Errors: .then callback": {
