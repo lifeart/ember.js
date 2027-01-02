@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-02T04:13:19.621Z",
+    "capturedAt": "2027-01-02T06:01:20.957Z",
     "gxtVersion": "0.0.105",
-    "emberCommit": "cabc8b3",
-    "totalTests": 15710,
-    "totalModules": 1492,
+    "emberCommit": "c8b6e01",
+    "totalTests": 15750,
+    "totalModules": 1494,
     "quarantinedTests": 0,
-    "totalAssertions": 92501,
-    "totalAssertionsPassing": 92304
+    "totalAssertions": 92608,
+    "totalAssertionsPassing": 92500
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -2140,6 +2140,35 @@
       "assertionsPassing": 3,
       "failingTests": []
     },
+    "First render: an expression is evaluated once": {
+      "total": 36,
+      "passing": 36,
+      "assertionsTotal": 96,
+      "assertionsPassing": 96,
+      "failingTests": [],
+      "skippedTests": [
+        "a helper as the condition of an {{#if}}",
+        "a helper as the condition of an {{#unless}}",
+        "a helper as the list of an {{#each}}",
+        "a helper as an attribute",
+        "a helper as the argument of a modifier",
+        "a getter as the condition of an {{#if}}",
+        "a getter as the condition of an {{#unless}}",
+        "a getter as the list of an {{#each}}",
+        "a getter as an attribute",
+        "a getter as the argument of a modifier",
+        "a helper as the condition of an {{#if}}, in a template string",
+        "a helper as the condition of an {{#unless}}, in a template string",
+        "a helper as the list of an {{#each}}, in a template string",
+        "a helper as an attribute, in a template string",
+        "a helper as the argument of a modifier, in a template string",
+        "a getter as the condition of an {{#if}}, in a template string",
+        "a getter as the condition of an {{#unless}}, in a template string",
+        "a getter as the list of an {{#each}}, in a template string",
+        "a getter as an attribute, in a template string",
+        "a getter as the argument of a modifier, in a template string"
+      ]
+    },
     "FrameworkObject": {
       "total": 1,
       "passing": 1,
@@ -4249,6 +4278,13 @@
       "assertionsPassing": 4,
       "failingTests": []
     },
+    "Rendering test: clearRender() and a second render()": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
+      "failingTests": []
+    },
     "Rendering test: non-interactive `on` modifier": {
       "total": 1,
       "passing": 1,
@@ -6152,327 +6188,136 @@
     },
     "[integration] jit :: `component` keyword syntax errors": {
       "total": 14,
-      "passing": 13,
+      "passing": 14,
       "assertionsTotal": 15,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 15,
+      "failingTests": []
     },
     "[integration] jit :: `debugger` keyword syntax errors": {
       "total": 14,
-      "passing": 11,
+      "passing": 14,
       "assertionsTotal": 17,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-block keywords cannot be used as blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-expr keywords cannot be used as expr",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 17,
+      "failingTests": []
     },
     "[integration] jit :: `each-in` keyword syntax errors": {
       "total": 14,
-      "passing": 11,
+      "passing": 14,
       "assertionsTotal": 17,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-append keywords cannot be used as appends",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-expr keywords cannot be used as expr",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 17,
+      "failingTests": []
     },
     "[integration] jit :: `each` keyword syntax errors": {
       "total": 14,
-      "passing": 11,
+      "passing": 14,
       "assertionsTotal": 17,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-append keywords cannot be used as appends",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-expr keywords cannot be used as expr",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 17,
+      "failingTests": []
     },
     "[integration] jit :: `has-block-params` keyword syntax errors": {
       "total": 14,
-      "passing": 12,
+      "passing": 14,
       "assertionsTotal": 16,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-block keywords cannot be used as blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 16,
+      "failingTests": []
     },
     "[integration] jit :: `has-block` keyword syntax errors": {
       "total": 14,
-      "passing": 12,
+      "passing": 14,
       "assertionsTotal": 16,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-block keywords cannot be used as blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 16,
+      "failingTests": []
     },
     "[integration] jit :: `helper` keyword syntax errors": {
       "total": 14,
-      "passing": 12,
+      "passing": 14,
       "assertionsTotal": 16,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-block keywords cannot be used as blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 16,
+      "failingTests": []
     },
     "[integration] jit :: `if` keyword syntax errors": {
       "total": 14,
-      "passing": 13,
+      "passing": 14,
       "assertionsTotal": 15,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 15,
+      "failingTests": []
     },
     "[integration] jit :: `in-element` keyword syntax errors": {
       "total": 14,
-      "passing": 11,
+      "passing": 14,
       "assertionsTotal": 17,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-append keywords cannot be used as appends",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-expr keywords cannot be used as expr",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 17,
+      "failingTests": []
     },
     "[integration] jit :: `let` keyword syntax errors": {
       "total": 14,
-      "passing": 11,
+      "passing": 14,
       "assertionsTotal": 17,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-append keywords cannot be used as appends",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-expr keywords cannot be used as expr",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 17,
+      "failingTests": []
     },
     "[integration] jit :: `log` keyword syntax errors": {
       "total": 14,
-      "passing": 12,
+      "passing": 14,
       "assertionsTotal": 16,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-block keywords cannot be used as blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 16,
+      "failingTests": []
     },
     "[integration] jit :: `modifier` keyword syntax errors": {
       "total": 14,
-      "passing": 12,
+      "passing": 14,
       "assertionsTotal": 16,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-block keywords cannot be used as blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-append keywords cannot be used as appends",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 16,
+      "failingTests": []
     },
     "[integration] jit :: `mount` keyword syntax errors": {
       "total": 14,
-      "passing": 11,
+      "passing": 14,
       "assertionsTotal": 17,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-block keywords cannot be used as blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-expr keywords cannot be used as expr",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 17,
+      "failingTests": []
     },
     "[integration] jit :: `mut` keyword syntax errors": {
       "total": 14,
-      "passing": 12,
+      "passing": 14,
       "assertionsTotal": 16,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-block keywords cannot be used as blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 16,
+      "failingTests": []
     },
     "[integration] jit :: `outlet` keyword syntax errors": {
       "total": 14,
-      "passing": 11,
+      "passing": 14,
       "assertionsTotal": 17,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-block keywords cannot be used as blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-expr keywords cannot be used as expr",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 17,
+      "failingTests": []
     },
     "[integration] jit :: `readonly` keyword syntax errors": {
       "total": 14,
-      "passing": 12,
+      "passing": 14,
       "assertionsTotal": 16,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-block keywords cannot be used as blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 16,
+      "failingTests": []
     },
     "[integration] jit :: `unbound` keyword syntax errors": {
       "total": 14,
-      "passing": 12,
+      "passing": 14,
       "assertionsTotal": 16,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-block keywords cannot be used as blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 16,
+      "failingTests": []
     },
     "[integration] jit :: `unless` keyword syntax errors": {
       "total": 14,
-      "passing": 13,
+      "passing": 14,
       "assertionsTotal": 15,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 15,
+      "failingTests": []
     },
     "[integration] jit :: `yield` keyword syntax errors": {
       "total": 14,
-      "passing": 11,
+      "passing": 14,
       "assertionsTotal": 17,
-      "assertionsPassing": 14,
-      "failingTests": [
-        {
-          "name": "non-block keywords cannot be used as blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-expr keywords cannot be used as expr",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "non-modifier keywords cannot be used as modifier",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 17,
+      "failingTests": []
     },
     "[integration] jit :: a[href] attribute": {
       "total": 6,
@@ -6539,107 +6384,17 @@
     },
     "[integration] jit :: if/unless (if) keyword syntax errors": {
       "total": 11,
-      "passing": 0,
+      "passing": 11,
       "assertionsTotal": 22,
-      "assertionsPassing": 11,
-      "failingTests": [
-        {
-          "name": "{{#${type}}} throws if it received named args",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "{{#${type}}} throws if it received no positional params",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "{{#${type}}} throws if it received more than one positional param",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "{{${type}}} throws if it received named args",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "{{${type}}} throws if it received no positional params",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "{{${type}}} throws if it received only one positional param",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "{{${type}}} throws if it received more than 3 positional params",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "(${type}) throws if it received named args",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "(${type}) throws if it received no positional params",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "(${type}) throws if it received only one positional param",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "(${type}) throws if it received more than 3 positional params",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 22,
+      "failingTests": []
     },
     "[integration] jit :: if/unless (unless) keyword syntax errors": {
       "total": 11,
-      "passing": 0,
+      "passing": 11,
       "assertionsTotal": 22,
-      "assertionsPassing": 11,
-      "failingTests": [
-        {
-          "name": "{{#${type}}} throws if it received named args",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "{{#${type}}} throws if it received no positional params",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "{{#${type}}} throws if it received more than one positional param",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "{{${type}}} throws if it received named args",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "{{${type}}} throws if it received no positional params",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "{{${type}}} throws if it received only one positional param",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "{{${type}}} throws if it received more than 3 positional params",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "(${type}) throws if it received named args",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "(${type}) throws if it received no positional params",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "(${type}) throws if it received only one positional param",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "(${type}) throws if it received more than 3 positional params",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 22,
+      "failingTests": []
     },
     "[integration] jit :: img[src] attribute": {
       "total": 6,
@@ -6895,55 +6650,10 @@
     },
     "[integration] jit :: named blocks syntax errors": {
       "total": 11,
-      "passing": 0,
+      "passing": 11,
       "assertionsTotal": 28,
-      "assertionsPassing": 12,
-      "failingTests": [
-        {
-          "name": "Defining block params on a component which has named blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "Defining named blocks on a plain element is not allowed",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "Defining top level named blocks is not allowed",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "Named blocks cannot be nested inside other blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "Passing multiple of the same named block throws an error",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "Throws an error if both inverse and else named blocks are passed, inverse first",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "Throws an error if both inverse and else named blocks are passed, else first",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "Throws an error if there is content outside of the blocks",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "Cannot pass self closing named block",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "Named blocks must start with a lower case letter",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "Named blocks cannot have arguments, attributes, or modifiers",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 28,
+      "failingTests": []
     },
     "[integration] jit :: non-strict-mode-templates: Attributes": {
       "total": 1,
@@ -7252,43 +6962,10 @@
     },
     "[integration] jit :: yield keywords syntax errors": {
       "total": 8,
-      "passing": 0,
+      "passing": 8,
       "assertionsTotal": 16,
-      "assertionsPassing": 8,
-      "failingTests": [
-        {
-          "name": "yield throws if receiving any named args besides `to`",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "you can only yield to a literal string value",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "has-block throws if receiving any named args",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "has-block throws if receiving multiple positional",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "has-block throws if receiving a value besides a string",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "has-block-params throws if receiving any named args",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "has-block-params throws if receiving multiple positional",
-          "category": "gxt:triage"
-        },
-        {
-          "name": "has-block-params throws if receiving a value besides a string",
-          "category": "gxt:triage"
-        }
-      ]
+      "assertionsPassing": 16,
+      "failingTests": []
     },
     "[integration] jit :: {{#each}} keyword": {
       "total": 1,
@@ -11487,6 +11164,6 @@
     }
   },
   "categories": {
-    "gxt:triage": 186
+    "gxt:triage": 102
   }
 }

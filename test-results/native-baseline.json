@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-02T04:13:31.611Z",
+    "capturedAt": "2027-01-02T06:01:15.745Z",
     "gxtVersion": "0.0.105",
-    "emberCommit": "cabc8b3",
-    "totalTests": 11457,
-    "totalModules": 1121,
+    "emberCommit": "c8b6e01",
+    "totalTests": 11497,
+    "totalModules": 1123,
     "quarantinedTests": 0,
-    "totalAssertions": 63763,
-    "totalAssertionsPassing": 63763
+    "totalAssertions": 63978,
+    "totalAssertionsPassing": 63978
   },
   "modules": {
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
@@ -1850,6 +1850,17 @@
       "assertionsTotal": 3,
       "assertionsPassing": 3,
       "failingTests": []
+    },
+    "First render: an expression is evaluated once": {
+      "total": 36,
+      "passing": 36,
+      "assertionsTotal": 204,
+      "assertionsPassing": 204,
+      "failingTests": [],
+      "skippedTests": [
+        "a getter as the list of an {{#each}}",
+        "a getter as the list of an {{#each}}, in a template string"
+      ]
     },
     "FrameworkObject": {
       "total": 1,
@@ -3901,6 +3912,13 @@
       "passing": 1,
       "assertionsTotal": 4,
       "assertionsPassing": 4,
+      "failingTests": []
+    },
+    "Rendering test: clearRender() and a second render()": {
+      "total": 4,
+      "passing": 4,
+      "assertionsTotal": 11,
+      "assertionsPassing": 11,
       "failingTests": []
     },
     "Rendering test: non-interactive `on` modifier": {
