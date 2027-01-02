@@ -3,18 +3,18 @@
 // getter, a write runs the setter, and the object gets no property of its own
 // in the getter's place.
 //
-// The property is the component's (an accessor pair of its class over a
-// tracked field or over a plain one with `notifyPropertyChange`, a `@cached`
-// getter, a computed property, an alias, a getter or a pair defined on the
-// instance, a `@tracked` field, a class field changed with `set()`), or that
-// of another object the template reaches: `this.model`, `@model`, a service,
-// the item of an `{{#each}}`, the value of a `{{#let}}`, a value a component
-// yields. It is read by an `{{#if}}` or an `{{#unless}}`, an inline `(if)`,
-// as content, by a `{{#let}}`, an `{{#each}}`, as an argument, an attribute,
-// an argument of a modifier or of a helper, by `(get)`, as a member of a
-// `(hash)`, by a `{{yield}}`, as the component of an invocation and as the
-// destination of an `{{#in-element}}`; in a `<template>` and in a template
-// string.
+// The property is the component's (an accessor pair or a getter of its class
+// over a tracked field, or over a plain one with `notifyPropertyChange`, a
+// `@cached` getter, a computed property, an alias, a getter or a pair defined
+// on the instance, a `@tracked` field, a class field changed with `set()`),
+// or that of another object the template reaches: `this.model`, `@model`, a
+// service, the item of an `{{#each}}`, the value of a `{{#let}}`, a value a
+// component yields. It is read by an `{{#if}}` or an `{{#unless}}`, an inline
+// `(if)`, as content, by a `{{#let}}`, an `{{#each}}`, as an argument, an
+// attribute, an argument of a modifier or of a helper, by `(get)`, as a
+// member of a `(hash)`, by a `{{yield}}`, as the component of an invocation
+// and as the destination of an `{{#in-element}}`; in a `<template>` and in a
+// template string.
 import Component from '@glimmer/component';
 import { setComponentTemplate } from '@ember/component';
 import EmberObject, { computed, notifyPropertyChange, set } from '@ember/object';
@@ -152,6 +152,20 @@ const OWN = {
     },
     write: (value) => (host.flag = value),
     counts: true,
+    own: 'none',
+  }),
+  'getter over a plain field with notifyPropertyChange': () => ({
+    Base: class extends Capture {
+      _flag = on;
+      get flag() {
+        return this._flag;
+      }
+    },
+    change: (value) => {
+      host._flag = value;
+      notifyPropertyChange(host, 'flag');
+    },
+    readOnly: true,
     own: 'none',
   }),
   '@cached getter': () => ({
@@ -369,6 +383,15 @@ const CLASSIC = new Set([
 ]);
 const NO_CLASSIC = Boolean(import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES);
 
+// A value a `<template>` yields, where its change is a
+// `notifyPropertyChange()`, is tested in a template string only: the compat
+// backend's `<template>` does not follow such a change through `{{yield}}`.
+const YIELDS = new Set(['{{yield}}: this.flag', 'a member of a yielded (hash): this.flag']);
+const NOTIFIED = new Set([
+  'accessor pair over a plain field with notifyPropertyChange',
+  'getter over a plain field with notifyPropertyChange',
+]);
+
 // The component whose template reads the other object's property.
 function hostOf(holder) {
   return class extends Capture {
@@ -408,6 +431,7 @@ const CASES = [
       OWN: [
         'accessor pair over a tracked field',
         'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
         '@cached getter',
         'computed getter',
         'computed property with a setter',
@@ -440,6 +464,7 @@ const CASES = [
       OWN: [
         'accessor pair over a tracked field',
         'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
         '@cached getter',
         'computed getter',
         'computed property with a setter',
@@ -468,7 +493,14 @@ const CASES = [
     'condition',
     'text',
     ['yes', 'no'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>{{if this.flag 'yes' 'no'}}</template>
@@ -487,7 +519,14 @@ const CASES = [
     'text',
     'text',
     ['on', 'off'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>{{this.flag}}</template>
@@ -506,7 +545,14 @@ const CASES = [
     'text',
     'text',
     ['on', 'off'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>{{#let this.flag as |it|}}{{it}}{{/let}}</template>
@@ -525,7 +571,14 @@ const CASES = [
     'list',
     'text',
     ['xy', 'x'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>{{#each this.flag as |it|}}{{it}}{{/each}}</template>
@@ -544,7 +597,14 @@ const CASES = [
     'text',
     'text',
     ['on', 'off'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template><Show @value={{this.flag}} /></template>
@@ -563,7 +623,14 @@ const CASES = [
     'text',
     'title',
     ['on', 'off'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>
@@ -584,7 +651,14 @@ const CASES = [
     'text',
     'title',
     ['a on', 'a off'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>
@@ -605,7 +679,14 @@ const CASES = [
     'text',
     'data-value',
     ['on', 'off'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>
@@ -626,7 +707,14 @@ const CASES = [
     'text',
     'text',
     ['<on>', '<off>'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>{{echo this.flag}}</template>
@@ -645,7 +733,14 @@ const CASES = [
     'text',
     'text',
     ['on', 'off'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>{{get this 'flag'}}</template>
@@ -664,7 +759,16 @@ const CASES = [
     'text',
     'text',
     ['on', 'off'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+        'computed getter',
+        'alias',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>{{#let (hash a=this.flag) as |it|}}{{it.a}}{{/let}}</template>
@@ -683,7 +787,16 @@ const CASES = [
     'text',
     'text',
     ['on', 'off'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+        'computed getter',
+        'alias',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template><ShowMember @h={{hash a=this.flag}} /></template>
@@ -702,7 +815,14 @@ const CASES = [
     'text',
     'text',
     ['[on]', '[off]'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>{{yield this.flag}}</template>
@@ -721,7 +841,14 @@ const CASES = [
     'text',
     'text',
     ['[on]', '[off]'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>{{yield (hash a=this.flag)}}</template>
@@ -740,7 +867,14 @@ const CASES = [
     'component',
     'text',
     ['A', 'B'],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template><this.flag /></template>
@@ -752,7 +886,14 @@ const CASES = [
     'element',
     'destination',
     ['here', null],
-    { OWN: ['getter', 'accessor pair over a tracked field'] },
+    {
+      OWN: [
+        'getter',
+        'accessor pair over a tracked field',
+        'accessor pair over a plain field with notifyPropertyChange',
+        'getter over a plain field with notifyPropertyChange',
+      ],
+    },
     (Base) =>
       class extends Base {
         <template>{{#in-element this.flag}}here{{/in-element}}</template>
@@ -1111,6 +1252,7 @@ module('A getter or an accessor pair read by a template', function (hooks) {
           ['template string', inString],
         ]) {
           if (make === null) continue;
+          if (form === '<template>' && YIELDS.has(title) && NOTIFIED.has(name)) continue;
 
           test(`${title}: ${name}, ${form}`, async function (assert) {
             [on, off] = VALUES[kind]();

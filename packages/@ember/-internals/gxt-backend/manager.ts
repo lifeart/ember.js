@@ -66,7 +66,7 @@ import { _getCurrentRunLoop, join, scheduleOnce } from '@ember/runloop';
 import { CustomHelperManager, FunctionHelperManager, FROM_CAPABILITIES } from './helper-manager';
 import { compiledArgSource, resolveArgWrite, shareArgSources } from './arg-sources';
 // gxt's `cellFor`, which records the accessors it defines (cell-accessors.ts).
-import { cellFor as _gxtCellFor } from './cell-accessors';
+import { cellFor as _gxtCellFor, isCellGetter as _gxtIsCellGetter } from './cell-accessors';
 import {
   gxtCaptureDebugNodes,
   gxtCreateDebugNode,
@@ -7789,6 +7789,14 @@ function createRenderContext(
         // on any dep revision bump, so invalidation is unaffected.
         const getterFn = foundDesc?.get as any;
         const setterFn = foundDesc?.set as any;
+        // The read of an accessor that is not a cell's consumes the
+        // property's tag, as Glimmer's `getProp` does for a property a
+        // template reads (gxt's `$__tag` in a template compiled at build
+        // time): a `notifyPropertyChange()` of it runs what read it again.
+        if (!_gxtIsCellGetter(getterFn)) {
+          const tracker = _gxtGetTracker();
+          if (tracker !== null) tracker.add(_gxtPropertyTag(target, prop));
+        }
         // A `@tracked` accessor has a setter, so it never takes this path.
         if (getterFn && !setterFn) {
           let wrapper = gxtGetterCache.get(prop);

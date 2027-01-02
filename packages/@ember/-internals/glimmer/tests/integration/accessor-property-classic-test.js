@@ -2,7 +2,8 @@
 // of a route's controller, that a template reads stays what its object
 // defines: the template follows the value, a read in JavaScript runs the
 // getter, a write (in JavaScript, or through `(mut)` in the template) runs the
-// setter, and the object gets no property of its own in the getter's place.
+// setter, and the object gets no property of its own in the getter's place. A
+// write through `(mut)` to a field of the controller is the controller's too.
 // accessor-property-test.gjs states the same for a Glimmer component and the
 // objects its template reaches.
 import {
@@ -297,6 +298,25 @@ moduleFor(
       assert.false(controller.flag, 'the controller has the value');
 
       runTask(() => (controller.flag = true));
+      this.assertText('[true]');
+    }
+
+    async ["@test a write through (mut) to a field of the controller is the controller's"](assert) {
+      let controller = await this.visitWith(
+        class extends Controller {
+          flag = true;
+        },
+        precompileTemplate(
+          '<button {{on "click" (fn (mut this.flag) false)}}>[{{this.flag}}]</button>'
+        )
+      );
+      this.assertText('[true]');
+
+      runTask(() => this.element.querySelector('button').click());
+      this.assertText('[false]');
+      assert.false(controller.flag, 'the controller has the value');
+
+      runTask(() => set(controller, 'flag', true));
       this.assertText('[true]');
     }
   }

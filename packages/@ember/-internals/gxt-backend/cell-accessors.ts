@@ -96,6 +96,11 @@ function accessOf(desc: PropertyDescriptor): PropertyAccess {
   return cellGetters.has(desc.get) ? CELL : ACCESSOR;
 }
 
+/** Whether `getter` is the getter of an accessor `cellFor` defined. */
+export function isCellGetter(getter: object): boolean {
+  return cellGetters.has(getter);
+}
+
 /** Whether a read of `obj[key]` runs an accessor that is not a cell's. */
 export function readsThroughAccessor(obj: unknown, key: string): boolean {
   return propertyAccess(obj, key) === ACCESSOR;
@@ -110,6 +115,18 @@ export function readProperty(obj: object, key: string): unknown {
   const tracker = getTracker();
   if (tracker !== null) tracker.add(tagFor(obj, key));
   return (obj as Record<string, unknown>)[key];
+}
+
+// The controller of a route template's render context.
+const contextControllers = new WeakMap<object, object>();
+
+/**
+ * The controller `context` is the render context of, when it is one of a
+ * route template: what the template's `this` stands for. A write the template
+ * makes (`(mut this.key)`) is the controller's.
+ */
+export function controllerOf(context: object): object | undefined {
+  return contextControllers.get(context);
 }
 
 /**
@@ -137,6 +154,7 @@ export function defineControllerAccessors(
   skipKeys: ReadonlySet<string>,
   registerValueOwner: ((value: object, owner: object, key: string) => void) | undefined
 ): void {
+  contextControllers.set(context, controller);
   const seen = new Set<string>();
   let proto = Object.getPrototypeOf(controller);
   while (proto !== null && proto !== Object.prototype) {

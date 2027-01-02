@@ -238,6 +238,7 @@ function _gxtCoerceText(v: any): string {
 
 import { buildUntouchableThis } from '@glimmer/debug-util';
 import { isProxy } from '@ember/-internals/utils';
+import { set as _emberSet } from '@ember/-internals/metal';
 // An Ember array (`EmberArray` mixin), which `{{#each}}` iterates by index.
 import { isEmberArray } from '@ember/array/-internals';
 // The key of a classic `Helper` instance's recompute tag.
@@ -585,6 +586,7 @@ import {
   ACCESSOR as _GXT_ACCESSOR,
   CELL as _GXT_CELL,
   cellFor as _gxtCellFor,
+  controllerOf as _gxtControllerOf,
   propertyAccess as _gxtPropertyAccess,
   readsThroughAccessor as _gxtReadsThroughAccessor,
 } from './cell-accessors';
@@ -3449,6 +3451,8 @@ function _gxtIsAccessorProperty(obj: object, key: string): boolean {
 
 // A property's tag (gxt's `tagFor`): its cell, created without a read.
 type _GxtPropertyTag = ReturnType<typeof _gxtTagFor>;
+// What a tag holds until a reader of its cell gives it the property's value.
+const _GXT_UNSEEDED: unknown = (_gxtTagFor({}, 'unseeded') as any).__value;
 
 // A `this.<path>` binding whose evaluation read no cell subscribes to the
 // cells of its path, so a `set()` / `notifyPropertyChange()` of a segment
@@ -5139,8 +5143,18 @@ function _gxtTriggerReRenderSyncCore(
     const dependents = getGxtRenderer()?.compilePipeline.recomputeDependents?.(obj, keyName);
     if (dependents) {
       for (const { key, value: depValue } of dependents) {
+        // A tag that a read created without a value (`tagFor`: the read of a
+        // template compiled at build time) takes the property's value when
+        // `cellFor` finds it, and that is the new value already: the update
+        // would change nothing, and what read the tag would keep the old
+        // value. Such a tag is dirtied.
+        const tag: any = _gxtPeekTagFor(obj, key);
+        const unseeded = tag !== undefined && tag.__value === _GXT_UNSEEDED;
         const dc = cellFor(obj, key, /* skipDefine */ true);
-        if (dc) dc.update(depValue);
+        if (dc) {
+          dc.update(depValue);
+          if (unseeded) _gxtDirtyCell(dc);
+        }
       }
     }
   }
@@ -9250,20 +9264,27 @@ const _emberBuiltinHelpers: Record<string, any> = {
       }
       // Fallback: set on the component's own context
       if (capturedCtx) {
-        if (typeof capturedCtx.set === 'function') {
-          capturedCtx.set(propName, newValue);
+        // The object `this` stands for in the template: the component itself
+        // (not the proxy a template compiled at runtime reads it through,
+        // whose property tags nothing follows), and for a route template its
+        // controller (not the render context, whose own property would lie
+        // over the controller's).
+        const rawCtx = capturedCtx.__gxtRawTarget || capturedCtx;
+        const writeCtx = _gxtControllerOf(rawCtx) ?? capturedCtx;
+        if (typeof writeCtx.set === 'function') {
+          writeCtx.set(propName, newValue);
           // Ember's set() can fail to persist on GXT cell-backed descriptors
           // when mandatory-setter-style interception short-circuits the write.
           // Fall back to direct assignment (invokes the descriptor's setter)
           // and then to manual setter invocation if even that doesn't take.
           // The assignment writes as `set()` just did (a read-only property
           // made `set()` throw); what a setter throws propagates.
-          if (!sameArgValue(capturedCtx[propName], newValue)) {
-            capturedCtx[propName] = newValue;
-            if (!sameArgValue(capturedCtx[propName], newValue)) {
-              const ownDesc = Object.getOwnPropertyDescriptor(capturedCtx, propName);
+          if (!sameArgValue(writeCtx[propName], newValue)) {
+            writeCtx[propName] = newValue;
+            if (!sameArgValue(writeCtx[propName], newValue)) {
+              const ownDesc = Object.getOwnPropertyDescriptor(writeCtx, propName);
               const setter = ownDesc?.set;
-              if (setter) setter.call(capturedCtx, newValue);
+              if (setter) setter.call(writeCtx, newValue);
             }
             // Fire a re-render trigger so GXT's trackedArgCells sync runs
             // for dependent children (important when the fallback path
@@ -9272,9 +9293,14 @@ const _emberBuiltinHelpers: Record<string, any> = {
             // suppression is honored by its entry short-circuit.
             const triggerReRender = _gxtTriggerReRender;
             if (triggerReRender) {
-              triggerReRender(capturedCtx, propName);
+              triggerReRender(writeCtx, propName);
             }
           }
+        } else if (path.startsWith('this.')) {
+          // A property of an object that is no classic one (a Glimmer
+          // component): written as Glimmer's `mut` writes its reference, with
+          // `set()`, which runs a setter and notifies what read the property.
+          _emberSet(rawCtx, propName, newValue);
         } else {
           capturedCtx[propName] = newValue;
         }
