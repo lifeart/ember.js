@@ -12942,6 +12942,7 @@ export function precompileTemplate(
     inElementIds: [],
     duplicateName: null,
     notInScope: null,
+    keywordWithoutDefinition: null,
   };
 
   // Compile using GXT runtime compiler (installed by the entry this template
@@ -13014,18 +13015,37 @@ export function precompileTemplate(
   // transforms above; the throw/assert MUST happen here — a throw raised inside a
   // transform is caught into compilationResult.errors by the GXT compiler, which
   // keeps only a message. See GxtAssertFindings).
-  // Order: duplicate names → names not in scope → dotted tag → textarea →
-  // dotted-mustache → `this.attrs` deprecations.
+  // Order: a `helper` or `modifier` keyword without a definition → duplicate
+  // names → names not in scope, misused keywords and named blocks → dotted tag
+  // → textarea → dotted-mustache → `this.attrs` deprecations.
   //
   // `<foo.bar>` with `foo` not in scope is Glimmer's syntax error in a
   // loose-mode template only: in a strict-mode template Glimmer reads such a
   // tag as an element (`classifyTag`).
+  if (DEBUG && _gxtDialectFindings.keywordWithoutDefinition) {
+    // Ember's `transform-resolutions` assertion, which runs on the parsed
+    // template, before Glimmer reports its syntax errors. A production build
+    // has no assertion: a `{{modifier}}` is the keyword's syntax error below
+    // there (content is no use of `modifier`).
+    const { name, loc } = _gxtDialectFindings.keywordWithoutDefinition;
+    const _assert: LooseAssert = getDebugFunction('assert');
+    if (_assert) {
+      _assert(
+        `The ${name} keyword requires at least one positional arguments ${calculateLocationDisplay(
+          options?.moduleName,
+          loc as Parameters<typeof calculateLocationDisplay>[1]
+        )}`,
+        false
+      );
+    }
+  }
   if (_gxtDialectFindings.duplicateName) {
     const { message, loc } = _gxtDialectFindings.duplicateName;
     throw _gxtSyntaxError(message, templateString, options?.moduleName, loc);
   }
-  // A name that is not in scope: in a strict-mode template any name that is no
-  // keyword, in a loose-mode one the value of an argument (`@arg={{foo}}`).
+  // A name that is not in scope (in a strict-mode template any name that is no
+  // keyword, in a loose-mode one the value of an argument, `@arg={{foo}}`), or
+  // a keyword or a named block where the template language has none.
   if (_gxtDialectFindings.notInScope) {
     const { message, loc } = _gxtDialectFindings.notInScope;
     throw _gxtSyntaxError(message, templateString, options?.moduleName, loc);

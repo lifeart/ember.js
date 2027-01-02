@@ -1883,10 +1883,15 @@ export interface GxtAssertFindings {
   // The first repeated attribute, component argument or named argument (see
   // `gxtDuplicateNamesAssert`): its message and the repeat's source span.
   duplicateName?: { message: string; loc: unknown } | null;
-  // The use of a name that is not in scope which Glimmer reports for the
-  // template (see `gxtScopeAssert`): its message and source span. `pass` is the
-  // compiler pass that reports it, the earliest pass wins.
+  // The syntax error Glimmer reports for the template: the use of a name that
+  // is not in scope (see `gxtScopeAssert`), or of a keyword or a named block
+  // where the template language has none (see `gxtKeywordAssert`). Its message
+  // and source span; `pass` is the compiler pass that reports it, the earliest
+  // pass wins.
   notInScope?: { message: string; loc: unknown; pass: number } | null;
+  // The first `helper` or `modifier` keyword without a positional argument in
+  // a loose-mode template (see `gxtKeywordAssert`), development builds only.
+  keywordWithoutDefinition?: { name: string; loc: unknown } | null;
 }
 
 /**
@@ -2385,6 +2390,331 @@ function gxtScopeAssert(
   };
 }
 
+// Where a keyword heads a statement or an expression (`KEYWORDS_TYPES` of
+// @glimmer/syntax lib/keywords.ts): C, a call (`(k)`, or an attribute's `{{k …}}`
+// with arguments); A, content (`{{k}}`); B, a block (`{{#k}}`); M, a modifier
+// (`<p {{k}}>`).
+const _GXT_KEYWORD_USES: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    component: 'CAB',
+    debugger: 'A',
+    'each-in': 'B',
+    each: 'B',
+    'has-block-params': 'CA',
+    'has-block': 'CA',
+    helper: 'CA',
+    if: 'CAB',
+    'in-element': 'B',
+    let: 'B',
+    log: 'CA',
+    modifier: 'CM',
+    mount: 'A',
+    mut: 'CA',
+    outlet: 'A',
+    readonly: 'CA',
+    unbound: 'CA',
+    unless: 'CAB',
+    yield: 'A',
+  })
+);
+// What Glimmer calls each use, and the example it gives of it.
+const _GXT_KEYWORD_USE: Readonly<Record<string, [string, (name: string) => string]>> = {
+  C: ['a call expression', (name) => `- As an expression, as in: (${name})`],
+  A: ['an append statement', (name) => `- As an append statement, as in: {{${name}}}`],
+  B: ['a block statement', (name) => `- As a block statement, as in: {{#${name}}}{{/${name}}}`],
+  M: ['a modifier', (name) => `- As a modifier, as in: <div {{${name}}}></div>`],
+};
+
+/**
+ * The uses of a keyword and of a named block that Glimmer rejects when it
+ * compiles a template, as syntax errors, in a strict-mode and in a loose-mode
+ * template alike. A keyword is the name only while nothing binds it: a block
+ * param or a name of the template's scope of that name is a value. Read-only
+ * visitor; records into `findings` the error Glimmer reports (the first one of
+ * its earliest pass), with Glimmer's message and the source span of its code
+ * frame, and `precompileTemplate` throws the syntax error.
+ *
+ * Named blocks (@glimmer/syntax lib/v2/normalize.ts, the `Children` classes):
+ *   - `<:foo>` at the top level of a template, in a `{{#block}}` or its
+ *     `{{else}}`, in an HTML element or in another named block;
+ *   - a component with named blocks and other content, or block params, or two
+ *     blocks of one name, or both `<:else>` and `<:inverse>`;
+ *   - a named block that is self-closing, has a name that does not start with
+ *     a lowercase letter, or has attributes, arguments or modifiers.
+ *
+ * Keywords (@glimmer/compiler lib/passes/1-normalization/keywords):
+ *   - a keyword where the template language has no such use of it
+ *     (`_GXT_KEYWORD_USES`): `{{#yield}}`, `{{each}}`, `(outlet)`,
+ *     `<p {{if}}>`;
+ *   - `{{#if}}` and `{{#unless}}` with named arguments, or without exactly one
+ *     positional argument; `{{if}}`, `(if)`, `{{unless}}` and `(unless)` with
+ *     named arguments, or without two or three positional ones;
+ *   - `has-block` and `has-block-params` with named arguments, with more than
+ *     one positional argument, or with one that is not a string literal;
+ *   - `{{yield}}` with a named argument other than `to`, or with a `to` that is
+ *     not a string literal.
+ *
+ * A `helper` or a `modifier` keyword without a positional argument, as content
+ * or as a call, is the assertion of Ember's `transform-resolutions` plugin for
+ * a loose-mode template, in development builds: recorded apart
+ * (`keywordWithoutDefinition`), and `precompileTemplate` makes the assertion.
+ * Glimmer's own syntax error for such a call (a `(helper)` without a
+ * definition) is not reported here.
+ */
+function gxtKeywordAssert(
+  findings: GxtAssertFindings,
+  scopeValueNames: Set<string> | null,
+  strictMode: boolean
+) {
+  type Bound = (name: string) => boolean;
+  const record = (pass: number, message: string, loc: unknown): void => {
+    const found = findings.notInScope;
+    if (!found || pass < found.pass) findings.notInScope = { message, loc, pass };
+  };
+  const inScope = (name: string, bound: Bound): boolean =>
+    bound(name) || Boolean(scopeValueNames?.has(name));
+
+  const isNamedBlock = (node: any): boolean => node.type === 'ElementNode' && node.tag[0] === ':';
+  const namedBlocksOf = (children: any[]): string[] =>
+    children.filter(isNamedBlock).map((node) => node.tag.slice(1));
+  // A `{{#block}}` or its `{{else}}` holds no named block.
+  const blockBody = (block: any, path: any): void => {
+    const [first] = namedBlocksOf(block.body);
+    if (first === undefined) return;
+    record(
+      0,
+      `Unexpected named block <:${first}> inside {{#${path.original ?? ''}}} block: named blocks must be direct children of a component invocation and cannot be nested inside other blocks`,
+      block.loc
+    );
+  };
+  const element = (node: any, bound: Bound): void => {
+    const tag: string = node.tag;
+    const blocks = namedBlocksOf(node.children);
+    if (tag[0] === ':') {
+      const name = tag.slice(1);
+      const first = name.charAt(0);
+      if (node.selfClosing) {
+        record(
+          0,
+          `<:${name}/> is not a valid named block: named blocks cannot be self-closing`,
+          node.loc
+        );
+      } else if (blocks.length > 0) {
+        record(
+          0,
+          `Unexpected named block inside <:${name}> named block: named blocks cannot contain nested named blocks`,
+          node.loc
+        );
+      } else if (first !== first.toLowerCase() || first === first.toUpperCase()) {
+        record(
+          0,
+          `<:${name}> is not a valid named block, and named blocks must begin with a lowercase letter`,
+          node.loc
+        );
+      } else if (node.attributes.length > 0 || node.modifiers.length > 0) {
+        record(
+          0,
+          `named block <:${name}> cannot have attributes, arguments, or modifiers`,
+          node.loc
+        );
+      }
+      return;
+    }
+    if (blocks.length === 0) return;
+    const head = tag.split('.')[0]!;
+    if (!(head[0] === '@' || head === 'this' || inScope(head, bound) || _gxtIsUpperCase(head))) {
+      // Glimmer's message for one named block names `<:foo>`, whatever the
+      // block is called.
+      record(
+        0,
+        blocks.length === 1
+          ? `Unexpected named block <:foo> inside <${tag}> HTML element`
+          : `Unexpected named blocks inside <${tag}> HTML element (${blocks.map((name) => `<:${name}>`).join(', ')})`,
+        node.loc
+      );
+      return;
+    }
+    const hasContent = (node.children as any[]).some(
+      (child) =>
+        !isNamedBlock(child) &&
+        child.type !== 'MustacheCommentStatement' &&
+        child.type !== 'CommentStatement' &&
+        !(child.type === 'TextNode' && /^\s*$/u.test(child.chars))
+    );
+    if (hasContent) {
+      record(
+        0,
+        `Unexpected content inside <${tag}> component invocation: when using named blocks, the tag cannot contain other content`,
+        node.loc
+      );
+      return;
+    }
+    if ((node.params ?? []).length > 0) {
+      record(
+        0,
+        `Unexpected block params list on <${tag}> component invocation: when passing named blocks, the invocation tag cannot take block params`,
+        node.loc
+      );
+      return;
+    }
+    const seen = new Set<string>();
+    for (const name of blocks) {
+      if (seen.has(name)) {
+        record(
+          0,
+          `Component had two named blocks with the same name, \`<:${name}>\`. Only one block with a given name may be passed`,
+          node.loc
+        );
+        return;
+      }
+      if ((name === 'inverse' && seen.has('else')) || (name === 'else' && seen.has('inverse'))) {
+        record(
+          0,
+          `Component has both <:else> and <:inverse> block. <:inverse> is an alias for <:else>`,
+          node.loc
+        );
+        return;
+      }
+      seen.add(name);
+    }
+  };
+
+  // The keyword that heads a mustache, a block, a call or a modifier.
+  const keywordOf = (node: any, bound: Bound): string | null => {
+    const path = node.path;
+    if (path.type !== 'PathExpression' || path.head.type !== 'VarHead') return null;
+    const name: string = path.head.name;
+    if (path.tail.length > 0 || inScope(name, bound) || !_GXT_KEYWORD_USES.has(name)) return null;
+    return name;
+  };
+  const ifUnless = (name: string, node: any, use: string): void => {
+    const named: string[] = node.hash.pairs.map((pair: any) => pair.key);
+    const count: number = node.params.length;
+    const [whenTrue, whenFalse] = name === 'if' ? ['true', 'false'] : ['false', 'true'];
+    if (use === 'B') {
+      if (named.length > 0) {
+        record(
+          1,
+          `{{#${name}}} cannot receive named parameters, received ${named.join(', ')}`,
+          node.loc
+        );
+      } else if (count > 1) {
+        record(
+          1,
+          `{{#${name}}} can only receive one positional parameter in block form, the conditional value. Received ${count} parameters`,
+          node.loc
+        );
+      } else if (count === 0) {
+        record(
+          1,
+          `{{#${name}}} requires a condition as its first positional parameter, did not receive any parameters`,
+          node.loc
+        );
+      }
+      return;
+    }
+    const atLeastTwo = `When used inline, (${name}) requires at least two parameters 1. the condition that determines the state of the (${name}), and 2. the value to return if the condition is ${whenTrue}.`;
+    if (named.length > 0) {
+      record(
+        1,
+        `(${name}) cannot receive named parameters, received ${named.join(', ')}`,
+        node.loc
+      );
+    } else if (count === 0) {
+      record(1, `${atLeastTwo} Did not receive any parameters`, node.loc);
+    } else if (count === 1) {
+      record(1, `${atLeastTwo} Received only one parameter, the condition`, node.loc);
+    } else if (count > 3) {
+      record(
+        1,
+        `When used inline, (${name}) can receive a maximum of three positional parameters 1. the condition that determines the state of the (${name}), 2. the value to return if the condition is ${whenTrue}, and 3. the value to return if the condition is ${whenFalse}. Received ${count} parameters`,
+        node.loc
+      );
+    }
+  };
+  // A mustache, block, call or modifier, and the `use` its position makes of a
+  // keyword at its head.
+  const invocation = (node: any, bound: Bound, use: string): void => {
+    const name = keywordOf(node, bound);
+    if (name === null) return;
+    const uses = _GXT_KEYWORD_USES.get(name)!;
+    const pairs: any[] = node.hash.pairs;
+    if (
+      DEBUG &&
+      !strictMode &&
+      !findings.keywordWithoutDefinition &&
+      (name === 'helper' || name === 'modifier') &&
+      (use === 'A' || use === 'C') &&
+      node.params.length === 0
+    ) {
+      findings.keywordWithoutDefinition = { name, loc: node.loc };
+    }
+    if (!uses.includes(use)) {
+      record(
+        1,
+        `The \`${name}\` keyword was used incorrectly. It was used as ${_GXT_KEYWORD_USE[use]![0]}, but its valid usages are:\n\n${[
+          ...uses,
+        ]
+          .map((valid) => _GXT_KEYWORD_USE[valid]![1](name))
+          .join('\n\n')}\n\nError caused by`,
+        node.loc
+      );
+    } else if (name === 'if' || name === 'unless') {
+      ifUnless(name, node, use);
+    } else if (name === 'has-block' || name === 'has-block-params') {
+      if (pairs.length > 0) {
+        record(1, `(${name}) does not take any named arguments`, node.loc);
+      } else if (node.params.length > 1) {
+        record(1, `(${name}) only takes a single positional argument`, node.loc);
+      } else if (node.params.length === 1 && node.params[0].type !== 'StringLiteral') {
+        record(1, `(${name}) can only receive a string literal as its first argument`, node.loc);
+      }
+    } else if (name === 'yield' && pairs.length > 0) {
+      const to = pairs.find((pair) => pair.key === 'to');
+      if (pairs.length > 1 || to === undefined) {
+        record(1, `yield only takes a single named argument: 'to'`, node.hash.loc);
+      } else if (to.value.type !== 'StringLiteral') {
+        record(1, `you can only yield to a literal string value`, to.value.loc);
+      }
+    }
+  };
+
+  return function (_env: GxtAstEnv) {
+    return {
+      name: 'ember-gxt-assert-keywords',
+      visitor: {
+        Template(template: any): void {
+          if (namedBlocksOf(template.body).length > 0) {
+            record(0, `Unexpected named block at the top-level of a template`, template.loc);
+          }
+          walkGxtScopes(template, {
+            element(node, bound) {
+              element(node, bound);
+              for (const modifier of node.modifiers) invocation(modifier, bound, 'M');
+            },
+            block(node, bound) {
+              blockBody(node.program, node.path);
+              if (node.inverse) blockBody(node.inverse, node.path);
+              invocation(node, bound, 'B');
+            },
+            mustache(node, bound, attr) {
+              // An attribute's `{{k}}` without arguments is a value.
+              if (attr === undefined) {
+                invocation(node, bound, 'A');
+              } else if (node.params.length > 0 || node.hash.pairs.length > 0) {
+                invocation(node, bound, 'C');
+              }
+            },
+            subexpression(node, bound) {
+              invocation(node, bound, 'C');
+            },
+          });
+        },
+      },
+    };
+  };
+}
+
 /**
  * The literal destination id of each `{{#in-element}}` block, in template
  * order: the first string of its destination expression (`"modal"` in
@@ -2543,6 +2873,7 @@ export function buildGxtDialectTransforms(
   const transforms: GxtAstTransform[] = [
     gxtDuplicateNamesAssert(findings) as unknown as GxtAstTransform,
     gxtScopeAssert(findings, scopeValueNames, strictMode) as unknown as GxtAstTransform,
+    gxtKeywordAssert(findings, scopeValueNames, strictMode) as unknown as GxtAstTransform,
     gxtDottedTagAssert(findings, scopeValueNames) as unknown as GxtAstTransform,
     gxtInElementIds(findings, scopeValueNames) as unknown as GxtAstTransform,
     gxtTextAreaTypoAssert(findings) as unknown as GxtAstTransform,
