@@ -18,7 +18,11 @@ import type {
   gxtExplicitThisTransform,
   gxtTemplateLocals,
 } from './ast-transforms';
-import type { templateSyntaxError, templateSyntaxFindings } from './template-syntax';
+import type {
+  templateScopeFindings,
+  templateSyntaxError,
+  templateSyntaxFindings,
+} from './template-syntax';
 
 export interface GxtRuntimeCompiler {
   compileTemplate: typeof compileTemplate;
@@ -32,6 +36,7 @@ export interface GxtRuntimeCompiler {
   buildLexicalTransforms: typeof buildGxtLexicalTransforms;
   explicitThisTransform: typeof gxtExplicitThisTransform;
   templateLocals: typeof gxtTemplateLocals;
+  templateScopeFindings: typeof templateScopeFindings;
   templateSyntaxFindings: typeof templateSyntaxFindings;
   templateSyntaxError: typeof templateSyntaxError;
 }

@@ -1,14 +1,17 @@
 /**
  * The syntax of a template that Glimmer checks when it compiles one, as far as
- * the compat backend checks it too: the scope walk of a parsed template, and
- * the uses of a keyword and of a named block Glimmer rejects.
+ * the GXT backends check it too: the scope walk of a parsed template, the uses
+ * of a name that is not in scope, and the uses of a keyword and of a named
+ * block Glimmer rejects.
  *
- * This module imports nothing. The compat runtime compile runs the checks on
- * the templates it compiles (ast-transforms.ts `gxtKeywordAssert`); it gets
- * them with the runtime compiler (runtime-compiler-install.ts), so an app that
- * compiles no template at runtime ships none of them. The build runs them on
+ * This module imports nothing. A runtime compile runs the checks on the
+ * templates it compiles: the compat one (ast-transforms.ts `gxtScopeAssert`,
+ * `gxtKeywordAssert`) gets them with the runtime compiler
+ * (runtime-compiler-install.ts), and the native one is the runtime compiler
+ * (native/runtime-compile.ts). So an app that compiles no template at runtime
+ * ships none of them. A build runs the checks of keywords and named blocks on
  * the templates the gxt compiler compiles at build time
- * (scripts/gxt-template-checks.mjs).
+ * (scripts/gxt-native-package/template-checks.mjs).
  */
 
 // ── Lexical scope ──────────────────────────────────────────────────────────
@@ -148,12 +151,306 @@ const _GXT_KEYWORD_USE: Readonly<Record<string, [string, (name: string) => strin
   M: ['a modifier', (name) => `- As a modifier, as in: <div {{${name}}}></div>`],
 };
 
+/** A syntax error Glimmer reports: its message and source span. `pass` is the
+ * compiler pass that reports it; the earliest pass of a template wins. */
+export interface TemplateSyntaxError {
+  message: string;
+  loc: unknown;
+  pass: number;
+}
+
+/** The names of a template's scope: what says whether it has a name. */
+export type TemplateScopeNames = Pick<ReadonlySet<string>, 'has'>;
+
+// The keywords Glimmer's compiler reads at the head of a `{{…}}` in content, of
+// a block and of a call (`(…)`, or an attribute's `{{…}}` with arguments), when
+// no name in scope shadows them (@glimmer/compiler
+// lib/passes/1-normalization/keywords). A modifier has none.
+const _GXT_APPEND_KEYWORDS: ReadonlySet<string> = new Set([
+  'has-block',
+  'has-block-params',
+  '-get-dynamic-var',
+  'log',
+  'if',
+  'unless',
+  'yield',
+  'debugger',
+  'component',
+  'helper',
+]);
+export const BLOCK_KEYWORDS: ReadonlySet<string> = new Set([
+  'in-element',
+  'if',
+  'unless',
+  'each',
+  'let',
+  '-with-dynamic-vars',
+  'component',
+]);
+const _GXT_CALL_KEYWORDS: ReadonlySet<string> = new Set([
+  'has-block',
+  'has-block-params',
+  '-get-dynamic-var',
+  'log',
+  'if',
+  'unless',
+  'component',
+  'helper',
+  'modifier',
+]);
+const _GXT_NO_KEYWORDS: ReadonlySet<string> = new Set();
+
+// The names a strict-mode template may use without having them in scope: the
+// template keywords (in any position: a keyword in a position that does not
+// take it is not a missing name), the keywords of Ember's strict mode
+// (`STRICT_MODE_KEYWORDS`, and `each-in`, `mount` and `outlet`, which its AST
+// plugins lower to them) and the built-ins Ember imports for the template
+// (`auto-import-builtins`), all of @ember/template-compiler lib/plugins.
+const _GXT_STRICT_KEYWORDS: ReadonlySet<string> = new Set([
+  ..._GXT_APPEND_KEYWORDS,
+  ...BLOCK_KEYWORDS,
+  ..._GXT_CALL_KEYWORDS,
+  'each-in',
+  'mount',
+  'outlet',
+  'mut',
+  'readonly',
+  'unbound',
+  '-each-in',
+  '-in-el-null',
+  '-track-array',
+  '-mount',
+  '-outlet',
+  'array',
+  'eq',
+  'element',
+  'and',
+  'fn',
+  'hash',
+  'neq',
+  'gt',
+  'gte',
+  'lt',
+  'lte',
+  'not',
+  'on',
+  'or',
+]);
+
+/**
+ * The uses of a name that is not in scope which Glimmer reports when it
+ * compiles a template, as syntax errors. A name is in scope when a block param
+ * of an enclosing block or element binds it, or when the template's scope has
+ * it (`scopeNames`). Found on the parsed template (an ASTv1 `Template`, read
+ * only); returns the use Glimmer reports (the first one of its earliest pass),
+ * with Glimmer's message and the source span of its code frame.
+ *
+ * In a strict-mode template (@glimmer/syntax lib/v2/normalize.ts `classifyTag`,
+ * then the keywords and the `StrictModeValidationPass` of @glimmer/compiler
+ * lib/passes/1-normalization):
+ *   - `<Foo />`, a component that is not in scope;
+ *   - `{{component "name"}}`, `{{#component "name"}}`, `(component "name")`:
+ *     a strict-mode template resolves no component by its name;
+ *   - `{{if.x}}`, a keyword with a path;
+ *   - any other name that is no keyword (`_GXT_STRICT_KEYWORDS`): a value
+ *     (`{{foo}}`, an argument, an attribute value), a component or helper
+ *     (`{{foo 1}}`), a helper (`(foo)`, `attr={{foo 1}}`), a component
+ *     (`{{#foo}}`, `{{component foo}}`) or a modifier (`<p {{foo}}>`).
+ *
+ * In a loose-mode template (`checkArgCall` and `modifier` of normalize.ts):
+ *   - `@arg={{foo}}`, an argument whose value is a name that is not in scope,
+ *     which could be read as a property or as a helper call;
+ *   - `<p {{foo.bar}}>`, a modifier that is a path of a name that is not in
+ *     scope.
+ */
+export function templateScopeFindings(
+  template: any,
+  options: { scopeNames: TemplateScopeNames | null; strictMode: boolean }
+): TemplateSyntaxError | null {
+  type Bound = (name: string) => boolean;
+  const scopeValueNames = options.scopeNames;
+  let found: TemplateSyntaxError | null = null;
+  const record = (pass: number, message: string, loc: unknown): void => {
+    if (found === null || pass < found.pass) found = { message, loc, pass };
+  };
+  // The head of a path that nothing binds: a name that is not in scope.
+  const freeName = (path: any, bound: Bound): string | null => {
+    if (path.type !== 'PathExpression' || path.head.type !== 'VarHead') return null;
+    const name: string = path.head.name;
+    return bound(name) || scopeValueNames?.has(name) ? null : name;
+  };
+  const missing = (resolution: string, name: string, loc: unknown): void =>
+    record(
+      2,
+      `Attempted to resolve a ${resolution} in a strict mode template, but that value was not in scope: ${name}`,
+      loc
+    );
+
+  // An argument or an attribute value. Glimmer reports a path that is not in
+  // scope as a `value` and the head of a call as a `helper`, at `span` when the
+  // expression is all there is in a larger construct (`@arg={{foo}}`), at its
+  // own span otherwise.
+  const expression = (node: any, bound: Bound, span?: unknown, resolution?: string): void => {
+    if (node.type === 'SubExpression') {
+      invocation(node, bound, _GXT_CALL_KEYWORDS, span ?? node.loc, resolution ?? 'helper');
+      return;
+    }
+    const name = freeName(node, bound);
+    if (name === null) return;
+    if (node.tail.length === 0 && _GXT_STRICT_KEYWORDS.has(name)) return;
+    missing(resolution ?? 'value', name, span ?? node.loc);
+  };
+  const args = (node: any, bound: Bound, from: number): void => {
+    for (const param of node.params.slice(from)) expression(param, bound);
+    for (const pair of node.hash.pairs) expression(pair.value, bound, pair.loc);
+  };
+  // A mustache, block, modifier or call, with the `keywords` of its position. A
+  // head that is not in scope is reported as a `resolution`, at `span`.
+  const invocation = (
+    node: any,
+    bound: Bound,
+    keywords: ReadonlySet<string>,
+    span: unknown,
+    resolution: string
+  ): void => {
+    const path = node.path;
+    // `{{(foo)}}`: the call is what is invoked.
+    if (path.type === 'SubExpression') {
+      invocation(path, bound, _GXT_CALL_KEYWORDS, span, resolution);
+    }
+    const name = freeName(path, bound);
+    const first = node.params[0];
+    let from = 0;
+    if (name === null) {
+      // In scope, `this`, an argument or a literal.
+    } else if (!keywords.has(name)) {
+      if (path.tail.length > 0 || !_GXT_STRICT_KEYWORDS.has(name)) missing(resolution, name, span);
+    } else if (path.tail.length > 0) {
+      record(
+        1,
+        `The \`${name}\` keyword was used incorrectly. It was used as \`${path.original}\`, but it cannot be used with additional path segments. \n\nError caused by`,
+        node.loc
+      );
+    } else if (first === undefined) {
+      // A keyword without arguments names nothing.
+    } else if (name === 'component' || name === 'helper' || name === 'modifier') {
+      // The definition these keywords invoke or curry.
+      if (name === 'component' && first.type.endsWith('Literal')) {
+        record(1, '(component) cannot resolve string values in strict mode templates', node.loc);
+      } else {
+        expression(first, bound, node.loc, name);
+      }
+      from = 1;
+    } else if (
+      keywords === BLOCK_KEYWORDS
+        ? name === 'if' || name === 'unless'
+        : (name === 'yield' || name === 'log') && node.params.length === 1
+    ) {
+      // Glimmer reports the condition of a block, and the one value of a
+      // `yield` or a `log`, at the span of the whole statement.
+      expression(first, bound, node.loc);
+      from = 1;
+    }
+    args(node, bound, from);
+  };
+  // An attribute's or an argument's `{{…}}`: a value, or a call of a helper.
+  const attributeValue = (node: any, bound: Bound, span: unknown): void => {
+    if (node.params.length === 0 && node.hash.pairs.length === 0) {
+      expression(node.path, bound, span);
+    } else {
+      invocation(node, bound, _GXT_CALL_KEYWORDS, span ?? node.loc, 'helper');
+    }
+  };
+
+  const strict: TemplateScopeVisitor = {
+    element(node, bound) {
+      const head: string = node.tag.split('.')[0];
+      const inScope =
+        head.startsWith('@') || head === 'this' || bound(head) || scopeValueNames?.has(head);
+      if (!inScope && isUpperCaseName(head)) {
+        record(
+          0,
+          `Attempted to invoke a component that was not in scope in a strict mode template, \`<${head}>\`. If you wanted to create an element with that name, convert it to lowercase - \`<${head.toLowerCase()}>\``,
+          node.loc
+        );
+      }
+      for (const attr of node.attributes) {
+        const value = attr.value;
+        if (value.type === 'MustacheStatement') {
+          attributeValue(value, bound, attr.loc);
+        } else if (value.type === 'ConcatStatement') {
+          // The one `{{…}}` of a quoted value is reported at the attribute.
+          const span = value.parts.length === 1 ? attr.loc : undefined;
+          for (const part of value.parts) {
+            if (part.type === 'MustacheStatement') attributeValue(part, bound, span);
+          }
+        }
+      }
+      for (const modifier of node.modifiers) {
+        invocation(modifier, bound, _GXT_NO_KEYWORDS, modifier.loc, 'modifier');
+      }
+    },
+    block(node, bound) {
+      invocation(node, bound, BLOCK_KEYWORDS, node.path.loc, 'component');
+    },
+    mustache(node, bound, attr) {
+      // The element's visit reads its attributes' mustaches.
+      if (attr !== undefined) return;
+      const called =
+        node.params.length > 0 || node.hash.pairs.length > 0 || node.path.type === 'SubExpression';
+      const resolution = !called
+        ? 'value'
+        : node.escaped === false
+          ? 'helper'
+          : 'component or helper';
+      invocation(node, bound, _GXT_APPEND_KEYWORDS, node.loc, resolution);
+    },
+  };
+  const loose: TemplateScopeVisitor = {
+    element(node, bound) {
+      if (found !== null) return;
+      for (const attr of node.attributes) {
+        const value = attr.value;
+        if (attr.name[0] !== '@' || value.type !== 'MustacheStatement') continue;
+        if (value.params.length !== 0 || value.hash.pairs.length !== 0) continue;
+        const name = freeName(value.path, bound);
+        // `has-block` is the keyword.
+        if (name === null || value.path.tail.length > 0 || name === 'has-block') continue;
+        record(
+          0,
+          `You attempted to pass a path as argument (\`${attr.name}={{${name}}}\`) but ${name} was not in scope. Try:\n` +
+            `* \`${attr.name}={{this.${name}}}\` if this is meant to be a property lookup, or\n` +
+            `* \`${attr.name}={{(${name})}}\` if this is meant to invoke the resolved helper, or\n` +
+            `* \`${attr.name}={{helper "${name}"}}\` if this is meant to pass the resolved helper by value`,
+          attr.loc
+        );
+        return;
+      }
+      // `<p {{x.foo}}>`: a loose-mode template resolves a modifier by its name,
+      // and a path has to start at something in scope (`ModifierSyntaxContext`
+      // of @glimmer/syntax lib/v2/loose-resolution.ts).
+      for (const modifier of node.modifiers) {
+        const name = freeName(modifier.path, bound);
+        if (name === null || modifier.path.tail.length === 0) continue;
+        record(
+          0,
+          `You attempted to invoke a path (\`{{${modifier.path.original}}}\`) as a modifier, but ${name} was not in scope`,
+          modifier.loc
+        );
+        return;
+      }
+    },
+  };
+  walkTemplateScopes(template, options.strictMode ? strict : loose);
+  return found;
+}
+
 /** What `templateSyntaxFindings` found in a template. */
 export interface TemplateSyntaxFindings {
   // The syntax error Glimmer reports: its message and source span. `pass` is
   // the compiler pass that reports it (-1, Ember's plugins; 0, reading the
   // template; 1, its keywords), the earliest pass wins.
-  syntaxError: { message: string; loc: unknown; pass: number } | null;
+  syntaxError: TemplateSyntaxError | null;
   // The first `helper` or `modifier` keyword without a positional argument in
   // a loose-mode template, in development builds.
   keywordWithoutDefinition: { name: string; loc: unknown } | null;
@@ -220,7 +517,7 @@ export interface TemplateSyntaxFindings {
 export function templateSyntaxFindings(
   template: any,
   options: {
-    scopeNames: ReadonlySet<string> | null;
+    scopeNames: TemplateScopeNames | null;
     strictMode: boolean;
     development: boolean;
   }

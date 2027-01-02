@@ -20,7 +20,11 @@ import {
   gxtTemplateLocals,
 } from './ast-transforms';
 import { installGxtRuntimeCompiler } from './runtime-compiler-seam';
-import { templateSyntaxError, templateSyntaxFindings } from './template-syntax';
+import {
+  templateScopeFindings,
+  templateSyntaxError,
+  templateSyntaxFindings,
+} from './template-syntax';
 
 const RUNTIME_COMPILER = {
   compileTemplate,
@@ -29,6 +33,7 @@ const RUNTIME_COMPILER = {
   buildLexicalTransforms: buildGxtLexicalTransforms,
   explicitThisTransform: gxtExplicitThisTransform,
   templateLocals: gxtTemplateLocals,
+  templateScopeFindings,
   templateSyntaxFindings,
   templateSyntaxError,
 };
