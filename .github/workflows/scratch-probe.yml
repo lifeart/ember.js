@@ -1,0 +1,77 @@
+name: Probe (scratch)
+
+# SCRATCH ONLY - never lands.
+
+on:
+  push:
+    branches:
+      - 'ci-scratch-gap-cl*'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: probe, ${{ matrix.backend }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [classic, compat]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          install-playwright: 'true'
+      - name: Control files
+        if: ${{ contains(matrix.backend, 'control') }}
+        run: |
+          for f in .github/control/*.ts; do
+            cp "$f" "packages/@ember/-internals/gxt-backend/$(basename "$f")"
+          done
+          git status --short
+      - name: Serve the test page
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: |
+          port=5180
+          case "$BACKEND" in
+            compat*) export GXT_MODE=true ;;
+            native) export EMBER_RENDER_BACKEND=gxt-native; port=5181 ;;
+          esac
+          NODE_OPTIONS=--max-old-space-size=8192 nohup pnpm vite --port "$port" > "$RUNNER_TEMP/vite.log" 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -sf -o /dev/null "http://localhost:$port/"; then echo "ready after $i"; exit 0; fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/vite.log"
+          exit 1
+      - name: Run the modules
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: |
+          url=http://localhost:5180/
+          extra=""
+          if [ "$BACKEND" = native ]; then url=http://localhost:5181/native.html; extra="--min-modules 5"; fi
+          n=0
+          while IFS= read -r filter; do
+            [ -z "$filter" ] && continue
+            n=$((n+1))
+            
+            status=0
+            node scripts/gxt-test-runner/runner.mjs --filter "$filter" --url "$url" $extra --out-dir "test-results/f$n" || status=$?
+            echo "=== FILTER $filter runner exit: $status"
+          done < .github/control/filters.txt
+      - name: Server log
+        if: always()
+        run: grep -n -i -B2 -A12 "error" "$RUNNER_TEMP/vite.log" | head -80 || true
+      - name: Upload the run
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: probe-${{ matrix.backend }}
+          path: test-results
+          if-no-files-found: ignore
