@@ -35,6 +35,7 @@ import {
   classAsAttribute,
   createContentPlace,
   createCurriedModifierValue,
+  isContentPlace,
   isPlainHtmlTagFastPath,
   keyEachInEntries,
   sameArgValue,
@@ -2858,6 +2859,12 @@ function createEmberDc(original: Function, ofRuntimeTemplates: boolean) {
     return null;
   }
 
+  // Whether the render of a template compiled at runtime may remove `node`
+  // from what it rendered: a comment that holds no content's place.
+  function leavesTheDocument(node: Node): boolean {
+    return node.nodeType === Node.COMMENT_NODE && !isContentPlace(node);
+  }
+
   // Whether `ctx` is a node of gxt's render tree: gxt maps its id to it.
   function isRenderTreeNode(ctx: any): boolean {
     if (ctx[gxtModule.COMPONENT_ID_PROPERTY] === undefined) return false;
@@ -3011,14 +3018,23 @@ function createEmberDc(original: Function, ofRuntimeTemplates: boolean) {
     let place: Comment | null = null;
     let nodes = renderedNodesOf(initialResult);
     let result = initialResult;
-    if (nodes.length === 0) {
+    // Content without a node that stays in the document gets a place of its
+    // own after it: content with no nodes, and content that is comments only
+    // (a component whose template is an empty `{{yield}}` renders one empty
+    // comment of gxt's, which the render of a template compiled at runtime
+    // removes, manager.ts `removeGxtArtifacts`). The next value renders
+    // where the place is.
+    if (nodes.every(leavesTheDocument)) {
       const empty = createContentPlace();
       const placed = withPlace(initialResult, empty);
-      // A result that is not DOM has no place to render another value in.
-      if (placed === null) return initialResult;
-      place = empty;
-      nodes = [place];
-      result = placed;
+      if (placed !== null) {
+        place = empty;
+        nodes = [...nodes, place];
+        result = placed;
+      } else if (nodes.length === 0) {
+        // A result that is not DOM has no place to render another value in.
+        return initialResult;
+      }
     }
     // gxt removes the nodes of the result it got when the enclosing block
     // goes; the nodes of a later value are this binding's to remove.
@@ -3039,7 +3055,19 @@ function createEmberDc(original: Function, ofRuntimeTemplates: boolean) {
       firstOfInner = first === ownFirst ? undefined : destruction?.firstNodeNow?.(first);
       lastOfInner = last === ownLast ? undefined : destruction?.lastNodeNow?.(last);
     };
-    const firstNode = (): Node => (firstOfInner !== undefined ? firstOfInner() : nodes[0]!);
+    const firstNode = (): Node => {
+      if (firstOfInner !== undefined) return firstOfInner();
+      // A comment the render removed is not where the content starts.
+      let index = 0;
+      while (
+        index < nodes.length - 1 &&
+        !nodes[index]!.isConnected &&
+        leavesTheDocument(nodes[index]!)
+      ) {
+        index++;
+      }
+      return nodes[index]!;
+    };
     const lastNode = (): Node =>
       lastOfInner !== undefined ? lastOfInner() : nodes[nodes.length - 1]!;
     followInnerEdges();

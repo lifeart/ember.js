@@ -16,8 +16,13 @@
 // values it reads. (Not here: a block param that is the only content of the
 // block of a `<this.path>` invocation, which the compat backend does not
 // render.)
+//
+// A first value that renders nothing (a component whose template is an empty
+// `{{yield}}`) holds the place of the invocation: the next value renders
+// there.
 import Component from '@glimmer/component';
 import { setComponentTemplate } from '@ember/component';
+import templateOnly from '@ember/component/template-only';
 import { hash } from '@ember/helper';
 import { precompileTemplate } from '@ember/template-compilation';
 import { tracked } from '@glimmer/tracking';
@@ -980,6 +985,171 @@ module('The block of a dynamic component invocation', function (hooks) {
 
         assert.deepEqual(seen, steps, 'what the template shows after each change');
       });
+    }
+  }
+});
+
+const EMPTY_DEFINITIONS = [
+  ['a template-only component', <template>{{yield}}</template>],
+  [
+    'a class with a class-body template',
+    class extends Component {
+      <template>{{yield}}</template>
+    },
+  ],
+  [
+    'a class with a registered template',
+    setComponentTemplate(
+      precompileTemplate('{{yield}}', { strictMode: true }),
+      class extends Component {}
+    ),
+  ],
+  [
+    'a template-only component with a registered template',
+    setComponentTemplate(precompileTemplate('{{yield}}', { strictMode: true }), templateOnly()),
+  ],
+];
+
+// [the invocation; alone in a `<template>` and in a template string; between
+// two texts in a `<template>` and in a template string]
+const EMPTY_INVOCATIONS = [
+  [
+    '<this.definition />',
+    class extends BlockHost {
+      <template><this.definition /></template>
+    },
+    setComponentTemplate(
+      precompileTemplate('<this.definition />', {
+        strictMode: true,
+        scope: () => ({ First, hash }),
+      }),
+      class extends BlockHost {}
+    ),
+    class extends BlockHost {
+      <template>a<this.definition />b</template>
+    },
+    setComponentTemplate(
+      precompileTemplate('a<this.definition />b', {
+        strictMode: true,
+        scope: () => ({ First, hash }),
+      }),
+      class extends BlockHost {}
+    ),
+  ],
+  [
+    '{{component this.definition}}',
+    class extends BlockHost {
+      <template>{{component this.definition}}</template>
+    },
+    setComponentTemplate(
+      precompileTemplate('{{component this.definition}}', {
+        strictMode: true,
+        scope: () => ({ First, hash }),
+      }),
+      class extends BlockHost {}
+    ),
+    class extends BlockHost {
+      <template>a{{component this.definition}}b</template>
+    },
+    setComponentTemplate(
+      precompileTemplate('a{{component this.definition}}b', {
+        strictMode: true,
+        scope: () => ({ First, hash }),
+      }),
+      class extends BlockHost {}
+    ),
+  ],
+  [
+    '<@definition />',
+    class extends BlockHost {
+      <template><@definition /></template>
+    },
+    setComponentTemplate(
+      precompileTemplate('<@definition />', { strictMode: true, scope: () => ({ First, hash }) }),
+      class extends BlockHost {}
+    ),
+    class extends BlockHost {
+      <template>a<@definition />b</template>
+    },
+    setComponentTemplate(
+      precompileTemplate('a<@definition />b', { strictMode: true, scope: () => ({ First, hash }) }),
+      class extends BlockHost {}
+    ),
+  ],
+  [
+    'the value of a {{#let}}',
+    class extends BlockHost {
+      <template>{{#let this.definition as |Definition|}}<Definition />{{/let}}</template>
+    },
+    setComponentTemplate(
+      precompileTemplate('{{#let this.definition as |Definition|}}<Definition />{{/let}}', {
+        strictMode: true,
+        scope: () => ({ First, hash }),
+      }),
+      class extends BlockHost {}
+    ),
+    class extends BlockHost {
+      <template>a{{#let this.definition as |Definition|}}<Definition />{{/let}}b</template>
+    },
+    setComponentTemplate(
+      precompileTemplate('a{{#let this.definition as |Definition|}}<Definition />{{/let}}b', {
+        strictMode: true,
+        scope: () => ({ First, hash }),
+      }),
+      class extends BlockHost {}
+    ),
+  ],
+];
+
+module('A dynamic component invocation whose first value renders nothing', function (hooks) {
+  setupRenderingTest(hooks);
+
+  hooks.beforeEach(function () {
+    host = null;
+  });
+
+  for (let [
+    invocation,
+    aloneInTag,
+    aloneInString,
+    betweenInTag,
+    betweenInString,
+  ] of EMPTY_INVOCATIONS) {
+    for (let [definition, Empty] of EMPTY_DEFINITIONS) {
+      for (let [form, Shape, before, after] of [
+        ['<template>', aloneInTag, '', ''],
+        ['template string', aloneInString, '', ''],
+        ['between two texts, <template>', betweenInTag, 'a', 'b'],
+        ['between two texts, template string', betweenInString, 'a', 'b'],
+      ]) {
+        test(`${invocation}: ${definition}, ${form}`, async function (assert) {
+          let state = new State();
+          state.definition = Empty;
+          firstDefinition = Empty;
+          let text = () => this.element.textContent.replace(/\s+/g, '');
+          let change = async (value) => {
+            host.definition = value;
+            state.definition = value;
+            await settled();
+          };
+
+          await render(<template><Shape @definition={{state.definition}} /></template>);
+          assert.strictEqual(text(), `${before}${after}`, 'the first value renders nothing');
+
+          await change(First);
+          assert.strictEqual(
+            text(),
+            `${before}first()${after}`,
+            'the next value renders in its place'
+          );
+
+          await change(Empty);
+          assert.strictEqual(text(), `${before}${after}`, 'the first value renders nothing again');
+
+          await change(First);
+          assert.strictEqual(text(), `${before}first()${after}`, 'a component renders after it');
+        });
+      }
     }
   }
 });
