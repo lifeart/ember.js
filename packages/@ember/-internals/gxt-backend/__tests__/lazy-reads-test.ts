@@ -363,7 +363,10 @@ moduleFor(
       // A read that no template does is reported in DEBUG when it throws.
       expectNoWarning(() => this.render('<Root />'));
       this.assertText('open');
-      assert.ok(reads <= 3, `the argument is read once per use (read ${reads} times)`);
+      // The uses: the component's arguments when it is created, its context,
+      // the argument's cell and the effect that follows the argument. The
+      // getter runs for each (nothing keeps its value in its place).
+      assert.ok(reads <= 4, `the argument is read once per use (read ${reads} times)`);
     }
   }
 );

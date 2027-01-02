@@ -49,6 +49,7 @@ import {
 } from './manager';
 import { OutletTemplate, routeComponentTemplate, routeWrapperTemplate } from './templates';
 import { markTemplateOnlySelf } from './utils';
+import { defineControllerAccessors } from './cell-accessors';
 import {
   getClassicRouteWrapper,
   getGxtRenderer,
@@ -60,7 +61,6 @@ import {
   getAmbientOwner,
   setAmbientOwner,
   setRouteOutletHooks,
-  defineControllerGetters,
   setRouteContextModel,
   GXT_CONTEXT_SKIP_KEYS,
 } from './gxt-bridge';
@@ -446,7 +446,7 @@ function classicLevelContext(nestedOutlet: GxtOutletState): any {
   // `this` (`GxtRenderState#templateOnly`).
   const nestedContext: any = controller && !templateOnly ? Object.create(controller) : {};
   // `this.model`: the route's model, or the `model` the controller's class
-  // defines (read through `defineControllerGetters` below).
+  // defines (read through `defineControllerAccessors` below).
   if (templateOnly) markTemplateOnlySelf(nestedContext);
   else setRouteContextModel(nestedContext, model);
   nestedContext.owner = owner || getAmbientOwner();
@@ -465,10 +465,15 @@ function classicLevelContext(nestedOutlet: GxtOutletState): any {
     }
   }
 
-  // The controller's getters, read with the controller as `this` when the
-  // template reads them.
-  if (controller && cellFor && !templateOnly) {
-    defineControllerGetters(nestedContext, controller, cellFor, new Set(GXT_CONTEXT_SKIP_KEYS));
+  // The controller's accessors, read and written with the controller as
+  // `this`.
+  if (controller && !templateOnly) {
+    defineControllerAccessors(
+      nestedContext,
+      controller,
+      new Set(GXT_CONTEXT_SKIP_KEYS),
+      pipeline?.registerObjectValueOwner
+    );
   }
 
   return nestedContext;

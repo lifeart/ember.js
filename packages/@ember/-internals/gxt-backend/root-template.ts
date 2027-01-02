@@ -16,7 +16,6 @@ import {
   setCurrentOutletState,
   setAmbientOwner,
   setControllerOutletRerender,
-  defineControllerGetters,
   setRouteContextModel,
   GXT_ARGS_SYMBOL,
   GXT_CONTEXT_SKIP_KEYS,
@@ -25,6 +24,7 @@ import {
   type GxtWrappedLevelRender,
 } from './gxt-bridge';
 import { markTemplateOnlySelf } from './utils';
+import { defineControllerAccessors, readsThroughAccessor } from './cell-accessors';
 // Lazy accessor for @lifeart/gxt symbols through the bridge. Avoiding a static
 // `import * as _gxt from '@lifeart/gxt'` keeps the GXT runtime out of the
 // classic bundle; classic mode never reaches these call sites.
@@ -610,7 +610,7 @@ export function createRootTemplate(_owner: any) {
       // formula tracks the cell and re-evaluates when the cell is updated via
       // component-contexts propagation (triggered by set(controller, 'model',
       // newValue)). A controller whose class defines `model` as an accessor
-      // keeps it, read through `defineControllerGetters` below
+      // keeps it, read through `defineControllerAccessors` below
       // (`setRouteContextModel`).
       if (!componentInstance && !templateOnly) setRouteContextModel(renderContext, model);
 
@@ -676,13 +676,13 @@ export function createRootTemplate(_owner: any) {
         }
       }
 
-      // The controller's getters, read with the controller as `this` when the
-      // template reads them (`defineControllerGetters`): through the prototype
-      // chain they would run with the render context as `this`, where a
-      // `@tracked` property has a fresh storage entry and its initial value.
-      // Before renderTemplateWithContext, so the initial render reads them.
-      if (self && _cellFor) {
-        defineControllerGetters(renderContext, self, _cellFor, new Set<string>());
+      // The controller's accessors, read and written with the controller as
+      // `this` (`defineControllerAccessors`): through the prototype chain they
+      // would run with the render context as `this`, where a `@tracked`
+      // property has a fresh storage entry and its initial value. Before
+      // renderTemplateWithContext, so the initial render reads them.
+      if (self) {
+        defineControllerAccessors(renderContext, self, new Set<string>(), _registerOwner);
       }
 
       // Set the current outlet state for nested <ember-outlet> elements
@@ -968,7 +968,12 @@ export function createRootTemplate(_owner: any) {
           // controller), so this never overwrites with a stale value. What
           // a controller getter throws here reaches the write, as the
           // change trigger's own read of the property does.
-          if (cellOnlyKey && cellOnlyKey !== 'model') {
+          // An accessor of the controller's is read through (no cell).
+          if (
+            cellOnlyKey &&
+            cellOnlyKey !== 'model' &&
+            !readsThroughAccessor(lastRenderContext, cellOnlyKey)
+          ) {
             const keyCell = _cellFor(lastRenderContext, cellOnlyKey, /* skipDefine */ false);
             if (keyCell) {
               keyCell.value = (lastRenderContext as any)[cellOnlyKey];

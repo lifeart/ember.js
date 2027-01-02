@@ -65,6 +65,8 @@ import { _getCurrentRunLoop, join, scheduleOnce } from '@ember/runloop';
 
 import { CustomHelperManager, FunctionHelperManager, FROM_CAPABILITIES } from './helper-manager';
 import { compiledArgSource, resolveArgWrite, shareArgSources } from './arg-sources';
+// gxt's `cellFor`, which records the accessors it defines (cell-accessors.ts).
+import { cellFor as _gxtCellFor } from './cell-accessors';
 import {
   gxtCaptureDebugNodes,
   gxtCreateDebugNode,
@@ -110,7 +112,7 @@ import {
   runDestructors as _gxtRunDestructors,
   formula as _gxtFormula,
   effect as _gxtEffect,
-  cellFor as _gxtCellFor,
+  cellFor as _gxtLibCellFor,
   setTracker as _gxtSetTracker,
   getTracker as _gxtGetTracker,
   // gxt's property tag (a tag that holds no value, so creating it reads
@@ -249,7 +251,7 @@ class _EmberGxtDOMApi extends _gxtLibHTMLBrowserDOMApi {
   const existing = g[sentinel];
   // Identity token of this @lifeart/gxt module instance: its `cellFor`
   // (module-singleton state behind it), not the namespace object (see above).
-  if (existing !== undefined && existing !== _gxtCellFor) {
+  if (existing !== undefined && existing !== _gxtLibCellFor) {
     throw new Error(
       'Two copies of @lifeart/gxt loaded in the same page. The GXT reactive ' +
         'graph is a per-module singleton, so duplicate copies fork reactivity ' +
@@ -258,7 +260,7 @@ class _EmberGxtDOMApi extends _gxtLibHTMLBrowserDOMApi {
         'to the Vite config (see smoke-tests/v2-app-gxt-template/vite.config.mjs).'
     );
   }
-  g[sentinel] = _gxtCellFor;
+  g[sentinel] = _gxtLibCellFor;
 }
 import {
   destroy as _destroyDestroyable,
@@ -7824,6 +7826,11 @@ function createRenderContext(
       // not go through cell tracking — GXT's deepFnValue would call them immediately
       // instead of treating them as event handler references.
       if (typeof value === 'function') {
+        return value;
+      }
+      // A setter without a getter stays: a cell over it would take the
+      // writes it is there for.
+      if (foundDesc !== undefined && foundDesc.set !== undefined) {
         return value;
       }
 
@@ -15486,7 +15493,7 @@ setGxtRenderer({
     captureRenderTree: _gxtLibCaptureRenderTree,
     renderComponent: _gxtLibRenderComponent,
     readProperty: _gxtReadProperty,
-    cellFor: _gxtCellFor,
+    cellFor: _gxtLibCellFor,
     RENDERED_NODES_PROPERTY: _gxtLibRenderedNodesProperty,
     $SLOTS_SYMBOL,
   },

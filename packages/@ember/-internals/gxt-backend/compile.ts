@@ -287,7 +287,6 @@ import {
   setIsRendering as gxtSetIsRendering,
   isRendering as _gxtLibIsRendering,
   syncDom as _syncDomFromDirectImport,
-  cellFor as _cellForFromDirectImport,
   effect as _effectFromDirectImport,
   formula as _formulaFromDirectImport,
   // GXT symbols used directly by compile.ts (DOM api patching + parent-context plumbing).
@@ -400,7 +399,7 @@ const _GXT_SYMBOL_PARAM_NAMES = Object.keys(GXT_RUNTIME_SYMBOLS);
 type LooseAssert = (desc: string, test?: unknown) => void;
 
 // gxt types `cellFor` over `keyof T`; the keys read here are dynamic.
-const cellFor = _cellForFromDirectImport as (
+const cellFor = _gxtCellFor as (
   obj: object,
   key: PropertyKey,
   skipDefine?: boolean
@@ -580,6 +579,15 @@ import './glimmer-host';
 // Installs the GXT `template()` of @ember/template-compiler (gxt-bridge), and
 // gives the GXT compiler's template parser.
 import { parseGxtTemplate } from './template-function';
+// gxt's `cellFor`, and what a property read runs: a cell is defined over a
+// data property only (cell-accessors.ts).
+import {
+  ACCESSOR as _GXT_ACCESSOR,
+  CELL as _GXT_CELL,
+  cellFor as _gxtCellFor,
+  propertyAccess as _gxtPropertyAccess,
+  readsThroughAccessor as _gxtReadsThroughAccessor,
+} from './cell-accessors';
 // Installs the GXT re-render trigger of metal's `notifyPropertyChange` (gxt-bridge).
 import './property-events';
 
@@ -2324,11 +2332,12 @@ function _gxtExtractAllThisPaths(src: string): string[] {
   return paths;
 }
 
-// Walk a `this.<path>` on `ctx` through `cellFor` so each segment's source cell
-// entangles into the ambient tracker. Reading `cellFor(obj,key).value` records
-// the cell and installs a cell-backed accessor on `obj[key]`, so a later
-// `set(obj,'key',v)` (Ember `set` → `notifyPropertyChange` → dirty
-// `cellFor(obj,'key')`) re-runs any consumer that captured it. Best-effort and
+// Walk a `this.<path>` on `ctx` so each segment's source cell entangles into
+// the ambient tracker. For a data property, reading `cellFor(obj,key).value`
+// records the cell and installs a cell-backed accessor on `obj[key]`, so a
+// later `set(obj,'key',v)` (Ember `set` → `notifyPropertyChange` → dirty
+// `cellFor(obj,'key')`) re-runs any consumer that captured it; for a getter
+// the property's tag is recorded, and the getter stays. Best-effort and
 // read-only on values (only intermediate accessor install is a side effect,
 // matching the empty-capture materialization already used in `itemToNode`).
 // `cellFor` reads the property: a getter on the path that throws ends the
@@ -2347,6 +2356,17 @@ function _gxtWalkThisPathCells(path: string, ctx: any): void {
       }
       if (!seg) continue;
       if (!cur || typeof cur !== 'object') break;
+      if (_gxtReadsThroughAccessor(cur, seg)) {
+        // A getter is not given a cell (it would keep the getter's first
+        // value and lie over it): the reader depends on the property's tag
+        // and, through the member's own read, on what the getter read. The
+        // getter is read only when the path goes on below it.
+        const tracker = _gxtGetTracker();
+        if (tracker) tracker.add(_gxtTagFor(cur.__gxtRawTarget || cur, seg));
+        if (i === segs.length - 1) break;
+        cur = cur[seg];
+        continue;
+      }
       cur = cellFor(cur, seg, /* skipDefine */ false).value;
     }
   } catch (error) {
@@ -2389,6 +2409,16 @@ function _gxtLinkHashMemberSources(getter: any, ctx: any, hashObj: any, hashKey:
         if (!seg) continue;
         if (!cur || typeof cur !== 'object') break;
         registerObjectValueOwner(cur, hashObj, hashKey);
+        if (_gxtReadsThroughAccessor(cur, seg)) {
+          // A getter is read when the member is read, not to make a cell
+          // here: the walk depends on its tag, and reads it only when the
+          // path goes on below it.
+          const tracker = _gxtGetTracker();
+          if (tracker) tracker.add(_gxtTagFor(cur.__gxtRawTarget || cur, seg));
+          if (i === segs.length - 1) break;
+          cur = cur[seg];
+          continue;
+        }
         cur = cellFor(cur, seg, /* skipDefine */ true).value;
       }
     } catch (error) {
@@ -2667,11 +2697,22 @@ function _gxtCachedReference(factory: () => unknown): () => unknown {
           if (target instanceof GxtBlockParams) {
             return target[key as keyof GxtBlockParams];
           }
-          // A `@tracked` key reads through its accessor, which reads (and
-          // subscribes to) the same gxt cell; gxt's `cellFor` would define its
-          // own cell accessor on `target` over it (`isTrackedAccessor`).
-          if (typeof key === 'string' && isTrackedAccessor(target, key)) {
-            return target[key];
+          if (typeof key === 'string') {
+            const access = _gxtPropertyAccess(target, key);
+            // A getter or an accessor pair (of the object or of its class, a
+            // `@tracked`, a computed property) is read as it is: the read
+            // depends on what the getter reads and on the property's tag,
+            // which `set()` and `notifyPropertyChange()` dirty. gxt's tap
+            // would define a cell over it that keeps its first value.
+            if (access === _GXT_ACCESSOR) {
+              const tracker = _gxtGetTracker();
+              if (tracker) tracker.add(_gxtTagFor(target, key));
+              return target[key];
+            }
+            // The property is its cell's accessor already.
+            if (access === _GXT_CELL) return target[key];
+            // A data property becomes its cell's accessor, which this reads.
+            return cellFor(target, key, /* skipDefine */ false).value;
           }
         }
       }
@@ -3406,20 +3447,8 @@ function _gxtIsAccessorProperty(obj: object, key: string): boolean {
   return false;
 }
 
-// Whether `key` is a getter without a setter that `obj` inherits (a getter of
-// its class, a `@cached` one): not an own property, and not a `@tracked` or a
-// computed property, which have a setter.
-function _gxtIsClassGetter(obj: object, key: string): boolean {
-  if (obj === null || typeof obj !== 'object') return false;
-  if (Object.prototype.hasOwnProperty.call(obj, key)) return false;
-  let pointer: object | null = Object.getPrototypeOf(obj);
-  while (pointer !== null && pointer !== Object.prototype) {
-    const desc = Object.getOwnPropertyDescriptor(pointer, key);
-    if (desc !== undefined) return typeof desc.get === 'function' && desc.set === undefined;
-    pointer = Object.getPrototypeOf(pointer);
-  }
-  return false;
-}
+// A property's tag (gxt's `tagFor`): its cell, created without a read.
+type _GxtPropertyTag = ReturnType<typeof _gxtTagFor>;
 
 // A `this.<path>` binding whose evaluation read no cell subscribes to the
 // cells of its path, so a `set()` / `notifyPropertyChange()` of a segment
@@ -3428,19 +3457,29 @@ function _gxtIsClassGetter(obj: object, key: string): boolean {
 // `set()` adds the property). A getter is neither read again nor shadowed: the
 // binding's evaluation has run it, so its cell is created without a read
 // (`tagFor`) and the walk ends there; a cell from `cellFor` would read it a
-// second time and define an accessor that freezes its value.
-function _gxtSubscribeUntrackedThisPath(path: string, ctx: object): void {
+// second time and define an accessor that freezes its value. Returns that
+// getter's tag, which nothing but this adds to a reader. A property that is
+// its cell's accessor ends the walk too: the evaluation read it without its
+// cell (`unbound`), so the binding does not follow it.
+function _gxtSubscribeUntrackedThisPath(path: string, ctx: object): _GxtPropertyTag | null {
   let cur: any = ctx;
   for (const seg of path.split('.')) {
-    if (!cur || typeof cur !== 'object') return;
-    if (_gxtIsAccessorProperty(cur, seg)) {
+    if (!cur || typeof cur !== 'object') return null;
+    // The object itself, whose property's tag a change dirties, not the
+    // proxy a template reads a component through.
+    const raw = cur.__gxtRawTarget || cur;
+    const access = _gxtPropertyAccess(raw, seg);
+    if (access === _GXT_CELL) return null;
+    if (access === _GXT_ACCESSOR) {
+      const tag = _gxtTagFor(raw, seg);
       const tracker = _gxtGetTracker();
-      if (tracker) tracker.add(_gxtTagFor(cur, seg));
-      return;
+      if (tracker) tracker.add(tag);
+      return tag;
     }
     const segCell = cellFor(cur, seg, /* skipDefine */ false);
     cur = segCell ? segCell.value : cur[seg];
   }
+  return null;
 }
 
 // The value a binding's first evaluation computed, kept for gxt's second read
@@ -3475,13 +3514,16 @@ let _gxtCreationEvaluations = 0;
 // that, gxt's recovery for a constant `this.<path>` binding would define the
 // path's cells itself, reading a getter again and shadowing it, and evaluate
 // the binding a second time. A first evaluation that still read no cell is a
-// constant and is not kept.
+// constant and is not kept. When the path ends at a getter that read no cell,
+// every later evaluation depends on the getter's tag as well, as the first
+// does: a `notifyPropertyChange()` of it re-renders the binding each time.
 function _gxtEvaluateOncePerCreation<T extends (...args: any[]) => any>(
   getter: T,
   path: string | null
 ): T {
   let evaluated = false;
   let creationRead: _GxtCreationRead | null = null;
+  let getterTag: _GxtPropertyTag | null = null;
   return function evaluateOncePerCreation(this: unknown, ...args: unknown[]) {
     const kept = creationRead;
     creationRead = null;
@@ -3494,7 +3536,13 @@ function _gxtEvaluateOncePerCreation<T extends (...args: any[]) => any>(
       if (tracker) kept.cells.forEach((cell) => tracker.add(cell));
       return kept.value;
     }
-    if (evaluated) return getter.apply(this, args);
+    if (evaluated) {
+      if (getterTag !== null) {
+        const tracker = _gxtGetTracker();
+        if (tracker) tracker.add(getterTag);
+      }
+      return getter.apply(this, args);
+    }
     evaluated = true;
     const outer = _gxtGetTracker();
     const cells: _GxtTrackerFrame = new Set();
@@ -3504,7 +3552,7 @@ function _gxtEvaluateOncePerCreation<T extends (...args: any[]) => any>(
       value = getter.apply(this, args);
       const templateThis = _gxtCurrentTemplateThis;
       if (cells.size === 0 && path !== null && templateThis && typeof templateThis === 'object') {
-        _gxtSubscribeUntrackedThisPath(path, templateThis);
+        getterTag = _gxtSubscribeUntrackedThisPath(path, templateThis);
       }
     } finally {
       _gxtSetTracker(outer);
@@ -5233,15 +5281,15 @@ function _gxtTriggerReRenderSyncCore(
     // flipping all x-toggle {{#if}} branches at once whenever one was
     // toggled.
     if (isProto && cellTarget !== obj) return;
-    // A context whose target is `obj` itself must not get a cell accessor
-    // over an accessor of its own (a getter / setter, `@tracked` included):
-    // it would shadow it, so a later write would skip its setter and a read
-    // its getter (and over a tracked key, the next write would render nothing).
-    const rc = cellFor(
-      cellTarget,
-      keyName,
-      /* skipDefine */ cellTarget === obj && _gxtIsAccessorProperty(obj, keyName)
-    );
+    // A context that reads the key through an accessor (the object's own
+    // getter / setter, `@tracked` included, or the one a route template's
+    // context reads its controller's through) gets no cell accessor over
+    // it: it would lie over it, so a later write would skip its setter and a
+    // read its getter (and over a tracked key, the next write would render
+    // nothing). The cell it has, if a reader created one, takes the value.
+    const rc = _gxtReadsThroughAccessor(cellTarget, keyName)
+      ? _gxtPeekTagFor(cellTarget, keyName)
+      : cellFor(cellTarget, keyName, /* skipDefine */ false);
     if (rc) {
       rc.update(newValue);
     }
@@ -5287,9 +5335,8 @@ function _gxtTriggerReRenderSyncCore(
           p = Object.getPrototypeOf(p);
         }
         if (!protoGetter) continue;
-        // Only a getter a template read has a cell here (`cellFor` on the
-        // read, or a route template's `defineControllerGetters`): one no
-        // template reads is not run.
+        // Only a getter a template read has a cell here (its tag, which the
+        // read created): one no template reads is not run.
         const oc = _gxtPeekTagFor(cellTarget, ownKey);
         if (oc === undefined) continue;
         // Read the getter as the context's first render read it: with
@@ -7756,30 +7803,39 @@ function patchGlobalEachSync() {
 patchGlobalEachSync();
 queueMicrotask(patchGlobalEachSync);
 
-// Get a getter function for a property on the render context.
-// Creating the cell reads the property, as the condition's own read does next;
-// what a getter throws propagates.
+// The condition of `{{#if this.key}}` / `{{#unless this.key}}`: a function
+// that reads the property, which the patched `$_if` also watches for a
+// `notifyPropertyChange` of the key (`__gxtWatchTarget` / `__gxtWatchKey`).
+//
+// A data property (or one the object does not have yet) becomes its cell's
+// accessor, so a `set()` of it is a change of the cell the condition reads;
+// creating the cell reads the property, as the condition's own read does next.
+//
+// A getter or an accessor pair stays as it is, whether it is the object's, its
+// class's, or one Ember defines (`@tracked`, a computed or an aliased
+// property). A cell over it would hold the value of its first read and lie
+// over the getter and the setter: the condition, and every other read of the
+// property, would keep that value whatever the getter reads changes to, and a
+// write would not reach the setter. The condition reads it as any binding
+// does: it depends on what the getter read, and on the property's tag, which
+// `set()` and `notifyPropertyChange()` dirty (created without a read,
+// `tagFor`). What a getter throws propagates.
 (globalThis as any).__gxtGetCellOrFormula = function (obj: any, key: string) {
   const raw = obj?.__gxtRawTarget || obj;
-  // A getter of the object's class stays as it is. The cell below would hold
-  // the value of its first read and define a property of the instance over
-  // the getter: the condition, and every later read of the property, would
-  // keep that value whatever the getter reads changes to. The condition reads
-  // the getter in its own binding instead, which depends on what the getter
-  // read, and on the property's tag, which `notifyPropertyChange` dirties
-  // (created without a read, `tagFor`).
-  if (_gxtIsClassGetter(raw, key)) {
+  let getter: any;
+  if (_gxtReadsThroughAccessor(raw, key)) {
     const tag = _gxtTagFor(raw, key);
-    return function () {
+    getter = function () {
       const tracker = _gxtGetTracker();
       if (tracker) tracker.add(tag);
       return obj[key];
     };
+  } else {
+    cellFor(raw, key, /* skipDefine */ false);
+    getter = function () {
+      return obj[key];
+    };
   }
-  cellFor(raw, key, /* skipDefine */ false);
-  const getter: any = function () {
-    return obj[key];
-  };
   getter.__gxtWatchTarget = raw;
   getter.__gxtWatchKey = key;
   return getter;
