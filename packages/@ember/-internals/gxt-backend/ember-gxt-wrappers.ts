@@ -2531,6 +2531,10 @@ function dcStringDefinitionError(name: string, gxtArgs: any): Error | null {
  * When the componentGetter returns a CurriedComponent, we render it through
  * Ember's component manager instead of GXT's native component system.
  */
+// The name of the event gxt's compiler gives an element for its text content
+// (`EVENT_TYPE.TEXT_CONTENT`).
+const GXT_TEXT_CONTENT_EVENT = '1';
+
 // `ofRuntimeTemplates`: the wrapper is the `$_dc` of the templates compiled at
 // runtime (the global one), not of the ones compiled at build time.
 function createEmberDc(original: Function, ofRuntimeTemplates: boolean) {
@@ -3184,6 +3188,34 @@ function createEmberDc(original: Function, ofRuntimeTemplates: boolean) {
     return result;
   }
 
+  // gxt's compiler folds the only child of a lowercase tag, when it is a text
+  // or a `{{value}}`, into a `textContent` event of the element. It does so
+  // for a path tag too (`<this.definition>text</this.definition>`, `<item.row>`,
+  // a lowercase `{{#let}}` name), which is a component invocation whose child
+  // is its default block: the event would go to the component's forwarded
+  // attributes, and the component's block would be empty. The event is taken
+  // out of the invocation's props tuple and becomes the content of its default
+  // block (the folded child was the only one).
+  function restoreTextBlock(gxtArgs: any): void {
+    if (gxtArgs === null || typeof gxtArgs !== 'object') return;
+    const tuple = gxtArgs[$PROPS_SYMBOL];
+    if (!Array.isArray(tuple) || !Array.isArray(tuple[2])) return;
+    const index = tuple[2].findIndex(
+      (event: unknown) => Array.isArray(event) && event[0] === GXT_TEXT_CONTENT_EVENT
+    );
+    if (index === -1) return;
+    const slots = gxtArgs[$SLOTS_SYMBOL];
+    if (slots === null || typeof slots !== 'object' || Object.isFrozen(slots)) return;
+    const content = tuple[2][index][1];
+    slots.default = () => [content];
+    Object.defineProperty(gxtArgs, $PROPS_SYMBOL, {
+      value: [tuple[0], tuple[1], tuple[2].filter((_: unknown, i: number) => i !== index)],
+      enumerable: false,
+      configurable: true,
+      writable: true,
+    });
+  }
+
   // gxt passes an angle-bracket invocation's tag path as it is written
   // (`this.Foo`, `@foo`) as the 5th argument, after the forwarded attributes
   // (which the props tuple of `gxtArgs` carries here).
@@ -3205,6 +3237,7 @@ function createEmberDc(original: Function, ofRuntimeTemplates: boolean) {
       typeof componentGetter === 'function' && pipeline?.withTemplateThis
         ? () => pipeline.withTemplateThis!(templateThis, componentGetter)
         : componentGetter;
+    restoreTextBlock(gxtArgs);
     // Inject $PROPS_SYMBOL on args so GXT's $_c (component function) can find them.
     // (Not on frozen args, which cannot take it.)
     if (

@@ -2,9 +2,8 @@
 // `{{#component this.definition}}`, `<@definition />` and the value of a
 // `{{#let}}`, in a `<template>` and in a template string. When the value
 // changes, the component of the new value renders in the place of the old
-// one, with the invocation's arguments and block (the angle-bracket invocation
-// of `this.definition` has no block here); the old component is destroyed
-// once and the new one is created once. The values are a class
+// one, with the invocation's arguments and block; the old component is
+// destroyed once and the new one is created once. The values are a class
 // with a class-body `<template>`, a template-only `<template>`, a class with
 // a template set by `setComponentTemplate`, a curried `(component)`, and
 // `null` / `undefined`, which render nothing.
@@ -72,12 +71,16 @@ class Host extends Component {
 const INVOCATIONS = [
   [
     '<this.definition />',
-    '',
+    'block',
     class extends Host {
-      <template><this.definition @name='n' /></template>
+      <template>
+        <this.definition @name='n'>block</this.definition>
+      </template>
     },
     setComponentTemplate(
-      precompileTemplate('<this.definition @name="n" />', { strictMode: true }),
+      precompileTemplate('<this.definition @name="n">block</this.definition>', {
+        strictMode: true,
+      }),
       class extends Host {}
     ),
   ],
