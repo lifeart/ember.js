@@ -7,6 +7,8 @@ import { setComponentTemplate } from '@glimmer/manager';
 
 import Component from '@glimmer/component';
 
+const COMMENT_NODE = 8;
+
 class State {
   @tracked text;
   @tracked showModal = false;
@@ -274,6 +276,55 @@ moduleFor(
       equalTokens(this.element, 'BeforeHuzzah!<!---->After');
 
       // teardown happens in afterEach and should not cause double-clearing error
+    }
+
+    ['@test the block leaves an empty comment where it is written, in the template of a component too'](
+      assert
+    ) {
+      let outside = document.createElement('div');
+      this.owner.register(
+        'component:only-block',
+        setComponentTemplate(
+          precompileTemplate('{{#in-element @to}}outside{{/in-element}}'),
+          class extends Component {}
+        )
+      );
+      // Its destination is an element the same render creates.
+      this.owner.register(
+        'component:between-text',
+        setComponentTemplate(
+          precompileTemplate('before{{#in-element this.destination}}inside{{/in-element}}after'),
+          class extends Component {
+            get destination() {
+              return document.getElementById('in-element-of-the-same-render');
+            }
+          }
+        )
+      );
+
+      this.render(
+        '<p></p><OnlyBlock @to={{this.outside}} /><div id="in-element-of-the-same-render"></div><BetweenText />',
+        { outside }
+      );
+
+      let comments = (html) => html.replace(/<!--[\s\S]*?-->/g, '<!---->');
+      let paragraph = this.element.querySelector('p');
+      let destination = this.element.querySelector('div');
+      assert.strictEqual(outside.textContent, 'outside', 'the block is in its destination');
+      assert.strictEqual(destination.textContent, 'inside', 'and in the one of the same render');
+      assert.strictEqual(
+        paragraph.nextSibling.nodeType,
+        COMMENT_NODE,
+        'a comment is all of the component that is only the block'
+      );
+      assert.true(
+        /^(<!---->)+<div/.test(comments(this.element.innerHTML).slice('<p></p>'.length)),
+        'and nothing else'
+      );
+      assert.true(
+        /<\/div>before(<!---->)+after$/.test(comments(this.element.innerHTML)),
+        'a comment stands between the text around the block'
+      );
     }
   }
 );

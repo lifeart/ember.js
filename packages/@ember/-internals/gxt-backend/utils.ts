@@ -9,10 +9,12 @@ import {
   sanitizeAttributeValue,
 } from '@glimmer/runtime/lib/dom/sanitized-values';
 
-// The empty comments that hold the place of content with nothing to show (a
-// dynamic component whose value defines no component, a content mustache whose
-// value has no nodes), as Glimmer's empty comment does: what the content
-// shows after a change renders where its place is.
+// The empty comments that hold the place of content with nothing to show
+// where it is written (a dynamic component whose value defines no component, a
+// content mustache whose value has no nodes, an `{{#in-element}}` block, whose
+// nodes are in its destination), as Glimmer's empty comment does: what the
+// content shows after a change renders where its place is, and what is around
+// it (a component that is only an `{{#in-element}}` block) has a node there.
 const CONTENT_PLACES = new WeakSet<Node>();
 
 /** An empty comment that holds the place of content with nothing to show. */
@@ -20,6 +22,11 @@ export function createContentPlace(): Comment {
   const place = document.createComment('');
   CONTENT_PLACES.add(place);
   return place;
+}
+
+/** Makes `node`, a comment gxt created, one that holds the place of content. */
+export function keepContentPlace(node: Node): void {
+  CONTENT_PLACES.add(node);
 }
 
 /** Whether `node` holds the place of content (`createContentPlace`). */

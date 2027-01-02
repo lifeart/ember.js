@@ -23,6 +23,7 @@ import {
   attributeText,
   boundAttributeProperty,
   createContentPlace,
+  keepContentPlace,
   sanitizedAttrValue,
   trustedStyleValue,
   calleeLabel,
@@ -1334,8 +1335,10 @@ function _afterFlushAfterInsertQueue(): void {
       insertBefore = null;
     }
 
-    // Create a placeholder comment for the main render location
-    const placeholder = document.createComment('');
+    // The comment that holds the block's place where it is written, as
+    // Glimmer leaves one: it stays in a component's template
+    // (`createContentPlace`), so a component that is only the block has a node.
+    const placeholder = createContentPlace();
 
     // Glimmer resolves the destination when it executes the block, with the
     // DOM above the block already attached: a destination the same render
@@ -1740,10 +1743,12 @@ function _gxtInElementDestination(elementRef: unknown): unknown {
 // missing during a render pass renders when the outermost pass ends
 // (`_inElementDeferQueue`), with the owner and the debug render tree node of
 // its template; gxt reads the destination again then, as Glimmer reads it
-// once what precedes the block is in the DOM. An empty comment holds the
-// block's place in the template. A destination that is missing then, or
-// outside a render pass, is Glimmer's assertion. A destination that is there
-// renders through gxt at once.
+// once what precedes the block is in the DOM. A destination that is missing
+// then, or outside a render pass, is Glimmer's assertion. A destination that
+// is there renders through gxt at once. Either way an empty comment holds the
+// block's place in the template, as Glimmer leaves one: the one of this
+// function for a block that waits, else the node of gxt's in-element wrapper,
+// kept in a component's template (`keepContentPlace`).
 function _gxtInElementInOrder(
   renderInElement: Function,
   elementRef: unknown,
@@ -1755,7 +1760,11 @@ function _gxtInElementInOrder(
   const missing = destination === null || destination === undefined;
   if (!missing || !_gxtIsRendering()) {
     emberAssert('You cannot pass a null or undefined destination element to in-element', !missing);
-    return renderInElement(elementRef, roots, ctx, mode);
+    const wrapper = renderInElement(elementRef, roots, ctx, mode);
+    for (const node of (wrapper?.[RENDERED_NODES_PROPERTY] as unknown[] | undefined) ?? []) {
+      if (node instanceof Comment) keepContentPlace(node);
+    }
+    return wrapper;
   }
   const owner = getAmbientOwner();
   const debugParent = gxtDebugParent();
@@ -1773,7 +1782,7 @@ function _gxtInElementInOrder(
       setAmbientOwner(outerOwner);
     }
   });
-  return document.createComment('');
+  return createContentPlace();
 }
 
 // The SafeString.toString() patch below writes the last converted SafeString

@@ -848,6 +848,28 @@ moduleFor(
 moduleFor(
   'GXT {{#in-element}}: the block of a <template> compiled at build time',
   class extends BlockContentTestCase {
+    ['@test a component that is only the block has an empty comment where it is written'](
+      assert: QUnit['assert']
+    ) {
+      let destination = this.destination();
+
+      let element = this.render(templates.place(destination));
+      assert.strictEqual(content(destination), '<b>in</b>', 'the block is in its destination');
+
+      let between: Node[] = [];
+      let last = element.querySelector('i');
+      for (let node = element.querySelector('p')!.nextSibling; node !== last; ) {
+        between.push(node!);
+        node = node!.nextSibling;
+      }
+      assert.true(between.length > 0, 'the component has a node');
+      assert.deepEqual(
+        between.map((node) => node.nodeType),
+        between.map(() => Node.COMMENT_NODE),
+        'a comment'
+      );
+    }
+
     async ['@test an {{#if}} with an element'](assert: QUnit['assert']) {
       let destination = this.destination();
       let state = trackedObject({ show: true });

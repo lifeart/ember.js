@@ -458,11 +458,19 @@ module('gxt-native | debugRenderTree', function (hooks) {
     assert.strictEqual(block.bounds.firstNode, target.firstChild, 'the first node of the block');
     assert.strictEqual(block.bounds.lastNode, target.lastChild, 'the last node of the block');
     assert.strictEqual(block.children[0].bounds.parentElement, target);
+    // (Not named `section`: a template's lexical scope would make <section> it.)
+    let sectionEl = this.element.querySelector('section');
     assert.strictEqual(
-      card.bounds.lastNode,
-      this.element.querySelector('section'),
+      card.bounds.firstNode,
+      sectionEl,
       'the bounds of the component are where it is rendered'
     );
+    assert.strictEqual(
+      card.bounds.lastNode,
+      sectionEl.nextSibling,
+      'up to the comment that holds the place of the block'
+    );
+    assert.strictEqual(card.bounds.lastNode.nodeType, 8);
   });
 
   test('capture(): an `{{#in-element}}` with `insertBefore=null` has the argument, and the nodes it added as bounds', function (assert) {

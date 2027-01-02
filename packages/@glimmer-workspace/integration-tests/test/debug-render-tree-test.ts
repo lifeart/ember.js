@@ -444,7 +444,7 @@ class DebugRenderTreeTest extends RenderTest {
         name: 'hello-world',
         args: { positional: [], named: { arg: 'first' } },
         instance: (instance: GlimmerComponent<Dict>) => instance.args['arg'] === 'first',
-        bounds: this.nodeBounds(this.element.firstChild!.nextSibling),
+        bounds: this.exactNodeBounds(this.element.firstChild!.nextSibling),
         children: [
           {
             type: 'keyword',
@@ -825,6 +825,22 @@ class DebugRenderTreeTest extends RenderTest {
       last = last.previousSibling;
     }
     let node = expect(last, 'BUG: Expected node');
+
+    return {
+      parentElement: expect(
+        node.parentNode,
+        'BUG: detached node'
+      ) as unknown as SimpleNode as SimpleElement,
+      firstNode: node as unknown as SimpleNode,
+      lastNode: node as unknown as SimpleNode,
+    };
+  }
+
+  // The bounds of `_node` itself: the empty comment an `{{#in-element}}` block
+  // leaves in its place is the node asked for, where `nodeBounds` takes an
+  // empty comment for a GXT marker and steps back over it.
+  exactNodeBounds(_node: SimpleNode | null): CapturedBounds {
+    let node = expect(_node, 'BUG: Expected node');
 
     return {
       parentElement: expect(

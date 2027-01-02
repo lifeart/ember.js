@@ -10,6 +10,12 @@ export const Two = <template><b>two</b></template>;
 /** A component that renders its block in `@to`. */
 const Modal = <template>{{#in-element @to}}{{yield}}{{/in-element}}</template>;
 
+/** A component whose template is only a block in `destination`, between two elements. */
+export function place(destination: Element) {
+  const Only = <template>{{#in-element destination}}<b>in</b>{{/in-element}}</template>;
+  return <template><p></p><Only /><i></i></template>;
+}
+
 export function conditional(destination: Element, state: object) {
   return <template>{{#in-element destination}}{{#if state.show}}<i>shown</i>{{/if}}{{/in-element}}</template>;
 }
