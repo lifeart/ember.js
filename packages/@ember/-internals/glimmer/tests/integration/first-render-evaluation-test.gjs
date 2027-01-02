@@ -11,10 +11,9 @@ import { array, hash } from '@ember/helper';
 import { capabilities, setModifierManager } from '@ember/modifier';
 import { precompileTemplate } from '@ember/template-compilation';
 import { tracked } from '@glimmer/tracking';
-import { module, skip, test } from 'qunit';
+import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 import { render, settled } from '@ember/test-helpers';
-import { compatBuild } from './first-render-evaluation-gaps';
 
 // The evaluations of the expression under test: the calls of `counted`, or
 // the reads of a getter.
@@ -123,22 +122,12 @@ function shown(element) {
   return `${text}|${marked.getAttribute('title') ?? marked.getAttribute('data-mark')}`;
 }
 
-// Gaps of the compat build, which skips these: the pass after a render runs
-// again a binding whose value was written before the render (a condition, a
-// list, an attribute, the argument of a modifier), and creating the binding of
-// an attribute or of a list reads its value twice. Content, an argument and a
-// `{{#let}}` value are evaluated once.
-function testOrGap(isGap) {
-  return compatBuild && isGap ? skip : test;
-}
-
-// [title, the value that changes, what is shown, a gap of the compat build, the component]
+// [title, the value that changes, what is shown, the component]
 const CASES = [
   [
     'a helper as the condition of an {{#if}}',
     'flag',
     'if',
-    true,
     () =>
       class extends Host {
         <template>
@@ -150,7 +139,6 @@ const CASES = [
     'a helper as the condition of an {{#unless}}',
     'flag',
     'unless',
-    true,
     () =>
       class extends Host {
         <template>
@@ -162,7 +150,6 @@ const CASES = [
     'a helper as the list of an {{#each}}',
     'items',
     'each',
-    true,
     () =>
       class extends Host {
         <template>
@@ -174,7 +161,6 @@ const CASES = [
     'a helper as the value of a {{#let}}',
     'arg',
     'text',
-    false,
     () =>
       class extends Host {
         <template>
@@ -186,7 +172,6 @@ const CASES = [
     'a helper as an argument',
     'arg',
     'text',
-    false,
     () =>
       class extends Host {
         <template>{{state.other}}<Show @value={{counted state.arg}} /></template>
@@ -196,7 +181,6 @@ const CASES = [
     'a helper as an attribute',
     'arg',
     'attribute',
-    true,
     () =>
       class extends Host {
         <template>
@@ -208,7 +192,6 @@ const CASES = [
     'a helper as the argument of a modifier',
     'arg',
     'attribute',
-    true,
     () =>
       class extends Host {
         <template>
@@ -220,7 +203,6 @@ const CASES = [
     'a helper as content',
     'arg',
     'text',
-    false,
     () =>
       class extends Host {
         <template>
@@ -232,7 +214,6 @@ const CASES = [
     'a getter as the condition of an {{#if}}',
     'flag',
     'if',
-    true,
     () =>
       class extends Host {
         <template>
@@ -244,7 +225,6 @@ const CASES = [
     'a getter as the condition of an {{#unless}}',
     'flag',
     'unless',
-    true,
     () =>
       class extends Host {
         <template>
@@ -256,7 +236,6 @@ const CASES = [
     'a getter as the list of an {{#each}}',
     'items',
     'each',
-    true,
     () =>
       class extends Host {
         <template>
@@ -268,7 +247,6 @@ const CASES = [
     'a getter as the value of a {{#let}}',
     'arg',
     'text',
-    false,
     () =>
       class extends Host {
         <template>
@@ -280,7 +258,6 @@ const CASES = [
     'a getter as an argument',
     'arg',
     'text',
-    false,
     () =>
       class extends Host {
         <template>{{state.other}}<Show @value={{this.arg}} /></template>
@@ -290,7 +267,6 @@ const CASES = [
     'a getter as an attribute',
     'arg',
     'attribute',
-    true,
     () =>
       class extends Host {
         <template>
@@ -302,7 +278,6 @@ const CASES = [
     'a getter as the argument of a modifier',
     'arg',
     'attribute',
-    true,
     () =>
       class extends Host {
         <template>
@@ -314,7 +289,6 @@ const CASES = [
     'a getter as content',
     'arg',
     'text',
-    false,
     () =>
       class extends Host {
         <template>
@@ -326,7 +300,6 @@ const CASES = [
     'the getter of a component given an (array)',
     'arg',
     'text',
-    false,
     () =>
       class extends Host {
         <template>{{state.other}}<First @value={{array state.arg}} /></template>
@@ -336,7 +309,6 @@ const CASES = [
     'the getter of a component given a (hash)',
     'arg',
     'text',
-    false,
     () =>
       class extends Host {
         <template>{{state.other}}<Named @value={{hash a=state.arg}} /></template>
@@ -346,7 +318,6 @@ const CASES = [
     'a helper as the condition of an {{#if}}, in a template string',
     'flag',
     'if',
-    true,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}{{#if (counted state.flag)}}<p>yes</p>{{/if}}', {
@@ -360,7 +331,6 @@ const CASES = [
     'a helper as the condition of an {{#unless}}, in a template string',
     'flag',
     'unless',
-    true,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}{{#unless (counted state.flag)}}<p>no</p>{{/unless}}', {
@@ -374,7 +344,6 @@ const CASES = [
     'a helper as the list of an {{#each}}, in a template string',
     'items',
     'each',
-    true,
     () =>
       setComponentTemplate(
         precompileTemplate(
@@ -391,7 +360,6 @@ const CASES = [
     'a helper as the value of a {{#let}}, in a template string',
     'arg',
     'text',
-    false,
     () =>
       setComponentTemplate(
         precompileTemplate(
@@ -408,7 +376,6 @@ const CASES = [
     'a helper as an argument, in a template string',
     'arg',
     'text',
-    false,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}<Show @value={{counted state.arg}} />', {
@@ -422,7 +389,6 @@ const CASES = [
     'a helper as an attribute, in a template string',
     'arg',
     'attribute',
-    true,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}<p title={{counted state.arg}}></p>', {
@@ -436,7 +402,6 @@ const CASES = [
     'a helper as the argument of a modifier, in a template string',
     'arg',
     'attribute',
-    true,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}<p {{Mark (counted state.arg)}}></p>', {
@@ -450,7 +415,6 @@ const CASES = [
     'a helper as content, in a template string',
     'arg',
     'text',
-    false,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}<p>{{counted state.arg}}</p>', {
@@ -464,7 +428,6 @@ const CASES = [
     'a getter as the condition of an {{#if}}, in a template string',
     'flag',
     'if',
-    true,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}{{#if this.flag}}<p>yes</p>{{/if}}', {
@@ -478,7 +441,6 @@ const CASES = [
     'a getter as the condition of an {{#unless}}, in a template string',
     'flag',
     'unless',
-    true,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}{{#unless this.flag}}<p>no</p>{{/unless}}', {
@@ -492,7 +454,6 @@ const CASES = [
     'a getter as the list of an {{#each}}, in a template string',
     'items',
     'each',
-    true,
     () =>
       setComponentTemplate(
         precompileTemplate(
@@ -509,7 +470,6 @@ const CASES = [
     'a getter as the value of a {{#let}}, in a template string',
     'arg',
     'text',
-    false,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}{{#let this.arg as |value|}}<p>{{value}}</p>{{/let}}', {
@@ -523,7 +483,6 @@ const CASES = [
     'a getter as an argument, in a template string',
     'arg',
     'text',
-    false,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}<Show @value={{this.arg}} />', {
@@ -537,7 +496,6 @@ const CASES = [
     'a getter as an attribute, in a template string',
     'arg',
     'attribute',
-    true,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}<p title={{this.arg}}></p>', {
@@ -551,7 +509,6 @@ const CASES = [
     'a getter as the argument of a modifier, in a template string',
     'arg',
     'attribute',
-    true,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}<p {{Mark this.arg}}></p>', {
@@ -565,7 +522,6 @@ const CASES = [
     'a getter as content, in a template string',
     'arg',
     'text',
-    false,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}<p>{{this.arg}}</p>', {
@@ -579,7 +535,6 @@ const CASES = [
     'the getter of a component given an (array), in a template string',
     'arg',
     'text',
-    false,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}<First @value={{array state.arg}} />', {
@@ -593,7 +548,6 @@ const CASES = [
     'the getter of a component given a (hash), in a template string',
     'arg',
     'text',
-    false,
     () =>
       setComponentTemplate(
         precompileTemplate('{{state.other}}<Named @value={{hash a=state.arg}} />', {
@@ -613,8 +567,8 @@ module('First render: an expression is evaluated once', function (hooks) {
     evaluations = 0;
   });
 
-  for (let [title, key, kind, isGap, make] of CASES) {
-    testOrGap(isGap)(title, async function (assert) {
+  for (let [title, key, kind, make] of CASES) {
+    test(title, async function (assert) {
       await render(make());
       assert.strictEqual(shown(this.element), SHOWN[kind][0]);
       assert.strictEqual(evaluations, 1, 'once for the first render');
