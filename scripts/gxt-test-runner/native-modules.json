@@ -49,6 +49,7 @@
     "packages/@ember/-internals/glimmer/tests/integration/getter-condition-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/accessor-property-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/helpers/mut-property-test.gjs",
+    "packages/@ember/-internals/glimmer/tests/integration/components/dynamic-invocation-test.gjs",
     "packages/@ember/-internals/glimmer/tests/integration/custom-component-manager-test.js",
     "packages/ember/tests/without-EMBER_DROP_CLASSIC_FEATURES/@ember/-internals/glimmer/integration/custom-component-manager-test.js",
     "packages/@ember/-internals/glimmer/tests/integration/helpers/yield-test.gjs",

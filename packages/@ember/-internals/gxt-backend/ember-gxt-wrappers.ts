@@ -2531,7 +2531,9 @@ function dcStringDefinitionError(name: string, gxtArgs: any): Error | null {
  * When the componentGetter returns a CurriedComponent, we render it through
  * Ember's component manager instead of GXT's native component system.
  */
-function createEmberDc(original: Function) {
+// `ofRuntimeTemplates`: the wrapper is the `$_dc` of the templates compiled at
+// runtime (the global one), not of the ones compiled at build time.
+function createEmberDc(original: Function, ofRuntimeTemplates: boolean) {
   function extractArgsAndSlots(gxtArgs: any, allowPositionalParams = false): { mergedArgs: any } {
     const mergedArgs: any = {};
     if (gxtArgs && typeof gxtArgs === 'object') {
@@ -2652,6 +2654,23 @@ function createEmberDc(original: Function) {
     return false;
   }
 
+  // What a component gxt renders itself gives (a class with a class-body
+  // `<template>`, a `<template>` function): a node of gxt's render tree, whose
+  // DOM gxt creates when it renders the node into its parent. The invocation
+  // manages DOM: it removes the nodes of a value and inserts those of the
+  // next. So the node is rendered here, into a fragment, as gxt renders it
+  // into a parent: the fragment holds what the component rendered, and the
+  // node stays in gxt's tree, which tears it down.
+  function renderedAsDom(rendered: any): any {
+    if (rendered === null || typeof rendered !== 'object' || rendered instanceof Node) {
+      return rendered;
+    }
+    if (!Array.isArray(rendered[gxtModule.RENDERED_NODES_PROPERTY])) return rendered;
+    const fragment = document.createDocumentFragment();
+    gxtModule.renderElement(gxtModule.initDOM(rendered), rendered, fragment, rendered);
+    return fragment;
+  }
+
   // The DOM nodes of a render result: a node, a fragment's children, or a GXT
   // component's rendered nodes.
   function renderedNodesOf(result: any): Node[] {
@@ -2720,7 +2739,7 @@ function createEmberDc(original: Function) {
       // it. Any other value is no component, and renders nothing.
       if (typeof componentValue !== 'function') return null;
       const invoked = invocationArgs(gxtArgs, allowPositionalParams);
-      return (
+      return renderedAsDom(
         getGxtRenderer()?.compilePipeline.renderTemplateFunction(
           componentValue,
           invoked.mergedArgs,
@@ -2766,10 +2785,7 @@ function createEmberDc(original: Function) {
       writable: true,
     });
     const handleResult = managers.component.handle(componentValue, mergedArgs, __fw, ctx);
-    if (typeof handleResult === 'function') {
-      return handleResult();
-    }
-    return handleResult;
+    return renderedAsDom(typeof handleResult === 'function' ? handleResult() : handleResult);
   }
 
   // Renders a dynamic component value (of `kind`) for the invocation: a
@@ -3110,7 +3126,18 @@ function createEmberDc(original: Function) {
 
     const listener = (): boolean => {
       if (stopped) return false;
-      const last = lastNode();
+      let last = lastNode();
+      if (!last.isConnected) {
+        // The content ends with a node that left the document (an empty
+        // comment of gxt's, which the render of a template compiled at
+        // runtime removes): it ends at its last node that is still there.
+        for (let i = nodes.length - 1; i >= 0; i--) {
+          if (nodes[i]!.isConnected) {
+            last = nodes[i]!;
+            break;
+          }
+        }
+      }
       if (last.isConnected) {
         wasConnected = true;
       } else if (wasConnected) {
@@ -3283,6 +3310,22 @@ function createEmberDc(original: Function) {
         );
         captureDcError(err);
         throw err;
+      }
+      // A `<template>` compiled at build time (a gxt template function) is
+      // followed here when the invocation is in a template compiled at
+      // runtime: that template renders what gxt's own `$_dc` gives by itself
+      // (compile.ts `itemToNode`), so gxt's swap of the definition does not
+      // reach the DOM.
+      if (ofRuntimeTemplates && gxtModule.isTemplateFn(componentValue)) {
+        return followDefinition(
+          readComponent,
+          gxtArgs,
+          ctx,
+          componentValue,
+          kind,
+          reads,
+          typeof label === 'string' ? label : undefined
+        );
       }
       // Fall back to original GXT $_dc for native GXT components
       return original(componentGetter, gxtArgs, ctx);
@@ -3543,7 +3586,7 @@ export function installEmberWrappers() {
     g.$_tag.__emberWrapped = true;
   }
   if (g.$_dc && !g.$_dc.__emberWrapped) {
-    g.$_dc = createEmberDc(g.$_dc);
+    g.$_dc = createEmberDc(g.$_dc, true);
     g.$_dc.__emberWrapped = true;
   }
   if (g.$_modifierHelper && !g.$_modifierHelper.__emberWrapped) {
@@ -3771,7 +3814,7 @@ function _helperHelperCurried(
 // function, which has no modifier manager.
 const _wrappedMH = createEmberMaybeHelper(gxtModule.$_maybeHelper);
 const _wrappedTag = createEmberTag(_tagWithContent);
-const _wrappedDc = createEmberDc(gxtModule.$_dc);
+const _wrappedDc = createEmberDc(gxtModule.$_dc, false);
 const _wrappedModifierHelper = createEmberModifierHelper(gxtModule.$_modifierHelper);
 
 // Re-export with original names (using alias to avoid GXT Babel plugin duplicate)
