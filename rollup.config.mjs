@@ -31,6 +31,7 @@ import {
   gxtSubpathRegExp,
   matchGxtNativeAlias,
 } from './scripts/gxt-alias-map.mjs';
+import { buildTimeTemplateTools, checkBuildTimeTemplates } from './scripts/gxt-template-checks.mjs';
 
 // eslint-disable-next-line no-redeclare
 const require = createRequire(import.meta.url);
@@ -1207,6 +1208,9 @@ function gxtNativeCompiler(mode) {
 //     (COMPAT_TEMPLATE_WRAPPERS, from ember-gxt-wrappers.ts) in place of
 //     gxt's, as vite.config.mjs's gxtEmberWrapperRedirect does.
 //   - gxt-backend imports its `.gts` templates without the extension.
+//   - A template is checked for the syntax errors the runtime compile gives
+//     and the gxt compiler does not (scripts/gxt-template-checks.mjs) before
+//     it is compiled.
 function gxtCompatTemplates(mode) {
   const FACADE = '\0gxt-compat-template-runtime';
   const packagesDir = resolve(projectRoot, 'packages') + '/';
@@ -1227,6 +1231,7 @@ function gxtCompatTemplates(mode) {
     );
   }
   const compiled = new Set();
+  const tools = buildTimeTemplateTools();
   return [
     {
       name: 'gxt-compat-template-resolve',
@@ -1249,12 +1254,13 @@ function gxtCompatTemplates(mode) {
     },
     {
       name: 'gxt-compat-template-compiler',
-      transform(code, id) {
+      async transform(code, id) {
         const own =
           isGxtCompatOwnTemplateModule(id, packagesDir) &&
           (/\.g[jt]s$/.test(id) || gxtCompilerModule.mayCallPrecompileTemplate(code));
         if (!own) return null;
-        const result = plugin.transform.call(this, code, id);
+        await checkBuildTimeTemplates(code, id, tools, { precompileTemplate: true });
+        const result = await plugin.transform.call(this, code, id);
         if (result === undefined || result === null) return null;
         compiled.add(id);
         return result;

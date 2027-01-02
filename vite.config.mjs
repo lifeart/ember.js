@@ -43,6 +43,7 @@ import {
   mayNameBuiltIns,
   transformLooseBuiltIns,
 } from './scripts/gxt-native-package/loose-built-ins.mjs';
+import { buildTimeTemplateTools, checkBuildTimeTemplates } from './scripts/gxt-template-checks.mjs';
 
 const localRequire = createRequire(import.meta.url);
 const projectRoot = dirname(fileURLToPath(import.meta.url));
@@ -463,7 +464,9 @@ function isolateTestCompileErrors(plugins) {
  * string becomes a template maker that compile.ts's `precompileTemplate` takes,
  * so a compat app compiles none of Ember's templates at runtime. One plugin:
  * the app compiler's `config` hook (its `define` of the gxt runtime build
- * constants) and a `transform` that hands each module to its compiler.
+ * constants) and a `transform` that hands each module to its compiler, after
+ * the checks of its templates' syntax that the runtime compile makes and the
+ * gxt compiler does not (`checkBuildTimeTemplates`).
  */
 function gxtCompatCompiler(mode) {
   const debug = mode === 'development';
@@ -490,12 +493,16 @@ function gxtCompatCompiler(mode) {
     }
   }
   const packagesDir = resolve(projectRoot, 'packages') + '/';
+  const tools = buildTimeTemplateTools();
   return {
     ...app,
-    transform(code, id, options) {
+    async transform(code, id, options) {
       const ownTemplates =
         isGxtCompatOwnTemplateModule(id, packagesDir) &&
         (/\.g[jt]s$/.test(id.split('?')[0]) || mayCallPrecompileTemplate(code));
+      // The syntax errors of the templates this compiles, which the runtime
+      // compile would give them (scripts/gxt-template-checks.mjs).
+      await checkBuildTimeTemplates(code, id, tools, { precompileTemplate: ownTemplates });
       return (ownTemplates ? own : app).transform.call(this, code, id, options);
     },
   };
