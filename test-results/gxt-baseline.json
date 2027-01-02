@@ -1,14 +1,14 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-02T10:40:13.975Z",
+    "capturedAt": "2027-01-02T11:28:35.051Z",
     "gxtVersion": "0.0.105",
-    "emberCommit": "08b7cb6",
-    "totalTests": 16095,
-    "totalModules": 1505,
+    "emberCommit": "8a62ac0",
+    "totalTests": 16103,
+    "totalModules": 1506,
     "quarantinedTests": 0,
-    "totalAssertions": 93117,
-    "totalAssertionsPassing": 93009
+    "totalAssertions": 93221,
+    "totalAssertionsPassing": 93113
   },
   "modules": {
     "(mut) of a property of the component": {
@@ -419,6 +419,13 @@
       "passing": 2,
       "assertionsTotal": 17,
       "assertionsPassing": 17,
+      "failingTests": []
+    },
+    "A dynamic component invocation follows its value": {
+      "total": 8,
+      "passing": 8,
+      "assertionsTotal": 104,
+      "assertionsPassing": 104,
       "failingTests": []
     },
     "A getter of the class as a condition": {
