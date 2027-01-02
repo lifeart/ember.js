@@ -95,6 +95,76 @@ QUnit.module('the syntax checks of build-time templates', function (hooks) {
     );
   });
 
+  QUnit.test('the arguments of {{#each}} and of the helper keyword', async function (assert) {
+    assert.deepEqual(
+      await check(
+        'app/h.gjs',
+        'export default <template>{{#each @rows index=1 as |row|}}{{row}}{{/each}}</template>;'
+      ),
+      syntaxError(
+        "{{#each}} can only receive the 'key' named parameter, received index",
+        'index=1',
+        'app/h.gjs',
+        1,
+        14
+      )
+    );
+    assert.deepEqual(
+      await check('app/i.gjs', 'export default <template>{{helper "name"}}</template>;'),
+      syntaxError(
+        '(helper) cannot resolve string values, you must pass a helper definition directly',
+        '{{helper "name"}}',
+        'app/i.gjs',
+        1,
+        0
+      ),
+      'a string in a strict-mode template'
+    );
+    let loose = (source) =>
+      [
+        "import { precompileTemplate } from '@ember/template-compilation';",
+        `export default precompileTemplate(${JSON.stringify(source)});`,
+      ].join('\n');
+    assert.strictEqual(
+      await check('packages/j.ts', loose('{{helper "name"}}'), { precompileTemplate: true }),
+      null,
+      'a loose-mode template resolves the string'
+    );
+    assert.deepEqual(
+      await check('packages/j.ts', loose('{{helper}}'), { precompileTemplate: true }),
+      {
+        name: 'SyntaxError',
+        message:
+          "(helper) requires a helper definition or identifier as its first positional parameter, did not receive any parameters.: (error occurred in 'packages/j.ts' @ line 1 : column 8)",
+      },
+      'the keyword without a definition'
+    );
+  });
+
+  QUnit.test('block params on an element', async function (assert) {
+    assert.deepEqual(
+      await check(
+        'app/k.gjs',
+        'export default <template><ul><li as |item|>{{item}}</li></ul></template>;'
+      ),
+      syntaxError(
+        'Unexpected block params in <li>: simple elements cannot have block params',
+        '<li as |item|>{{item}}</li>',
+        'app/k.gjs',
+        1,
+        4
+      )
+    );
+    assert.strictEqual(
+      await check(
+        'app/l.gjs',
+        "import li from './li';\nexport default <template><ul><li as |item|>{{item}}</li></ul></template>;"
+      ),
+      null,
+      'a tag the module binds is a component'
+    );
+  });
+
   QUnit.test('a name the module or the scope binds is no keyword', async function (assert) {
     assert.strictEqual(
       await check(

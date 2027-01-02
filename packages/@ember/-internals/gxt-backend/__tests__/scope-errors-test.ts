@@ -21,7 +21,7 @@
  * that calls one holding a string throws as it renders, and resolves no helper
  * by that string.
  *
- * Two tests state what is the compat backend's own (checked on the classic
+ * Three tests state what is the compat backend's own (checked on the classic
  * test page):
  *
  * - the text of that last error, `not in scope: a-helper`. The Glimmer VM
@@ -32,6 +32,10 @@
  *   with `x` in scope, the last case of its test). Glimmer rejects it: "You
  *   attempted to invoke a path (`{{x.foo}}`) as a modifier, but x was not in
  *   scope".
+ * - the error of an `{{#each}}` without arguments: the syntax error of
+ *   Glimmer's keyword. The Glimmer VM throws too, before the keyword checks
+ *   its arguments (Ember's `transform-each-track-array`: "has firstParam" in
+ *   development builds, a TypeError in production ones).
  *
  * The test page loads this file only in GXT builds (`virtual:gxt-tests`).
  */
@@ -220,6 +224,16 @@ moduleFor(
         () => template('{{component.foo}}'),
         /The `component` keyword was used incorrectly\. It was used as `component\.foo`, but it cannot be used with additional path segments\./
       );
+    }
+
+    ['@test a template throws for an `{{#each}}` without arguments'](assert: QUnit['assert']) {
+      for (let strictMode of [true, false]) {
+        assert.throws(
+          () => template('{{#each}}{{/each}}', { strictMode, scope: () => ({}) }),
+          /\{\{#each\}\} requires an iterable value to be passed as its first positional parameter, did not receive any parameters: \(error occurred in 'an unknown module' @ line 1 : column 7\)/,
+          strictMode ? 'strict mode' : 'loose mode'
+        );
+      }
     }
 
     ['@test a strict-mode template compiles with its keywords'](assert: QUnit['assert']) {

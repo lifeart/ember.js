@@ -151,8 +151,8 @@ const _GXT_KEYWORD_USE: Readonly<Record<string, [string, (name: string) => strin
 /** What `templateSyntaxFindings` found in a template. */
 export interface TemplateSyntaxFindings {
   // The syntax error Glimmer reports: its message and source span. `pass` is
-  // the compiler pass that reports it (0, reading the template; 1, its
-  // keywords), the earliest pass wins.
+  // the compiler pass that reports it (-1, Ember's plugins; 0, reading the
+  // template; 1, its keywords), the earliest pass wins.
   syntaxError: { message: string; loc: unknown; pass: number } | null;
   // The first `helper` or `modifier` keyword without a positional argument in
   // a loose-mode template, in development builds.
@@ -186,14 +186,36 @@ export interface TemplateSyntaxFindings {
  *   - `has-block` and `has-block-params` with named arguments, with more than
  *     one positional argument, or with one that is not a string literal;
  *   - `{{yield}}` with a named argument other than `to`, or with a `to` that is
- *     not a string literal.
+ *     not a string literal;
+ *   - `{{#each}}` (block.ts) with a named argument other than `key`, with more
+ *     than one positional argument, or with none; `{{#each-in}}`, which Ember
+ *     compiles to `{{#each}}`, alike;
+ *   - `{{#let}}` (block.ts) with named arguments, without a positional one, or
+ *     with an `{{else}}` block;
+ *   - `{{#in-element}}` (block.ts) with a `guid` argument, or without a
+ *     positional one;
+ *   - `log` (utils/log.ts) with named arguments, and `{{debugger}}`
+ *     (append.ts) with any argument;
+ *   - `component`, `helper` and `modifier` (utils/curry.ts) without a
+ *     positional argument; `helper` and `modifier` with a literal as the
+ *     definition, where Ember does not resolve it by name (a strict-mode
+ *     template; in a loose-mode one, a literal that is not a string, in
+ *     production builds).
+ *
+ * Elements (@glimmer/syntax lib/v2/normalize.ts, `assertElement`): block
+ * params on an HTML element (`<div as |x|>`).
+ *
+ * Ember's own (@ember/template-compiler lib/plugins/
+ * transform-each-in-into-each.ts): `{{#each-in}}` without a positional
+ * argument, a syntax error of the plugin, which runs before Glimmer reads the
+ * template.
  *
  * A `helper` or a `modifier` keyword without a positional argument, as content
  * or as a call, is the assertion of Ember's `transform-resolutions` plugin for
  * a loose-mode template, in development builds (`development`): returned
- * apart (`keywordWithoutDefinition`), for the caller to make the assertion.
- * Glimmer's own syntax error for such a call (a `(helper)` without a
- * definition) is not reported here.
+ * apart (`keywordWithoutDefinition`), for the caller to make the assertion
+ * before it throws the syntax error, as the plugin runs before Glimmer's
+ * keywords do.
  */
 export function templateSyntaxFindings(
   template: any,
@@ -258,9 +280,23 @@ export function templateSyntaxFindings(
       }
       return;
     }
-    if (blocks.length === 0) return;
     const head = tag.split('.')[0]!;
-    if (!(head[0] === '@' || head === 'this' || inScope(head, bound) || isUpperCaseName(head))) {
+    const isElement = !(
+      head[0] === '@' ||
+      head === 'this' ||
+      inScope(head, bound) ||
+      isUpperCaseName(head)
+    );
+    if (isElement && (node.blockParams ?? []).length > 0) {
+      record(
+        0,
+        `Unexpected block params in <${tag}>: simple elements cannot have block params`,
+        node.loc
+      );
+      return;
+    }
+    if (blocks.length === 0) return;
+    if (isElement) {
       // Glimmer's message for one named block names `<:foo>`, whatever the
       // block is called.
       record(
@@ -370,6 +406,105 @@ export function templateSyntaxFindings(
       );
     }
   };
+  // The span Glimmer gives the arguments of a call that has no positional one:
+  // from the end of its path to the end of its named arguments.
+  const argumentsSpan = (node: any): unknown => {
+    const start = node.path.loc.end;
+    return { start, end: node.hash.pairs.length > 0 ? node.hash.loc.end : start };
+  };
+  const eachArguments = (name: string, node: any): void => {
+    const others: string[] = node.hash.pairs
+      .map((pair: any) => pair.key)
+      .filter((key: string) => key !== 'key');
+    const count: number = node.params.length;
+    if (name === 'each-in' && count === 0) {
+      record(
+        -1,
+        `{{#each-in}} requires an object to be passed as its first positional parameter, did not receive any parameters`,
+        node.loc
+      );
+    } else if (others.length > 0) {
+      record(
+        1,
+        `{{#each}} can only receive the 'key' named parameter, received ${others.join(', ')}`,
+        node.hash.loc
+      );
+    } else if (count > 1) {
+      // Ember's plugins wrap the collection in a call that has no place in the
+      // source (`-track-array`, `-each-in`), so the span of the positional
+      // arguments starts where the template does.
+      record(
+        1,
+        `{{#each}} can only receive one positional parameter, the collection being iterated. Received ${count} parameters`,
+        { start: { line: 1, column: 0 }, end: node.params[count - 1].loc.end }
+      );
+    } else if (count === 0) {
+      record(
+        1,
+        `{{#each}} requires an iterable value to be passed as its first positional parameter, did not receive any parameters`,
+        argumentsSpan(node)
+      );
+    }
+  };
+  const letArguments = (node: any): void => {
+    const named: string[] = node.hash.pairs.map((pair: any) => pair.key);
+    const count: number = node.params.length;
+    if (named.length > 0) {
+      record(
+        1,
+        `{{#let}} cannot receive named parameters, received ${named.join(', ')}`,
+        node.hash.loc
+      );
+    } else if (count === 0) {
+      const end = node.path.loc.end;
+      record(
+        1,
+        `{{#let}} requires at least one value as its first positional parameter, did not receive any parameters`,
+        { start: end, end }
+      );
+    } else if (node.inverse) {
+      record(1, `{{#let}} cannot receive an {{else}} block`, {
+        start: node.params[0].loc.start,
+        end: node.params[count - 1].loc.end,
+      });
+    }
+  };
+  const inElementArguments = (node: any): void => {
+    const guid = node.hash.pairs.find((pair: any) => pair.key === 'guid');
+    if (guid !== undefined) {
+      record(1, `Cannot pass \`guid\` to \`{{#in-element}}\``, guid.value.loc);
+    } else if (node.params.length === 0) {
+      record(
+        1,
+        `{{#in-element}} requires a target element as its first positional parameter`,
+        argumentsSpan(node)
+      );
+    }
+  };
+  // `component`, `helper` and `modifier`, which take a definition.
+  const definitionArguments = (name: string, node: any): void => {
+    const definition = node.params[0];
+    if (definition === undefined) {
+      record(
+        1,
+        `(${name}) requires a ${name} definition or identifier as its first positional parameter, did not receive any parameters.`,
+        argumentsSpan(node)
+      );
+    } else if (
+      name !== 'component' &&
+      definition.type.endsWith('Literal') &&
+      // Ember resolves a string by name in a loose-mode template, and wraps
+      // what is no string in a check, in development builds
+      // (transform-resolutions.ts).
+      (options.strictMode || (!options.development && definition.type !== 'StringLiteral'))
+    ) {
+      record(
+        1,
+        `(${name}) cannot resolve string values, you must pass a ${name} definition directly`,
+        node.loc
+      );
+    }
+  };
   // A mustache, block, call or modifier, and the `use` its position makes of a
   // keyword at its head.
   const invocation = (node: any, bound: Bound, use: string): void => {
@@ -414,6 +549,22 @@ export function templateSyntaxFindings(
       } else if (to.value.type !== 'StringLiteral') {
         record(1, `you can only yield to a literal string value`, to.value.loc);
       }
+    } else if (name === 'each' || name === 'each-in') {
+      eachArguments(name, node);
+    } else if (name === 'let') {
+      letArguments(node);
+    } else if (name === 'in-element') {
+      inElementArguments(node);
+    } else if (name === 'log' && pairs.length > 0) {
+      record(1, `(log) does not take any named arguments`, node.loc);
+    } else if (name === 'debugger' && (pairs.length > 0 || node.params.length > 0)) {
+      record(
+        1,
+        `debugger does not take any ${node.params.length > 0 ? 'positional' : 'named'} arguments`,
+        node.loc
+      );
+    } else if ((name === 'component' || name === 'helper' || name === 'modifier') && use !== 'M') {
+      definitionArguments(name, node);
     }
   };
 
