@@ -11160,6 +11160,32 @@ function _hasClassBodyTemplate(component: any): boolean {
   );
 }
 
+// The template of the class-body `<template>` of each classic component
+// class that has one (`_classicClassBodyTemplate`).
+const _classicClassBodyTemplates = new WeakMap<object, unknown>();
+
+// The class-body `<template>` of a classic component, as the template its
+// render renders into the component's element; `undefined` when it has none.
+// gxt compiles the `<template>` of a class to an instance field, so the class
+// has no registered template (Glimmer's build registers it for the class). It
+// renders as any template function compiled at build time does
+// (`templateForFunction`: a route's, for one), with the component's render
+// context as `this`. One template per class: the function the field holds
+// has the same code for every instance, and reads the component from `this`.
+function _classicClassBodyTemplate(instance: any): unknown {
+  if (!_hasClassBodyTemplate(instance)) return undefined;
+  const klass = instance.constructor;
+  let template = _classicClassBodyTemplates.get(klass);
+  if (template === undefined) {
+    template = getGxtRenderer()?.compilePipeline.templateForFunction?.(
+      instance[_gxtTemplateKey],
+      klass.name
+    );
+    if (template !== undefined) _classicClassBodyTemplates.set(klass, template);
+  }
+  return template;
+}
+
 // Glimmer's template for a component that has none: `{{yield}}`.
 function _gxtDefaultComponentTemplate(this: any): unknown {
   _gxtGetArgs(this, arguments as any);
@@ -11295,6 +11321,40 @@ function _gxtRenderComponentNode(createNode: () => object, gxtArgs: any, ctx: an
       : (_gxtLibGetParentContext() ?? getGxtRenderer()?.compilePipeline.getRootContext?.());
   return (_gxtC as any)(GxtClassBodyComponent, gxtArgs, parent);
 }
+
+// The layout of a component that has no template: Glimmer's default
+// `{{yield}}`, which renders the block of the invocation. It handles every
+// shape a block gives: nodes, fragments, reactive node thunks and reactive
+// text getters.
+const _GXT_YIELD_LAYOUT = {
+  __gxtCompiled: true,
+  render(ctx: any, container: Element) {
+    const slots = ctx.$slots || ctx[$SLOTS_SYMBOL] || {};
+    if (typeof slots.default !== 'function') {
+      return { nodes: [] };
+    }
+    // Slot functions are bound to the parent scope and already resolve
+    // `{{this.x}}` against the calling controller/component. Pass `null`
+    // so they don't get re-pointed at the child component's instance.
+    const result = slots.default(null);
+    const items = Array.isArray(result) ? result : result == null ? [] : [result];
+    for (const item of items) {
+      if (item instanceof Node) {
+        if (item.nodeType === 11) {
+          const kids = Array.from((item as DocumentFragment).childNodes);
+          for (const k of kids) container.appendChild(k);
+        } else {
+          container.appendChild(item);
+        }
+      } else if (typeof item === 'function') {
+        _appendSlotFunctionItem(container, item);
+      } else if (item != null) {
+        container.appendChild(document.createTextNode(String(item)));
+      }
+    }
+    return { nodes: Array.from(container.childNodes) };
+  },
+};
 
 /**
  * Handle a string-based component name (e.g., 'foo-bar').
@@ -11609,6 +11669,14 @@ function handleStringComponent(
             getComponentTemplate(instance.constructor) ||
             getComponentTemplate(factory?.class);
         }
+        // A classic component's class-body `<template>`.
+        if (
+          __GXT_CLASSIC_COMPONENTS__ &&
+          !resolvedTemplate &&
+          typeof instance._transitionTo === 'function'
+        ) {
+          resolvedTemplate = _classicClassBodyTemplate(instance);
+        }
       }
 
       // If template is a factory function, call it to get the actual template
@@ -11616,41 +11684,8 @@ function handleStringComponent(
         resolvedTemplate = resolvedTemplate(owner);
       }
 
-      if (!resolvedTemplate?.render) {
-        // Component without a template - synthesise a default layout that yields
-        // the block content (classic Ember's default component layout is just
-        // `{{yield}}`). Handle the full shape of slot results: Nodes,
-        // DocumentFragments, reactive node thunks, and reactive text getters.
-        resolvedTemplate = {
-          __gxtCompiled: true,
-          render(ctx: any, container: Element) {
-            const slots = ctx.$slots || ctx[$SLOTS_SYMBOL] || {};
-            if (typeof slots.default !== 'function') {
-              return { nodes: [] };
-            }
-            // Slot functions are bound to the parent scope and already resolve
-            // `{{this.x}}` against the calling controller/component. Pass `null`
-            // so they don't get re-pointed at the child component's instance.
-            const result = slots.default(null);
-            const items = Array.isArray(result) ? result : result == null ? [] : [result];
-            for (const item of items) {
-              if (item instanceof Node) {
-                if (item.nodeType === 11) {
-                  const kids = Array.from((item as DocumentFragment).childNodes);
-                  for (const k of kids) container.appendChild(k);
-                } else {
-                  container.appendChild(item);
-                }
-              } else if (typeof item === 'function') {
-                _appendSlotFunctionItem(container, item);
-              } else if (item != null) {
-                container.appendChild(document.createTextNode(String(item)));
-              }
-            }
-            return { nodes: Array.from(container.childNodes) };
-          },
-        };
-      }
+      // A component without a template renders its block.
+      if (!resolvedTemplate?.render) resolvedTemplate = _GXT_YIELD_LAYOUT;
 
       // Check if classic component needs wrapper
       const isClassic =
@@ -14021,16 +14056,16 @@ function handleClassicComponent(factory: any, args: any, fw: any, ctx: any, owne
       template =
         getComponentTemplate(instance) ||
         getComponentTemplate(instance?.constructor) ||
-        getComponentTemplate(factory.class);
+        getComponentTemplate(factory.class) ||
+        _classicClassBodyTemplate(instance);
     }
     // If template is a factory function, call it to get the actual template
     if (typeof template === 'function' && !template.render) {
       template = template(owner);
     }
 
-    if (!template?.render) {
-      return null;
-    }
+    // A component without a template renders its block.
+    if (!template?.render) template = _GXT_YIELD_LAYOUT;
 
     const result = renderClassicComponent(
       instance,
