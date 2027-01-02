@@ -7,9 +7,11 @@
 // over a tracked field, or over a plain one with `notifyPropertyChange`, a
 // `@cached` getter, a computed property, an alias, a getter or a pair defined
 // on the instance, a `@tracked` field, a class field changed with `set()`),
-// or that of another object the template reaches: `this.model`, `@model`, a
-// service, the item of an `{{#each}}`, the value of a `{{#let}}`, a value a
-// component yields. It is read by an `{{#if}}` or an `{{#unless}}`, an inline
+// or that of another object the template reaches (a getter or an accessor
+// pair of its class or of an object literal, a computed property, a class
+// field changed with `set()` or with `notifyPropertyChange()`): `this.model`,
+// `@model`, a service, the item of an `{{#each}}`, the value of a `{{#let}}`,
+// a value a component yields. It is read by an `{{#if}}` or an `{{#unless}}`, an inline
 // `(if)`, as content, by a `{{#let}}`, an `{{#each}}`, as an argument, an
 // attribute, an argument of a modifier or of a helper, by `(get)`, as a
 // member of a `(hash)`, by a `{{yield}}`, as the component of an invocation
@@ -330,6 +332,27 @@ const OTHER = {
       own: 'none',
     };
   },
+  'class field of a class changed with set()': () => {
+    class Model {
+      flag = on;
+    }
+    return {
+      holder: new Model(),
+      change: (value) => set(target, 'flag', value),
+    };
+  },
+  'class field of a class changed with notifyPropertyChange()': () => {
+    class Model {
+      flag = on;
+    }
+    return {
+      holder: new Model(),
+      change: (value) => {
+        target.flag = value;
+        notifyPropertyChange(target, 'flag');
+      },
+    };
+  },
 };
 
 // `flag` of a service, registered as `service:flags`.
@@ -383,13 +406,20 @@ const CLASSIC = new Set([
 ]);
 const NO_CLASSIC = Boolean(import.meta.env?.UNSTABLE_EMBER_DROP_CLASSIC_FEATURES);
 
-// A value a `<template>` yields, where its change is a
-// `notifyPropertyChange()`, is tested in a template string only: the compat
-// backend's `<template>` does not follow such a change through `{{yield}}`.
-const YIELDS = new Set(['{{yield}}: this.flag', 'a member of a yielded (hash): this.flag']);
+// A value a `<template>` yields, where its change is a `set()` or a
+// `notifyPropertyChange()` of a property that is not tracked, is tested in a
+// template string only: the compat backend's `<template>` does not follow
+// such a change through `{{yield}}`.
+const YIELDS = new Set([
+  '{{yield}}: this.flag',
+  'a member of a yielded (hash): this.flag',
+  '{{yield}}: @model.flag',
+]);
 const NOTIFIED = new Set([
   'accessor pair over a plain field with notifyPropertyChange',
   'getter over a plain field with notifyPropertyChange',
+  'class field of a class changed with set()',
+  'class field of a class changed with notifyPropertyChange()',
 ]);
 
 // The component whose template reads the other object's property.
@@ -919,6 +949,8 @@ const CASES = [
         'getter of an object literal',
         'accessor pair of an object literal',
         'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
       ],
     },
     (Base) =>
@@ -946,6 +978,8 @@ const CASES = [
         'getter of an object literal',
         'accessor pair of an object literal',
         'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
       ],
     },
     (Base) =>
@@ -973,6 +1007,8 @@ const CASES = [
         'getter of an object literal',
         'accessor pair of an object literal',
         'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
       ],
     },
     (Base) =>
@@ -1000,6 +1036,8 @@ const CASES = [
         'getter of an object literal',
         'accessor pair of an object literal',
         'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
       ],
     },
     (Base) =>
@@ -1009,6 +1047,420 @@ const CASES = [
     (Base) =>
       setComponentTemplate(
         precompileTemplate('{{@model.flag}}', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    '{{#unless}}: @model.flag',
+    'condition',
+    'text',
+    ['', 'no'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template>{{#unless @model.flag}}no{{/unless}}</template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('{{#unless @model.flag}}no{{/unless}}', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    'an inline (if): @model.flag',
+    'condition',
+    'text',
+    ['yes', 'no'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template>{{if @model.flag 'yes' 'no'}}</template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('{{if @model.flag "yes" "no"}}', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    '{{#let}}: @model.flag',
+    'text',
+    'text',
+    ['on', 'off'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template>{{#let @model.flag as |value|}}{{value}}{{/let}}</template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('{{#let @model.flag as |value|}}{{value}}{{/let}}', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    '{{#each}}: @model.flag',
+    'list',
+    'text',
+    ['xy', 'x'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template>{{#each @model.flag as |item|}}{{item}}{{/each}}</template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('{{#each @model.flag as |item|}}{{item}}{{/each}}', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    'an argument: @model.flag',
+    'text',
+    'text',
+    ['on', 'off'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template><Show @value={{@model.flag}} /></template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('<Show @value={{@model.flag}} />', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    'an attribute: @model.flag',
+    'text',
+    'title',
+    ['on', 'off'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template>
+          <p data-test title={{@model.flag}}></p>
+        </template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('<p data-test title={{@model.flag}}></p>', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    'a part of an attribute: @model.flag',
+    'text',
+    'title',
+    ['a on', 'a off'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template>
+          <p data-test title='a {{@model.flag}}'></p>
+        </template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('<p data-test title="a {{@model.flag}}"></p>', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    'an argument of a modifier: @model.flag',
+    'text',
+    'data-value',
+    ['on', 'off'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template>
+          <p data-test {{mark @model.flag}}></p>
+        </template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('<p data-test {{mark @model.flag}}></p>', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    'an argument of a helper: @model.flag',
+    'text',
+    'text',
+    ['<on>', '<off>'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template>{{echo @model.flag}}</template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('{{echo @model.flag}}', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    '(get): @model.flag',
+    'text',
+    'text',
+    ['on', 'off'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template>{{get @model 'flag'}}</template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('{{get @model "flag"}}', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    'a member of a (hash) argument: @model.flag',
+    'text',
+    'text',
+    ['on', 'off'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template><ShowMember @h={{hash a=@model.flag}} /></template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('<ShowMember @h={{hash a=@model.flag}} />', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    '{{yield}}: @model.flag',
+    'text',
+    'text',
+    ['[on]', '[off]'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template>{{yield @model.flag}}</template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('{{yield @model.flag}}', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    'content: value.flag in a {{#let}} of @model',
+    'text',
+    'text',
+    ['on', 'off'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template>{{#let @model as |value|}}{{value.flag}}{{/let}}</template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('{{#let @model as |value|}}{{value.flag}}{{/let}}', {
+          strictMode: true,
+          scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
+        }),
+        class extends Base {}
+      ),
+  ],
+  [
+    'content: value.flag of a yielded @model',
+    'text',
+    'text',
+    ['on', 'off'],
+    {
+      OTHER: [
+        'getter of a class',
+        'accessor pair of a class',
+        'getter of an object literal',
+        'accessor pair of an object literal',
+        'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
+      ],
+    },
+    (Base) =>
+      class extends Base {
+        <template>
+          <Provide @value={{@model}} as |value|>{{value.flag}}</Provide>
+        </template>
+      },
+    (Base) =>
+      setComponentTemplate(
+        precompileTemplate('<Provide @value={{@model}} as |value|>{{value.flag}}</Provide>', {
           strictMode: true,
           scope: () => ({ Show, ShowMember, Provide, echo, mark, hash, get }),
         }),
@@ -1027,6 +1479,8 @@ const CASES = [
         'getter of an object literal',
         'accessor pair of an object literal',
         'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
       ],
     },
     (Base) =>
@@ -1054,6 +1508,8 @@ const CASES = [
         'getter of an object literal',
         'accessor pair of an object literal',
         'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
       ],
     },
     (Base) =>
@@ -1081,6 +1537,8 @@ const CASES = [
         'getter of an object literal',
         'accessor pair of an object literal',
         'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
       ],
     },
     (Base) =>
@@ -1108,6 +1566,8 @@ const CASES = [
         'getter of an object literal',
         'accessor pair of an object literal',
         'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
       ],
     },
     (Base) =>
@@ -1135,6 +1595,8 @@ const CASES = [
         'getter of an object literal',
         'accessor pair of an object literal',
         'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
       ],
     },
     (Base) =>
@@ -1167,6 +1629,8 @@ const CASES = [
         'getter of an object literal',
         'accessor pair of an object literal',
         'computed property of an EmberObject',
+        'class field of a class changed with set()',
+        'class field of a class changed with notifyPropertyChange()',
       ],
     },
     (Base) =>

@@ -29,6 +29,7 @@ import {
   installBacktrackingPart,
   renderRootLabel,
 } from './gxt-bridge';
+import { memberTagOf } from './cell-accessors';
 
 // Create cell-like functionality using storage primitives
 const createCell = (initialValue: any, _name?: string) => {
@@ -1048,6 +1049,13 @@ export function dirtyTagFor(obj: any, key: any): void {
       // the cell that holds `m`, which stands for its property tags.
       if (obj !== null && typeof obj === 'object') {
         pipeline?.revalidateObjectValueOwners?.(obj);
+        // And `@m.message` through the argument that holds `m`
+        // (cell-accessors.ts `readObjectArgument`).
+        const members = memberTagOf(obj);
+        if (members !== undefined) {
+          _gxtDirtyCell(members);
+          pipeline?.noteDirtiedCell?.(members);
+        }
       }
     }
 

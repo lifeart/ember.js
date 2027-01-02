@@ -15,7 +15,7 @@
 // The accessors `cellFor` defines are recorded here, so a caller can tell one
 // from an accessor that is the object's own: shape does not (an accessor pair
 // a constructor defines looks the same).
-import { cellFor as gxtCellFor, getTracker, tagFor } from '@lifeart/gxt';
+import { cellFor as gxtCellFor, getTracker, peekTagFor, tagFor } from '@lifeart/gxt';
 
 // The getters of the accessors `cellFor` defined.
 const cellGetters = new WeakSet<object>();
@@ -115,6 +115,41 @@ export function readProperty(obj: object, key: string): unknown {
   const tracker = getTracker();
   if (tracker !== null) tracker.add(tagFor(obj, key));
   return (obj as Record<string, unknown>)[key];
+}
+
+// The key of the tag that stands for the tags of an object's properties
+// (`readObjectArgument`).
+const MEMBERS = Symbol('members');
+
+/**
+ * The read of a component argument whose value is `value`, by the template of
+ * the component: when the value is an object, the reader depends on the
+ * object's properties. A template compiled at runtime reads a member of an
+ * argument (`@model.flag`) as a plain property of the argument's value
+ * (`$a.model?.flag`), which consumes no tag, where Glimmer's read consumes the
+ * tag of `flag`: `set(model, 'flag', …)` would not reach the template. One tag
+ * per object stands for the tags of its properties. The argument's read
+ * consumes it, and `memberTagOf` gives it to what dirties a property's tag
+ * (validator.ts `dirtyTagFor`), so the readers of the argument run again and
+ * read the member's new value. That is wider than Glimmer's read: a reader
+ * of the argument that reads no member of it (a helper that takes the
+ * object) runs again too. And it is one level deep: a member of a member
+ * (`@model.inner.flag`) follows the properties of `model` only.
+ */
+export function readObjectArgument<T>(value: T): T {
+  if (value !== null && typeof value === 'object') {
+    const tracker = getTracker();
+    if (tracker !== null) tracker.add(tagFor(value, MEMBERS));
+  }
+  return value;
+}
+
+/**
+ * The tag a read of `obj` as an argument consumed (`readObjectArgument`),
+ * `undefined` when there was none.
+ */
+export function memberTagOf(obj: object): ReturnType<typeof peekTagFor> {
+  return peekTagFor(obj, MEMBERS);
 }
 
 // The controller of a route template's render context.

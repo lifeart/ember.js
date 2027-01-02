@@ -66,7 +66,11 @@ import { _getCurrentRunLoop, join, scheduleOnce } from '@ember/runloop';
 import { CustomHelperManager, FunctionHelperManager, FROM_CAPABILITIES } from './helper-manager';
 import { compiledArgSource, resolveArgWrite, shareArgSources } from './arg-sources';
 // gxt's `cellFor`, which records the accessors it defines (cell-accessors.ts).
-import { cellFor as _gxtCellFor, isCellGetter as _gxtIsCellGetter } from './cell-accessors';
+import {
+  cellFor as _gxtCellFor,
+  isCellGetter as _gxtIsCellGetter,
+  readObjectArgument as _gxtReadObjectArgument,
+} from './cell-accessors';
 import {
   gxtCaptureDebugNodes,
   gxtCreateDebugNode,
@@ -6832,7 +6836,7 @@ function createRenderContext(
         cell.update(initialVal);
         Object.defineProperty(attrsProxy, key, {
           get() {
-            return isReadingArgumentReference() ? getter() : cell.value;
+            return isReadingArgumentReference() ? getter() : _gxtReadObjectArgument(cell.value);
           },
           set(value: unknown) {
             cell.update(value);
@@ -6876,7 +6880,9 @@ function createRenderContext(
         // last `{{#each}}` row) saw its arguments change.
         Object.defineProperty(attrsProxy, key, {
           get() {
-            return isReadingArgumentReference() ? getter() : unwrappingGetter!();
+            return isReadingArgumentReference()
+              ? getter()
+              : _gxtReadObjectArgument(unwrappingGetter!());
           },
           enumerable: true,
           configurable: true,
@@ -6898,7 +6904,7 @@ function createRenderContext(
             if (isReadingArgumentReference()) return resolved;
             if (resolved && resolved.__isMutCell) resolved = resolved.value;
             else if (resolved && resolved.__isReadonly) resolved = resolved.__readonlyValue;
-            return _readArgValue(argSlot, resolved);
+            return _gxtReadObjectArgument(_readArgValue(argSlot, resolved));
           },
           enumerable: true,
           configurable: true,
@@ -8987,8 +8993,9 @@ function _templateOnlyArgs(args: any): any {
       !thunk.__isEmberCurriedHelper &&
       !thunk.__isCurriedComponent
     ) {
+      const read = _argValueGetter(_argValueSlot(tplArgs, key), thunk);
       Object.defineProperty(tplArgs, key, {
-        get: _argValueGetter(_argValueSlot(tplArgs, key), thunk),
+        get: () => _gxtReadObjectArgument(read()),
         enumerable: true,
         configurable: true,
       });
