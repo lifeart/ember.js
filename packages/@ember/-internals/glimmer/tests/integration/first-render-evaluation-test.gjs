@@ -125,10 +125,9 @@ function shown(element) {
 
 // Gaps of the compat build, which skips these: the pass after a render runs
 // again a binding whose value was written before the render (a condition, a
-// list, an attribute, the argument of a modifier), creating the binding of an
-// attribute or of a list reads its value twice, and a getter that is the
-// condition of an `{{#if}}` or an `{{#unless}}` is not read again when what it
-// read changes. Content, an argument and a `{{#let}}` value are evaluated once.
+// list, an attribute, the argument of a modifier), and creating the binding of
+// an attribute or of a list reads its value twice. Content, an argument and a
+// `{{#let}}` value are evaluated once.
 function testOrGap(isGap) {
   return compatBuild && isGap ? skip : test;
 }

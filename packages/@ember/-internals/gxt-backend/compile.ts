@@ -3405,6 +3405,21 @@ function _gxtIsAccessorProperty(obj: object, key: string): boolean {
   return false;
 }
 
+// Whether `key` is a getter without a setter that `obj` inherits (a getter of
+// its class, a `@cached` one): not an own property, and not a `@tracked` or a
+// computed property, which have a setter.
+function _gxtIsClassGetter(obj: object, key: string): boolean {
+  if (obj === null || typeof obj !== 'object') return false;
+  if (Object.prototype.hasOwnProperty.call(obj, key)) return false;
+  let pointer: object | null = Object.getPrototypeOf(obj);
+  while (pointer !== null && pointer !== Object.prototype) {
+    const desc = Object.getOwnPropertyDescriptor(pointer, key);
+    if (desc !== undefined) return typeof desc.get === 'function' && desc.set === undefined;
+    pointer = Object.getPrototypeOf(pointer);
+  }
+  return false;
+}
+
 // A `this.<path>` binding whose evaluation read no cell subscribes to the
 // cells of its path, so a `set()` / `notifyPropertyChange()` of a segment
 // re-renders it, as Glimmer's `getProp` consumes the property tag of every
@@ -7745,6 +7760,21 @@ queueMicrotask(patchGlobalEachSync);
 // what a getter throws propagates.
 (globalThis as any).__gxtGetCellOrFormula = function (obj: any, key: string) {
   const raw = obj?.__gxtRawTarget || obj;
+  // A getter of the object's class stays as it is. The cell below would hold
+  // the value of its first read and define a property of the instance over
+  // the getter: the condition, and every later read of the property, would
+  // keep that value whatever the getter reads changes to. The condition reads
+  // the getter in its own binding instead, which depends on what the getter
+  // read, and on the property's tag, which `notifyPropertyChange` dirties
+  // (created without a read, `tagFor`).
+  if (_gxtIsClassGetter(raw, key)) {
+    const tag = _gxtTagFor(raw, key);
+    return function () {
+      const tracker = _gxtGetTracker();
+      if (tracker) tracker.add(tag);
+      return obj[key];
+    };
+  }
   cellFor(raw, key, /* skipDefine */ false);
   const getter: any = function () {
     return obj[key];
