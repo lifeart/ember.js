@@ -1,16 +1,23 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-02T09:12:43.779Z",
+    "capturedAt": "2027-01-02T10:40:13.975Z",
     "gxtVersion": "0.0.105",
-    "emberCommit": "5f2e7e3",
-    "totalTests": 15997,
-    "totalModules": 1498,
+    "emberCommit": "08b7cb6",
+    "totalTests": 16095,
+    "totalModules": 1505,
     "quarantinedTests": 0,
-    "totalAssertions": 92955,
-    "totalAssertionsPassing": 92847
+    "totalAssertions": 93117,
+    "totalAssertionsPassing": 93009
   },
   "modules": {
+    "(mut) of a property of the component": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 30,
+      "assertionsPassing": 30,
+      "failingTests": []
+    },
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
       "total": 1,
       "passing": 1,
@@ -422,17 +429,17 @@
       "failingTests": []
     },
     "A getter or an accessor pair read by a route's template": {
-      "total": 5,
-      "passing": 5,
-      "assertionsTotal": 23,
-      "assertionsPassing": 23,
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 27,
+      "assertionsPassing": 27,
       "failingTests": []
     },
     "A getter or an accessor pair read by a template": {
-      "total": 210,
-      "passing": 210,
-      "assertionsTotal": 210,
-      "assertionsPassing": 210,
+      "total": 280,
+      "passing": 280,
+      "assertionsTotal": 280,
+      "assertionsPassing": 280,
       "failingTests": []
     },
     "A getter or an accessor pair read by the template of a classic component": {
@@ -2954,10 +2961,10 @@
       "failingTests": []
     },
     "GXT templates: names that are not in scope": {
-      "total": 16,
-      "passing": 16,
-      "assertionsTotal": 128,
-      "assertionsPassing": 128,
+      "total": 17,
+      "passing": 17,
+      "assertionsTotal": 130,
+      "assertionsPassing": 130,
       "failingTests": []
     },
     "GXT the block of a dynamic element": {
@@ -6382,6 +6389,13 @@
       "assertionsPassing": 29,
       "failingTests": []
     },
+    "[integration] jit :: component, helper and modifier keyword syntax errors": {
+      "total": 5,
+      "passing": 5,
+      "assertionsTotal": 18,
+      "assertionsPassing": 18,
+      "failingTests": []
+    },
     "[integration] jit :: duplicate attributes and named arguments": {
       "total": 4,
       "passing": 4,
@@ -6401,6 +6415,20 @@
       "passing": 14,
       "assertionsTotal": 78,
       "assertionsPassing": 78,
+      "failingTests": []
+    },
+    "[integration] jit :: each keyword syntax errors": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 14,
+      "assertionsPassing": 14,
+      "failingTests": []
+    },
+    "[integration] jit :: element block params syntax errors": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
       "failingTests": []
     },
     "[integration] jit :: general syntax errors": {
@@ -6429,6 +6457,13 @@
       "passing": 6,
       "assertionsTotal": 66,
       "assertionsPassing": 66,
+      "failingTests": []
+    },
+    "[integration] jit :: in-element keyword syntax errors": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 5,
+      "assertionsPassing": 5,
       "failingTests": []
     },
     "[integration] jit :: initial render (client)": {
@@ -6660,6 +6695,20 @@
       "passing": 3,
       "assertionsTotal": 12,
       "assertionsPassing": 12,
+      "failingTests": []
+    },
+    "[integration] jit :: let keyword syntax errors": {
+      "total": 3,
+      "passing": 3,
+      "assertionsTotal": 6,
+      "assertionsPassing": 6,
+      "failingTests": []
+    },
+    "[integration] jit :: log and debugger keyword syntax errors": {
+      "total": 2,
+      "passing": 2,
+      "assertionsTotal": 7,
+      "assertionsPassing": 7,
       "failingTests": []
     },
     "[integration] jit :: loose mode: lexical scope": {

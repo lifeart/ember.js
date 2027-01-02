@@ -1,16 +1,23 @@
 {
   "meta": {
     "runner": "scripts/gxt-test-runner/runner.mjs@v1",
-    "capturedAt": "2027-01-02T09:12:59.116Z",
+    "capturedAt": "2027-01-02T10:40:00.690Z",
     "gxtVersion": "0.0.105",
-    "emberCommit": "5f2e7e3",
-    "totalTests": 11735,
-    "totalModules": 1125,
+    "emberCommit": "08b7cb6",
+    "totalTests": 11812,
+    "totalModules": 1126,
     "quarantinedTests": 0,
-    "totalAssertions": 64272,
-    "totalAssertionsPassing": 64272
+    "totalAssertions": 64372,
+    "totalAssertionsPassing": 64372
   },
   "modules": {
+    "(mut) of a property of the component": {
+      "total": 6,
+      "passing": 6,
+      "assertionsTotal": 30,
+      "assertionsPassing": 30,
+      "failingTests": []
+    },
     "<LinkTo /> component (URL sanitization of forwarded attributes)": {
       "total": 1,
       "passing": 1,
@@ -425,10 +432,10 @@
       "failingTests": []
     },
     "A getter or an accessor pair read by a template": {
-      "total": 210,
-      "passing": 210,
-      "assertionsTotal": 210,
-      "assertionsPassing": 210,
+      "total": 280,
+      "passing": 280,
+      "assertionsTotal": 280,
+      "assertionsPassing": 280,
       "failingTests": []
     },
     "Adapter Errors: .then callback": {
@@ -2596,8 +2603,8 @@
       "failingTests": []
     },
     "GXT templates: names that are not in scope": {
-      "total": 16,
-      "passing": 16,
+      "total": 17,
+      "passing": 17,
       "assertionsTotal": 83,
       "assertionsPassing": 83,
       "failingTests": [],
@@ -2607,6 +2614,7 @@
         " a template compiled with a name in its scope is not the template of its source",
         " a strict-mode template throws for a string given to the `component` keyword",
         " a strict-mode template throws for a path of a keyword",
+        " a template throws for an `{{#each}}` without arguments",
         " a strict-mode template resolves no helper by the string a name in its scope holds",
         " a name that the `eval` of a template does not resolve is not in scope",
         " a loose-mode template throws for an argument that is a name not in scope",
